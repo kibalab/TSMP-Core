@@ -22,13 +22,32 @@ def dataset(root):
             cpuPerApplicationMs=float(entry['totalMs'])/n,appliedWindow=n,applyHz=n/(end-begin),
             longestGapMs=max(b-a for a,b in zip(edges,edges[1:]))*1000)
     return data
-root=Path(sys.argv[1]);data=dataset(root);controls(data);result=evaluate(data)
-result['scope']='Successful outer Encoder.EncodeNow VM calls; per-call p95 and CPU per successful EncodeNow; nested codec and synchronous Unity APIs included, GPU completion excluded'
-result['equivalenceClaim']=False
-if '--aa-root' in sys.argv:
-    aa=Path(sys.argv[sys.argv.index('--aa-root')+1]);aa_data=dataset(aa);calibration=evaluate(aa_data);result['sameProgramControl']=calibration
-    if not module.control_is_stable(aa_data,calibration):
-        result['decision']='INCONCLUSIVE_CONTROL_VARIATION'
-        result['qualification']='Same-program A/A variability prevents qualifying a smaller A/B CPU difference; no no-regression guarantee.'
-(root/'sender-performance-gate.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-print(json.dumps(result,indent=2))
+def evaluate_workload(data):
+    result=evaluate(data)
+    # Publication deadlines alone cannot qualify the receiving workload. Keep
+    # the independently audited receiver target even though CPU rows above
+    # have deliberately been replaced with sender-entry observations.
+    result['senderServiceTargetMet']=result['serviceTargetMet']
+    result['receiverServiceTargetMet']=data['localServiceTargetMet']
+    result['serviceTargetMet']=result['senderServiceTargetMet'] and result['receiverServiceTargetMet']
+    if not result['serviceTargetMet']:result['decision']='HOLD'
+    return result
+
+def assess(root,aa_root=None):
+    data=dataset(root);controls(data);result=evaluate_workload(data)
+    result['scope']='Successful outer Encoder.EncodeNow VM calls; per-call p95 and CPU per successful EncodeNow; nested codec and synchronous Unity APIs included, GPU completion excluded'
+    result['equivalenceClaim']=False
+    if aa_root is not None:
+        aa_data=dataset(aa_root);calibration=evaluate_workload(aa_data);result['sameProgramControl']=calibration
+        if not module.control_is_stable(aa_data,calibration):
+            result['decision']='INCONCLUSIVE_CONTROL_VARIATION'
+            result['qualification']='Same-program A/A variability prevents qualifying a smaller A/B CPU difference; no no-regression guarantee. Separate service-target failures remain authoritative.'
+    return result
+
+if __name__=='__main__':
+    root=Path(sys.argv[1])
+    aa=Path(sys.argv[sys.argv.index('--aa-root')+1]) if '--aa-root' in sys.argv else None
+    result=assess(root,aa)
+    (root/'sender-performance-gate.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    print(json.dumps(result,indent=2))
+    if '--require-qualified' in sys.argv:raise SystemExit(module.strict_exit_code(result))

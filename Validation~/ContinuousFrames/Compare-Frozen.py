@@ -54,6 +54,13 @@ def control_is_stable(data,result):
     result['controlStable']=stable
     return stable
 
+def strict_exit_code(result):
+    # A reporting command can emit evidence for HOLD. A CI invocation must
+    # fail closed when either the workload or its same-program control fails.
+    return 0 if (result['decision']=='NO_REGRESSION_OBSERVED'
+        and result.get('sameProgramControl',{}).get('controlStable') is True
+        and result['serviceTargetMet']) else 2
+
 if __name__=='__main__':
     root=Path(sys.argv[1]);data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
     assert data['audit']=='PASS';controls(data);result=evaluate(data)
@@ -67,3 +74,4 @@ if __name__=='__main__':
             result['qualification']='Same-program control triggers the alert; this setup cannot qualify a regression smaller than its observed variability.'
     (root/'performance-gate.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))
+    if '--require-qualified' in sys.argv:raise SystemExit(strict_exit_code(result))
