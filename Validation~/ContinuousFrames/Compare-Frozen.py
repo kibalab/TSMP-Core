@@ -42,6 +42,18 @@ def controls(real):
             row['appliedWindow']=int(row['appliedWindow']*.8);row['cpuTotalMs']*=.8;row['cpuP95Ms']*=.8
     assert evaluate(reduced)['materiallyReducedWork'] and evaluate(reduced)['decision']=='HOLD'
 
+def control_is_stable(data,result):
+    values=[r['cpuP95Ms'] for r in data['blocks']]
+    spread=(max(values)/min(values)-1)*100
+    result['allBlockP95SpreadPercent']=spread
+    # Either sign is noise in a same-program comparison. A false speedup must
+    # not qualify the test any more than a false slowdown.
+    median_shift=abs(result['p95ChangePercent'])>3 and abs(result['p95MedianB']-result['p95MedianA'])>.05
+    stable=not(median_shift or abs(result['cpuPerApplicationChangePercent'])>3
+        or abs(result['processedRateChangePercent'])>=.5 or spread>5 or not result['serviceTargetMet'])
+    result['controlStable']=stable
+    return stable
+
 if __name__=='__main__':
     root=Path(sys.argv[1]);data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
     assert data['audit']=='PASS';controls(data);result=evaluate(data)
@@ -50,7 +62,7 @@ if __name__=='__main__':
     if '--aa-root' in sys.argv:
         aa_root=Path(sys.argv[sys.argv.index('--aa-root')+1]);aa=json.loads((aa_root/'audit.json').read_text(encoding='utf-8'))
         calibration=evaluate(aa);result['sameProgramControl']=calibration
-        if calibration['repeatableCpuRegression'] or calibration['materiallyReducedWork'] or not calibration['serviceTargetMet']:
+        if not control_is_stable(aa,calibration):
             result['decision']='INCONCLUSIVE_CONTROL_VARIATION'
             result['qualification']='Same-program control triggers the alert; this setup cannot qualify a regression smaller than its observed variability.'
     (root/'performance-gate.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
