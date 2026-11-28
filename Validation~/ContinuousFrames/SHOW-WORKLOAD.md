@@ -1,6 +1,6 @@
 # Synthetic show workloads
 
-Use these cases to compare changes to a receiver under a changing multi-object signal. They run the installed Encoder, codec and Decoder through a local 1280×720 RenderTexture with default 8-pixel blocks and sample size 1. Publication targets 30 Hz and the Unity loop targets 60 Hz. They contain no ESPERA recording or bitrate-controlled OBS/Spout transport.
+Use these cases to compare changes to a receiver under a changing multi-object signal. They run the installed Encoder, codec and Decoder through a local 1280×720 RenderTexture with default 8-pixel blocks and sample size 1. Publication targets 30 Hz and the Unity loop targets 60 Hz.
 
 | Case | State per publication | Remote RPC attempts |
 | --- | --- | --- |
@@ -42,6 +42,8 @@ Use the same Unity/SDK version, hardware, codec revision, power settings, schedu
 The fixture checks final scalar values and delivery counts, independent arm orientations, marker integrity and ordering, exact cue ID delivery and a nonempty timing series. `window.csv` preserves exact observation boundaries. Scheduling misses include overdue deadlines before the window end even if the next host step is after that boundary. CPU includes the receiver's fixture callback bookkeeping, consistently in both builds. Compare CPU p95 **and** successfully applied state IDs, cue ID sets, total CPU and longest gap. A build that drops updates can report a lower CPU time. For an event budget, repeat with the show's real assets, rendering, receiving device and video transport.
 
 ## Frozen-program investigation
+
+Pass `-Workload cues` for two copies of each event or `-Workload cues-repeat3` for three. Both presets publish the same 32 changing fields and queue one event every three states. Compare the same preset on both revisions. When comparing the two presets themselves, include serialized bytes and the final queue drain because three copies send more data.
 
 `Run-Frozen.ps1` exports client-target serialized programs from two isolated projects, records bytecode and normalized initial-heap hashes, and then loads those snapshots in **one** Editor process. It does not compile during measured blocks. Default order is ABBA repeated three times, with ten seconds of warm-up and sixty seconds of observation for each block. Both project manifests must already point at the intended separate runtime revisions. The fixture sources are copied identically to both projects.
 

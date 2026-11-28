@@ -4,7 +4,7 @@ param(
  [Parameter(Mandatory=$true)][string]$ResultsDirectory,
  [int]$Blocks=12,[int]$Seconds=60,[int]$Warmup=10,[switch]$AA,
  [ValidateSet(0,1)][int]$Codec=0,[ValidateSet(4,7)][int]$Bits=4,[switch]$Sender,[switch]$Phases,
- [ValidateSet('cues','duet','large')][string]$Workload='cues',[switch]$SingleCandidateSoak,[switch]$PreciseCallbacks,[int]$PinnedLogicalCore=-1,
+ [ValidateSet('cues','cues-repeat3','duet','large')][string]$Workload='cues',[switch]$SingleCandidateSoak,[switch]$PreciseCallbacks,[int]$PinnedLogicalCore=-1,
  [string]$UnityPath='C:/Program Files/Unity/Hub/Editor/2022.3.22f1/Editor/Unity.exe'
 )
 $ErrorActionPreference='Stop'

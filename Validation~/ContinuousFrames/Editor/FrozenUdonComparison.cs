@@ -142,6 +142,8 @@ public static class FrozenUdonComparison
             var test=new ContinuousFrameValidation.Case { Name = "show-"+workload+"-frozen-" + label, ProgramVariant = forced=="A"||forced=="B"?forced:(a ? "A" : "B"),
                 Codec = codec, SendHz = 30, Width = 1280, Height = 720, Bytes = 8, ShowScalars = 32,
                 ShowRpcRepeatFrames = 2, Seconds = seconds, WarmupSeconds = warmup, EncoderRBits = bits, EncoderGBits = bits };
+            if (workload == "cues-repeat3")
+                test.ShowRpcRepeatFrames = 3;
             if(workload=="duet"){test.ShowPerformers=2;test.ShowScalars=1;test.ShowCueInterval=15;test.ShowRpcRepeatFrames=4;}
             if(workload=="large"){test.Bytes=4096;test.ShowScalars=0;test.ShowCueInterval=0;}
             yield return test;

@@ -101,6 +101,7 @@ def audit(root, expected, single_side=False, save=True):
         workload=case.rsplit('-frozen-',1)[0]
         profiles={
             'show-cues':(['packet']+['intensity']*32,3,2,8),
+            'show-cues-repeat3':(['packet']+['intensity']*32,3,3,8),
             'show-duet':(['packet','poseBytes','poseBytes','intensity'],15,4,8),
             'show-large':(['packet'],0,2,4096),
         }
