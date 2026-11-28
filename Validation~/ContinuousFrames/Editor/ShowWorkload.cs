@@ -270,14 +270,60 @@ public static partial class ContinuousFrameUdonValidation
 
         public void RecordUpdate() { showTiming.RecordUpdate(); showSenderTiming?.RecordUpdate(); }
 
-        public void WriteResults(string root, string name)
+        public void WriteRawEvidence(string root, string name)
         {
             if(preciseApplications!=null)
             {
-                if(preciseApplications.Count!=AppliedCount)throw new InvalidOperationException("Incomplete high precision callback observations");
                 File.WriteAllLines(Path.Combine(root,name+"-precise-applications.csv"),new[]{"id,callbackObservedSeconds"}.Concat(preciseApplications.Select(p=>p.Key+","+p.Value.ToString("R",CultureInfo.InvariantCulture))));
             }
+            var frames = showTiming.FrameTicks.Select(pair => pair.Key + "," + Number(pair.Value * 1000.0 / Stopwatch.Frequency));
+            File.WriteAllLines(Path.Combine(root, name + "-receiver-cpu.csv"), new[] { "unityFrame,receiverCpuMs" }.Concat(frames));
+            File.WriteAllLines(Path.Combine(root, name + "-cue-attempts.csv"), new[] { "eventId,publicationId,timeSeconds,accepted" }
+                .Concat(cueAttempts.Select(c => string.Join(",", c.Id, c.Sequence, c.Time.ToString("R", CultureInfo.InvariantCulture), c.Accepted))));
+            File.WriteAllLines(Path.Combine(root, name + "-cue-wire.csv"), new[] { "eventId,frameIndex,timeSeconds" }
+                .Concat(cueEmissions.Select(c => string.Join(",", c.Id, c.Frame, c.Time.ToString("R", CultureInfo.InvariantCulture)))));
+            WriteVmDetails(root, name, "receiver", showTiming);
+            if (showSenderTiming != null) WriteVmDetails(root, name, "sender", showSenderTiming);
+            int receivedCount = receiver.Get<int>("receivedCueCount");
+            int[] receivedIds = receiver.Get<int[]>("receivedCueIds");
+            float[] receivedTimes = receiver.Get<float[]>("receivedCueTimes");
+            var receipts = new List<string> { "eventId,timeSeconds" };
+            for (int i = 0; i < receivedCount; i++) receipts.Add(receivedIds[i] + "," + receivedTimes[i].ToString("R", CultureInfo.InvariantCulture));
+            File.WriteAllLines(Path.Combine(root, name + "-cue-receipts.csv"), receipts);
+        }
+
+        public void WriteResults(string root, string name)
+        {
             int count = AppliedCount;
+            var cpu = showTiming.FrameTicks.Values.Select(t => t * 1000.0 / Stopwatch.Frequency).OrderBy(t => t).ToArray();
+            int rank = (int)Math.Ceiling(cpu.Length * 0.95) - 1;
+            int applications;
+            float[] times = AppliedTimes;
+            double longest = MeasurementMath.LongestWithoutCallback(times, count, showTiming.Begin, showTiming.End, out applications);
+            var accepted = new HashSet<int>(cueAttempts.Where(c => c.Accepted).Select(c => c.Id));
+            var emitted = new HashSet<int>(cueEmissions.Select(c => c.Id));
+            int receivedCount = receiver.Get<int>("receivedCueCount");
+            int[] receivedIds = receiver.Get<int[]>("receivedCueIds");
+            var received = new HashSet<int>(receivedIds.Take(receivedCount));
+            int duplicates = receivedCount - received.Count;
+            int rejected = cueAttempts.Count - accepted.Count;
+            int missing = accepted.Except(received).Count();
+            int unexpected = received.Except(accepted).Count();
+            int pending = encoder.Get<int>("queuedRpcCount");
+            bool complete = missing == 0 && unexpected == 0 && duplicates == 0 && pending == 0
+                && accepted.SetEquals(emitted) && (allowCueRejections || rejected == 0);
+            double totalCpu = cpu.Sum();
+            string summary = string.Join(",", name, cpu.Length, cpu.Length == 0 ? "" : Number(cpu[rank]), applications, Number(longest * 1000),
+                cuesQueued, RpcCount, accepted.Count, rejected, emitted.Count, cueEmissions.Count, pending, missing, duplicates,
+                unexpected, cueRepeats, complete, Number(totalCpu), applications == 0 ? "" : Number(totalCpu / applications),
+                showTiming.Begin.ToString("R", CultureInfo.InvariantCulture), showTiming.End.ToString("R", CultureInfo.InvariantCulture));
+            File.WriteAllLines(Path.Combine(root, name + "-show.csv"), new[] {
+                "case,unityFrames,receiverCpuP95Ms,appliedInWindow,longestWithoutUpdateMs,cuesAttemptedWholeRun,cuesReceivedWholeRun,cuesAcceptedWholeRun,cuesRejectedWholeRun,cuesEmittedUnique,cueWireOccurrences,cuesPendingAfterDrain,cuesMissingAfterDrain,cueDuplicates,cueUnexpected,rpcRepeatFrames,cueWorkComplete,receiverCpuTotalMs,receiverCpuPerApplicationMs,beginSeconds,endSeconds",
+                summary });
+            if (preciseApplications != null && preciseApplications.Count != count)
+                throw new InvalidOperationException("Incomplete high precision callback observations");
+            if (cpu.Length == 0 || cpu[cpu.Length - 1] <= 0)
+                throw new InvalidOperationException("No decoder VM CPU samples in the measurement window.");
             if (count == 0) throw new InvalidOperationException("Show marker delivery failed.");
             int latest = AppliedIds[count - 1];
             for (int i = 0; i < receivedScalars.Length; i++)
@@ -292,45 +338,6 @@ public static partial class ContinuousFrameUdonValidation
                     throw new InvalidOperationException("Incorrect received upper-arm rotation for performer " + i);
             }
 
-            var cpu = showTiming.FrameTicks.Values.Select(t => t * 1000.0 / Stopwatch.Frequency).OrderBy(t => t).ToArray();
-            if (cpu.Length == 0 || cpu[cpu.Length - 1] <= 0)
-                throw new InvalidOperationException("No decoder VM CPU samples in the measurement window.");
-            int rank = (int)Math.Ceiling(cpu.Length * 0.95) - 1;
-            int applications;
-            float[] times = AppliedTimes;
-            double longest = MeasurementMath.LongestWithoutCallback(times, count, showTiming.Begin, showTiming.End, out applications);
-            var accepted = new HashSet<int>(cueAttempts.Where(c => c.Accepted).Select(c => c.Id));
-            var emitted = new HashSet<int>(cueEmissions.Select(c => c.Id));
-            int receivedCount = receiver.Get<int>("receivedCueCount");
-            int[] receivedIds = receiver.Get<int[]>("receivedCueIds");
-            float[] receivedTimes = receiver.Get<float[]>("receivedCueTimes");
-            var received = new HashSet<int>(receivedIds.Take(receivedCount));
-            int duplicates = receivedCount - received.Count;
-            int rejected = cueAttempts.Count - accepted.Count;
-            int missing = accepted.Except(received).Count();
-            int unexpected = received.Except(accepted).Count();
-            int pending = encoder.Get<int>("queuedRpcCount");
-            bool complete = missing == 0 && unexpected == 0 && duplicates == 0 && pending == 0
-                && accepted.SetEquals(emitted) && (allowCueRejections || rejected == 0);
-            double totalCpu = cpu.Sum();
-            string summary = string.Join(",", name, cpu.Length, Number(cpu[rank]), applications, Number(longest * 1000),
-                cuesQueued, RpcCount, accepted.Count, rejected, emitted.Count, cueEmissions.Count, pending, missing, duplicates,
-                unexpected, cueRepeats, complete, Number(totalCpu), Number(applications == 0 ? 0 : totalCpu / applications),
-                showTiming.Begin.ToString("R", CultureInfo.InvariantCulture), showTiming.End.ToString("R", CultureInfo.InvariantCulture));
-            File.WriteAllLines(Path.Combine(root, name + "-show.csv"), new[] {
-                "case,unityFrames,receiverCpuP95Ms,appliedInWindow,longestWithoutUpdateMs,cuesAttemptedWholeRun,cuesReceivedWholeRun,cuesAcceptedWholeRun,cuesRejectedWholeRun,cuesEmittedUnique,cueWireOccurrences,cuesPendingAfterDrain,cuesMissingAfterDrain,cueDuplicates,cueUnexpected,rpcRepeatFrames,cueWorkComplete,receiverCpuTotalMs,receiverCpuPerApplicationMs,beginSeconds,endSeconds",
-                summary });
-            var frames = showTiming.FrameTicks.Select(pair => pair.Key + "," + Number(pair.Value * 1000.0 / Stopwatch.Frequency));
-            File.WriteAllLines(Path.Combine(root, name + "-receiver-cpu.csv"), new[] { "unityFrame,receiverCpuMs" }.Concat(frames));
-            File.WriteAllLines(Path.Combine(root, name + "-cue-attempts.csv"), new[] { "eventId,publicationId,timeSeconds,accepted" }
-                .Concat(cueAttempts.Select(c => string.Join(",", c.Id, c.Sequence, c.Time.ToString("R", CultureInfo.InvariantCulture), c.Accepted))));
-            File.WriteAllLines(Path.Combine(root, name + "-cue-wire.csv"), new[] { "eventId,frameIndex,timeSeconds" }
-                .Concat(cueEmissions.Select(c => string.Join(",", c.Id, c.Frame, c.Time.ToString("R", CultureInfo.InvariantCulture)))));
-            var receipts = new List<string> { "eventId,timeSeconds" };
-            for (int i = 0; i < receivedCount; i++) receipts.Add(receivedIds[i] + "," + receivedTimes[i].ToString("R", CultureInfo.InvariantCulture));
-            File.WriteAllLines(Path.Combine(root, name + "-cue-receipts.csv"), receipts);
-            WriteVmDetails(root, name, "receiver", showTiming);
-            if (showSenderTiming != null) WriteVmDetails(root, name, "sender", showSenderTiming);
             if (!complete) throw new InvalidOperationException("Show RPC work incomplete; inspect cue ID traces: " + summary);
         }
 
