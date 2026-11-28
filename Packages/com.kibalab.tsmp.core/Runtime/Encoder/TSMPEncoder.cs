@@ -911,7 +911,9 @@ namespace K13A.TSMP
             if (_messageCount <= 0)
             {
                 ClearFrame();
-                if (bindingCount == 0)
+                if (usablePayloadBytes < NetworkFrameProtocol.NetworkHeaderBytes)
+                    SetLastError("The selected codec has no capacity for a NetworkFrame header. Check the channel settings, output size and block size.");
+                else if (bindingCount == 0)
                     SetLastError("No TSMP data to encode.");
                 return;
             }
