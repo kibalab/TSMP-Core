@@ -37,6 +37,22 @@ class FrozenWindows(unittest.TestCase):
         self.assertEqual(audit.application_window([1, 1.5, 2], 1, 2), (2, 500))
         self.assertEqual(audit.application_window([2], 1, 2), (0, 1000))
 
+    def test_rpc_timeline_checks_causality_and_drain(self):
+        pubs = [{"sentSeconds": 1.0, "publishedSeconds": 1.2}]
+        attempts = [{"eventId": 1, "publicationId": 1, "timeSeconds": 1.1, "accepted": "True"}]
+        wire = [{"eventId": 1, "frameIndex": 1, "timeSeconds": 1.19},
+                {"eventId": 1, "frameIndex": 2, "timeSeconds": 1.25}]
+        receipts = [{"eventId": 1, "timeSeconds": 1.2}]
+        audit.check_rpc_timeline("fixture", pubs, attempts, wire, receipts)
+        for records, index, field, value in ((attempts, 0, "timeSeconds", 0.9), (attempts, 0, "accepted", "False"),
+                (wire, 0, "timeSeconds", 1.05), (wire, 1, "frameIndex", 99), (receipts, 0, "timeSeconds", 1.15)):
+            with self.subTest(field=field, value=value):
+                original = records[index][field]
+                records[index][field] = value
+                with self.assertRaises(AssertionError):
+                    audit.check_rpc_timeline("fixture", pubs, attempts, wire, receipts)
+                records[index][field] = original
+
     def test_zero_delivery_cannot_qualify(self):
         for empty in ({"B"}, {"A"}, {"A", "B"}):
             with self.subTest(empty=empty):

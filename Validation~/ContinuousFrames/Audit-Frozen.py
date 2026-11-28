@@ -27,6 +27,39 @@ def application_window(times, begin, end):
 def as_float32(timestamp):
     return struct.unpack('f', struct.pack('f', timestamp))[0]
 
+def check_rpc_timeline(case, pubs, attempts, wire, receipts):
+    # The frozen show starts with marker and encoder frame 1. Each successful
+    # publication advances both. Drain writes RPC-only frames after the final marker.
+    queued = {}
+    for record in attempts:
+        event = int(record['eventId'])
+        source = pubs[int(record['publicationId']) - 1]
+        when = float(record['timeSeconds'])
+        assert record['accepted'].lower() == 'true', (case, 'scheduled RPC rejected', event)
+        assert float(source['sentSeconds']) <= when <= float(source['publishedSeconds']), (case, 'RPC queued outside publication', event)
+        queued[event] = when
+
+    first_emit = {}
+    previous_frame = 0
+    wire_times = ordered_times(wire, 'timeSeconds', case)
+    for record, when in zip(wire, wire_times):
+        event, frame = int(record['eventId']), int(record['frameIndex'])
+        assert frame > previous_frame and when >= queued[event], (case, 'RPC frame order or emission before admission', event)
+        if frame <= len(pubs):
+            source = pubs[frame - 1]
+            assert float(source['sentSeconds']) <= when <= float(source['publishedSeconds']), (case, 'RPC emitted outside recorded frame', frame)
+        else:
+            assert frame == max(len(pubs), previous_frame) + 1 and when >= float(pubs[-1]['publishedSeconds']), (case, 'RPC drain frame or time mismatch', frame)
+        previous_frame = frame
+        first_emit.setdefault(event, when)
+
+    # The Udon probe stores float timestamps. Compare on its own clock grid.
+    receipt_times = ordered_times(receipts, 'timeSeconds', case)
+    for record, when in zip(receipts, receipt_times):
+        event = int(record['eventId'])
+        assert as_float32(when) >= as_float32(first_emit[event]), (case, 'RPC receipt precedes first emission', event)
+
+
 def audit(root, expected, single_side=False, save=True):
     status=root/'status.txt'
     assert status.exists() and status.read_text().startswith('PASS'), 'incomplete or failed run'
@@ -131,6 +164,8 @@ def audit(root, expected, single_side=False, save=True):
         assert repeats==repeat_target==int(bound['encoder','transRpcRepeatFrames']),(case,'wrong RPC repeat setting')
         assert len({(r['eventId'],r['frameIndex']) for r in wire})==len(wire),(case,'duplicate wire event in same frame')
         assert all(n==repeats for n in Counter(int(r['eventId']) for r in wire).values()),(case,'incorrect per-event RPC wire work')
+        check_rpc_timeline(case, pubs, attempts, wire, receipts)
+        assert len(emitted)==int(show['cuesEmittedUnique']),(case,'incorrect unique RPC emission count')
         assert len(accepted)==int(show['cuesAcceptedWholeRun'])==int(show['cuesReceivedWholeRun'])
         assert len(attempts)==int(show['cuesAttemptedWholeRun']) and len(wire)==int(show['cueWireOccurrences'])
         assert all(int(show[k])==0 for k in ['cuesRejectedWholeRun','cuesPendingAfterDrain','cuesMissingAfterDrain','cueDuplicates','cueUnexpected'])
