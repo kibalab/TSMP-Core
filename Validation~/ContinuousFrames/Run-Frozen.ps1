@@ -14,7 +14,7 @@ $projects=@((Resolve-Path -LiteralPath $BaselineProject).Path,(Resolve-Path -Lit
 if($projects[0]-eq $projects[1]){throw 'Baseline and candidate must be separate isolated projects.'}
 [IO.Directory]::CreateDirectory($ResultsDirectory)|Out-Null
 $result=(Resolve-Path -LiteralPath $ResultsDirectory).Path
-if(Test-Path "$result/status.txt"){throw 'Use a fresh results directory.'}
+if(Get-ChildItem -Force -LiteralPath $result | Select-Object -First 1){throw 'Use an empty results directory.'}
 for($i=0;$i-lt 2;$i++){
  $project=$projects[$i]
  if(-not(Test-Path "$project/ProjectSettings/ProjectVersion.txt")){throw 'Unity project missing'}
@@ -39,6 +39,11 @@ $env:TSMP_FROZEN_LIFECYCLE='1';$env:TSMP_EXPLICIT_LIFECYCLE='0'
 $env:TSMP_PRECISE_CALLBACKS=$(if($PreciseCallbacks){'1'}else{'0'})
 $env:TSMP_PIN_LOGICAL_CORE=$(if($PinnedLogicalCore-ge 0){"$PinnedLogicalCore"}else{''})
 $env:TSMP_CONTINUOUS_REVISION='Frozen serialized client programs; single process ABBA; no measured compilation'
+if (-not $SingleCandidateSoak) {
+ $mode = if ($AA) {'AA'} else {'AB'}
+ python "$PSScriptRoot/Write-FrozenConfig.py" $result "$result/programs" "$($projects[1])/Assets/TSMPFrozen" $mode $Workload $Codec $Bits $Blocks $Seconds $Warmup $PinnedLogicalCore ([int]$Sender.IsPresent) ([int]$Phases.IsPresent) ([int]$PreciseCallbacks.IsPresent) --baseline-project $projects[0]
+ if ($LASTEXITCODE -ne 0) {throw 'Frozen experiment configuration mismatch'}
+}
 $job=Start-Process -FilePath $UnityPath -ArgumentList "-batchmode -force-d3d11 -projectPath `"$($projects[1])`" -executeMethod FrozenUdonComparison.Run -logFile `"$result/Editor.log`"" -WindowStyle Hidden -PassThru
 $job.WaitForExit();if($job.ExitCode-ne 0){throw 'Frozen measurement failed'}
 if($SingleCandidateSoak){python "$PSScriptRoot/Audit-Frozen.py" $result --blocks 1 --single-side}

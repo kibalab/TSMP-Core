@@ -64,3 +64,19 @@ By default both comparison commands report evidence and exit successfully even w
 An optional Windows diagnostic, `-PinnedLogicalCore <index>`, constrains only Unity's main thread for that process before scene construction. Select a processor using the machine's CPU-set topology, record the placement, and compare it with an A/A control under the same placement. Workers remain unchanged. This is a separate diagnostic environment, not the normal scheduling result or an application configuration recommendation.
 
 The SDK adapter owns every output texture created by its temporary Encoder; its disposal explicitly destroys that upload Texture2D after the backing behaviour is destroyed. It does not change production Encoder lifetime behavior. Optional lifecycle inventories run after disposal and GC, outside measurement windows.
+
+### Qualifying an RGB16 sender comparison
+
+Use a fresh output directory for each run. Measure each RGB16 profile independently. For example, the following commands test R/G/B 4/4/4. Use `-Bits 7` and separate directories for 7/7/4.
+
+```powershell
+$fixture = './Validation~/ContinuousFrames'
+$common = @{ BaselineProject = 'C:/Validation/A'; CandidateProject = 'C:/Validation/B'; Codec = 1; Bits = 4; Sender = $true; Phases = $true; Seconds = 60; Warmup = 10 }
+& "$fixture/Run-Frozen.ps1" @common -AA -Blocks 12 -ResultsDirectory C:/Results/r4-control
+python "$fixture/Compare-Sender.py" C:/Results/r4-control --control-only --require-qualified
+if ($LASTEXITCODE -ne 0) { throw 'Inspect sender-control-gate.json before running A/B.' }
+& "$fixture/Run-Frozen.ps1" @common -Blocks 24 -ResultsDirectory C:/Results/r4-comparison
+python "$fixture/Compare-Sender.py" C:/Results/r4-comparison --aa-root C:/Results/r4-control --require-qualified
+```
+
+The launcher records the assigned programs and verifies the staged asset hashes. The raw audit checks each block's effective profile, completed work per second, and service gaps at both ends of the observation window. New sender runs also save one elapsed-time sample per outer `EncodeNow` call after the window closes. Keep these files with `run-config.json`. The independent comparison can then recompute p95 and the total time and verify that the calibration used the matching settings.

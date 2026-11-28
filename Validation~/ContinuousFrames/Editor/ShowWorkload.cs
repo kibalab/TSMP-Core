@@ -341,6 +341,11 @@ public static partial class ContinuousFrameUdonValidation
             var rows = new List<string> { "entry,calls,totalMs,p95Ms" };
             foreach (var entry in timer.EntryTicks)
             {
+                if (role == "sender" && entry.Key == "TSMPEncoder.EncodeNow")
+                {
+                    var samples = entry.Value.Select(t => (t * 1000.0 / Stopwatch.Frequency).ToString("R", CultureInfo.InvariantCulture));
+                    File.WriteAllLines(Path.Combine(root, name + "-sender-encode-samples.csv"), new[] { "ms" }.Concat(samples));
+                }
                 var values = entry.Value.OrderBy(t => t).ToArray();
                 int rank = (int)Math.Ceiling(values.Length * .95) - 1;
                 rows.Add(entry.Key + "," + values.Length + "," + Number(values.Sum(t => (double)t) * 1000 / Stopwatch.Frequency) + "," + Number(values[rank] * 1000.0 / Stopwatch.Frequency));
