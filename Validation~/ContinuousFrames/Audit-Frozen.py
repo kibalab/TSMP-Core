@@ -1,6 +1,6 @@
 """Audit complete frozen runs; never promote partial runs to passing evidence."""
 from pathlib import Path
-import argparse, csv, json, math, statistics
+import argparse, csv, json, math, statistics, struct
 from collections import Counter
 
 if not __debug__:
@@ -24,7 +24,10 @@ def application_window(times, begin, end):
     edges = [begin, *inside, end]
     return len(inside), max(b - a for a, b in zip(edges, edges[1:])) * 1000
 
-def audit(root, expected, single_side=False):
+def as_float32(timestamp):
+    return struct.unpack('f', struct.pack('f', timestamp))[0]
+
+def audit(root, expected, single_side=False, save=True):
     status=root/'status.txt'
     assert status.exists() and status.read_text().startswith('PASS'), 'incomplete or failed run'
     summaries=read(root/'summary.csv')
@@ -81,11 +84,14 @@ def audit(root, expected, single_side=False):
         for records, label in ((pubs, 'publication'), (apps, 'application')):
             ids = [int(row['id']) for row in records]
             assert all(a < b for a, b in zip(ids, ids[1:])), (case, 'duplicate or out-of-order ID', label)
+        assert all(int(row['id'])==i for i,row in enumerate(pubs,1)), (case, 'missing publication ID')
         ordered_times(pubs, 'sentSeconds', case)
         ordered_times(pubs, 'publishedSeconds', case)
         source_by_id={r['id']:r for r in pubs}
+        assert all(float(r['sentSeconds'])<=float(r['publishedSeconds']) for r in pubs), (case, 'published before send')
         for app in apps:
-            assert app['id'] in source_by_id and app['sentSeconds']==source_by_id[app['id']]['sentSeconds'],(case,'unmatched application')
+            source=source_by_id.get(app['id'])
+            assert source and all(app[k]==source[k] for k in ('sentSeconds','publishedSeconds','capturedSeconds')),(case,'unmatched application')
         for record in pubs+apps:
             assert (record['inMeasuredWindow'].lower()=='true')==(begin<=float(record['sentSeconds'])<end),(case,'bad source window flag')
         measured={int(r['id']) for r in pubs if r['inMeasuredWindow'].lower()=='true'}
@@ -93,6 +99,7 @@ def audit(root, expected, single_side=False):
         assert len(measured)==int(summary['published']) and len(received)==len(set(received))
         assert len(received)==int(summary['receivedAfterDrain']) and set(received)<=measured
         times=ordered_times(apps, 'appliedSeconds', case)
+        assert all(t>=as_float32(float(app['publishedSeconds'])) for app,t in zip(apps,times)), (case, 'callback before publication')
         chosen_count,gap=application_window(times, begin, end)
         assert chosen_count==int(show['appliedInWindow'])
         assert abs(gap-float(show['longestWithoutUpdateMs']))<.00011
@@ -101,7 +108,12 @@ def audit(root, expected, single_side=False):
         if precise.exists():
             observations=read(precise)
             assert [r['id'] for r in observations]==[r['id'] for r in apps],(case,'precise observer lost/reordered applications')
-            times=ordered_times(observations, 'callbackObservedSeconds', case)
+            observed=ordered_times(observations, 'callbackObservedSeconds', case)
+            # The VM reads the single-precision clock inside the callback; the
+            # SDK observer reads the double-precision clock immediately after it.
+            assert all(t>=float(app['publishedSeconds']) and as_float32(t)>=raw
+                       for app,raw,t in zip(apps,times,observed)), (case, 'observer precedes publication or VM callback')
+            times=observed
             chosen_count,chosen_gap=application_window(times, begin, end)
             clock='SDK host double clock immediately after actual marker VM callback return; observer overhead included in decoder CPU scope'
         late_times=[t for row,t in zip(apps,times) if t>=end and int(row['id']) in measured]
@@ -135,8 +147,10 @@ def audit(root, expected, single_side=False):
         assert expected==1 and (not a or not b),'single-side mode requires exactly one observed block'
         result={'run':str(root),'blocks':rows,'audit':'PASS','mode':'Single-side functional soak; no A/B performance inference',
             'localServiceTargetMet':all(r['applyHz']>=29 and r['longestGapMs']<=100 for r in rows)}
-        (root/'audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-        print(json.dumps({k:v for k,v in result.items() if k!='blocks'},indent=2));return result
+        if save:
+            (root/'audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+            print(json.dumps({k:v for k,v in result.items() if k!='blocks'},indent=2))
+        return result
     assert len(a)==len(b), 'unbalanced A/B'
     # Adjacent blocks are paired with alternating within-pair order (AB, BA).
     pairs=[]
@@ -149,8 +163,9 @@ def audit(root, expected, single_side=False):
         'positiveP95Pairs':sum(p['cpuP95Ms']>0 for p in pairs),
         'localServiceTargetMet':all(r['applyHz']>=29 and r['longestGapMs']<=100 for r in rows),
         'audit':'PASS', 'scope':'SDK editor VM outermost receiver Interpret, synchronous children included; sender/GPU wait/world excluded'}
-    (root/'audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-    print(json.dumps({k:v for k,v in result.items() if k not in ['blocks']},ensure_ascii=False,indent=2))
+    if save:
+        (root/'audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        print(json.dumps({k:v for k,v in result.items() if k not in ['blocks']},ensure_ascii=False,indent=2))
     return result
 
 if __name__=='__main__':

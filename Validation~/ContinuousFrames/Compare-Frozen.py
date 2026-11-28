@@ -1,6 +1,7 @@
 """A practical performance gate over independently audited observations."""
 from pathlib import Path
-import copy,csv,itertools,json,math,re,statistics,sys
+from contextlib import contextmanager
+import copy,csv,importlib.util,itertools,json,re,statistics,sys
 
 if not __debug__:
     raise RuntimeError('Audit assertions require Python without -O')
@@ -18,13 +19,22 @@ def read_csv(path):
 def load_audit(root):
     data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
     assert data['audit']=='PASS', 'An independently audited complete run is required'
-    for row in data['blocks']:
-        if 'observationSeconds' not in row and row['applyHz']==0:
-            show, = read_csv(root/f"{row['case']}-show.csv")
-            seconds=float(show['endSeconds'])-float(show['beginSeconds'])
-            assert math.isfinite(seconds) and seconds>0, 'missing valid observation window'
-            row['observationSeconds']=seconds
-    return data
+    # Reconstruct the metrics from the current raw evidence. An old PASS file
+    # can survive a partial copy, a failed rerun or a subsequent edit.
+    script=Path(__file__).with_name('Audit-Frozen.py')
+    spec=importlib.util.spec_from_file_location('tsmp_raw_audit',script)
+    auditor=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(auditor)
+    return auditor.audit(root,len(data['blocks']),save=False)
+
+@contextmanager
+def record_invalid_evidence(output):
+    try:
+        yield
+    except (AssertionError, OSError, ValueError, KeyError, IndexError, TypeError, csv.Error) as error:
+        # Replace any previous passing decision before propagating the error.
+        output.write_text(json.dumps(dict(decision='INVALID_EVIDENCE', reason=str(error)), indent=2), encoding='utf-8')
+        raise
 
 def project_versions_verified(root,config):
     versions=(config or {}).get('projectVersions')
@@ -193,16 +203,16 @@ def strict_exit_code(result):
         and result['serviceTargetMet']
         and result.get('comparisonIdentityVerified') is True) else 2
 
-if __name__=='__main__':
-    root=Path(sys.argv[1]);data=load_audit(root)
+def assess_receiver(root,aa_root=None):
+    data=load_audit(root)
     controls(data);result=evaluate(data)
     config=configured_identity(root,data,'AB')
     result['comparisonIdentityVerified']=False
     result['projectVersionsVerified']=project_versions_verified(root,config)
     result['equivalenceClaim']=False
     result['qualification']='Exploratory alert screen; thresholds chosen after primary observations. A passing screen does not prove a bounded regression or zero overhead.'
-    if '--aa-root' in sys.argv:
-        aa_root=Path(sys.argv[sys.argv.index('--aa-root')+1]);aa=load_audit(aa_root)
+    if aa_root is not None:
+        aa=load_audit(aa_root)
         calibration=evaluate(aa);result['sameProgramControl']=calibration
         aa_config=configured_identity(aa_root,aa,'AA')
         calibration['projectVersionsVerified']=project_versions_verified(aa_root,aa_config)
@@ -214,6 +224,14 @@ if __name__=='__main__':
             result['qualification']='Same-program control triggers the alert; this setup cannot qualify a regression smaller than its observed variability.'
         elif not result['comparisonIdentityVerified']:
             result['decision']='INCONCLUSIVE_COMPARISON_IDENTITY'
-    (root/'performance-gate.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    return result
+
+if __name__=='__main__':
+    root=Path(sys.argv[1])
+    output=root/'performance-gate.json'
+    aa_root=Path(sys.argv[sys.argv.index('--aa-root')+1]) if '--aa-root' in sys.argv else None
+    with record_invalid_evidence(output):
+        result=assess_receiver(root,aa_root)
+        output.write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))
     if '--require-qualified' in sys.argv:raise SystemExit(strict_exit_code(result))

@@ -130,14 +130,14 @@ if __name__=='__main__':
     modes.add_argument('--control-only',action='store_true',help='Assess one same-program run before launching a comparison')
     parser.add_argument('--require-qualified',action='store_true')
     args=parser.parse_args()
-    if args.control_only:
-        result,_=control(args.root)
-        output='sender-control-gate.json'
-        code=0 if result['decision']=='STABLE_CONTROL' else 2
-    else:
-        result=assess(args.root,args.aa_root)
-        output='sender-performance-gate.json'
-        code=module.strict_exit_code(result)
-    (args.root/output).write_text(json.dumps(result,indent=2),encoding='utf-8')
+    output=args.root/('sender-control-gate.json' if args.control_only else 'sender-performance-gate.json')
+    with module.record_invalid_evidence(output):
+        if args.control_only:
+            result,_=control(args.root)
+            code=0 if result['decision']=='STABLE_CONTROL' else 2
+        else:
+            result=assess(args.root,args.aa_root)
+            code=module.strict_exit_code(result)
+        output.write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))
     if args.require_qualified:raise SystemExit(code)
