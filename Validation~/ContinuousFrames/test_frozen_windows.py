@@ -53,6 +53,30 @@ class FrozenWindows(unittest.TestCase):
                     audit.check_rpc_timeline("fixture", pubs, attempts, wire, receipts)
                 records[index][field] = original
 
+    def test_normal_show_rpc_sequence_and_repeat_frames(self):
+        pubs = [{"sentSeconds": i, "publishedSeconds": i + 0.2} for i in range(1, 7)]
+        attempts = [{"eventId": event, "publicationId": frame, "timeSeconds": frame + 0.05, "accepted": "True"}
+                    for event, frame in [(1, 1), (2, 4)]]
+        wire = [{"eventId": event, "frameIndex": frame, "timeSeconds": frame + 0.1}
+                for event, frame in [(1, 1), (1, 2), (2, 4), (2, 5)]]
+        receipts = [{"eventId": 1, "timeSeconds": 5.2}, {"eventId": 2, "timeSeconds": 6.2}]
+        def verify():
+            audit.check_rpc_schedule("fixture", attempts, wire, receipts, 2)
+
+        verify()
+        wire[1].update(frameIndex=3, timeSeconds=3.1)
+        with self.assertRaisesRegex(AssertionError, "repeat frame"):
+            verify()
+        wire[1].update(frameIndex=2, timeSeconds=2.1)
+        receipts[0]["eventId"], receipts[1]["eventId"] = 2, 1
+        with self.assertRaisesRegex(AssertionError, "receipt sequence"):
+            verify()
+        receipts[0]["eventId"], receipts[1]["eventId"] = 1, 2
+        for row in [attempts[0], wire[0], wire[1], receipts[0]]:
+            row["eventId"] = 10
+        with self.assertRaisesRegex(AssertionError, "scheduled RPC ID"):
+            verify()
+
     def test_zero_delivery_cannot_qualify(self):
         for empty in ({"B"}, {"A"}, {"A", "B"}):
             with self.subTest(empty=empty):

@@ -1,7 +1,6 @@
 """Audit complete frozen runs; never promote partial runs to passing evidence."""
 from pathlib import Path
 import argparse, csv, json, math, statistics, struct
-from collections import Counter
 
 if not __debug__:
     raise RuntimeError('Audit assertions require Python without -O')
@@ -26,6 +25,17 @@ def application_window(times, begin, end):
 
 def as_float32(timestamp):
     return struct.unpack('f', struct.pack('f', timestamp))[0]
+
+def check_rpc_schedule(case, attempts, wire, receipts, repeats):
+    # Normal show profiles leave enough time to empty the queue between cues.
+    # The last cue may finish its repeats in drain after state publication stops.
+    ids = list(range(1, len(attempts) + 1))
+    assert [int(row['eventId']) for row in attempts] == ids, (case, 'unexpected scheduled RPC ID')
+    expected_frames = [(int(row['eventId']), int(row['publicationId']) + offset)
+                       for row in attempts for offset in range(repeats)]
+    observed_frames = [(int(row['eventId']), int(row['frameIndex'])) for row in wire]
+    assert observed_frames == expected_frames, (case, 'unexpected queued RPC or repeat frame')
+    assert [int(row['eventId']) for row in receipts] == ids, (case, 'unexpected receipt sequence')
 
 def check_rpc_timeline(case, pubs, attempts, wire, receipts):
     # The frozen show starts with marker and encoder frame 1. Each successful
@@ -162,8 +172,7 @@ def audit(root, expected, single_side=False, save=True):
         assert accepted==emitted==set(delivered) and len(delivered)==len(set(delivered))
         repeats=int(show['rpcRepeatFrames'])
         assert repeats==repeat_target==int(bound['encoder','transRpcRepeatFrames']),(case,'wrong RPC repeat setting')
-        assert len({(r['eventId'],r['frameIndex']) for r in wire})==len(wire),(case,'duplicate wire event in same frame')
-        assert all(n==repeats for n in Counter(int(r['eventId']) for r in wire).values()),(case,'incorrect per-event RPC wire work')
+        check_rpc_schedule(case, attempts, wire, receipts, repeats)
         check_rpc_timeline(case, pubs, attempts, wire, receipts)
         assert len(emitted)==int(show['cuesEmittedUnique']),(case,'incorrect unique RPC emission count')
         assert len(accepted)==int(show['cuesAcceptedWholeRun'])==int(show['cuesReceivedWholeRun'])
