@@ -13,6 +13,17 @@ def read(path):
 def percentile(values, fraction=.95):
     return sorted(values)[math.ceil(len(values)*fraction)-1]
 
+def ordered_times(records, field, case):
+    times = [float(row[field]) for row in records]
+    assert all(map(math.isfinite, times)), (case, 'nonfinite timestamp', field)
+    assert all(a <= b for a, b in zip(times, times[1:])), (case, 'clock moved backwards', field)
+    return times
+
+def application_window(times, begin, end):
+    inside = [t for t in times if begin <= t < end]
+    edges = [begin, *inside, end]
+    return len(inside), max(b - a for a, b in zip(edges, edges[1:])) * 1000
+
 def audit(root, expected, single_side=False):
     status=root/'status.txt'
     assert status.exists() and status.read_text().startswith('PASS'), 'incomplete or failed run'
@@ -23,6 +34,13 @@ def audit(root, expected, single_side=False):
     rows=[]; settings=None;materials=None
     has_materials=[(root/f"{s['case']}-materials.csv").exists() for s in summaries]
     assert all(has_materials) or not any(has_materials), 'partial material snapshots'
+    has_precise=[(root/f"{s['case']}-precise-applications.csv").exists() for s in summaries]
+    assert all(has_precise) or not any(has_precise), 'mixed callback clocks across blocks'
+    config_path=root/'run-config.json'
+    if config_path.is_file():
+        config=json.loads(config_path.read_text(encoding='utf-8-sig'))
+        if 'preciseCallbacks' in config:
+            assert config['preciseCallbacks'] is all(has_precise), 'observed callback clock disagrees with configuration'
     for index,summary in enumerate(summaries):
         case=summary['case']; side=case.rsplit('-',1)[1][0]
         if not single_side:
@@ -60,7 +78,11 @@ def audit(root, expected, single_side=False):
         begin,end=float(show['beginSeconds']),float(show['endSeconds'])
         pubs=read(root/f'{case}-publications.csv'); apps=read(root/f'{case}-applications.csv')
         assert end>begin and abs((end-begin)-float(summary['seconds']))<.00011,(case,'incorrect window duration')
-        assert len(pubs)==len({int(r['id']) for r in pubs}),(case,'duplicate publication ID')
+        for records, label in ((pubs, 'publication'), (apps, 'application')):
+            ids = [int(row['id']) for row in records]
+            assert all(a < b for a, b in zip(ids, ids[1:])), (case, 'duplicate or out-of-order ID', label)
+        ordered_times(pubs, 'sentSeconds', case)
+        ordered_times(pubs, 'publishedSeconds', case)
         source_by_id={r['id']:r for r in pubs}
         for app in apps:
             assert app['id'] in source_by_id and app['sentSeconds']==source_by_id[app['id']]['sentSeconds'],(case,'unmatched application')
@@ -70,20 +92,21 @@ def audit(root, expected, single_side=False):
         received=[int(r['id']) for r in apps if r['inMeasuredWindow'].lower()=='true']
         assert len(measured)==int(summary['published']) and len(received)==len(set(received))
         assert len(received)==int(summary['receivedAfterDrain']) and set(received)<=measured
-        times=sorted(float(r['appliedSeconds']) for r in apps if begin<=float(r['appliedSeconds'])<end)
-        assert len(times)==int(show['appliedInWindow'])
-        boundaries=[begin]+times+[end]
-        gap=max(b-a for a,b in zip(boundaries,boundaries[1:]))*1000
+        times=ordered_times(apps, 'appliedSeconds', case)
+        chosen_count,gap=application_window(times, begin, end)
+        assert chosen_count==int(show['appliedInWindow'])
         assert abs(gap-float(show['longestWithoutUpdateMs']))<.00011
-        chosen_gap=gap;chosen_count=len(times);clock='Udon float callback timestamp'
+        chosen_gap=gap;clock='Udon float callback timestamp'
         precise=root/f'{case}-precise-applications.csv'
         if precise.exists():
             observations=read(precise)
             assert [r['id'] for r in observations]==[r['id'] for r in apps],(case,'precise observer lost/reordered applications')
-            accurate=sorted(float(r['callbackObservedSeconds']) for r in observations if begin<=float(r['callbackObservedSeconds'])<end)
-            edges=[begin]+accurate+[end]
-            chosen_gap=max(b-a for a,b in zip(edges,edges[1:]))*1000;chosen_count=len(accurate)
+            times=ordered_times(observations, 'callbackObservedSeconds', case)
+            chosen_count,chosen_gap=application_window(times, begin, end)
             clock='SDK host double clock immediately after actual marker VM callback return; observer overhead included in decoder CPU scope'
+        late_times=[t for row,t in zip(apps,times) if t>=end and int(row['id']) in measured]
+        actual_edges=[begin, *(t for t in times if begin<=t<end), *(late_times or [end])]
+        through_last=max(b-a for a,b in zip(actual_edges,actual_edges[1:]))*1000
         attempts=read(root/f'{case}-cue-attempts.csv')
         expected_cues=[int(r['id']) for r in pubs if interval and (int(r['id'])-1)%interval==0]
         assert [int(r['publicationId']) for r in attempts]==expected_cues,(case,'incomplete or altered scheduled RPC work')
@@ -101,9 +124,10 @@ def audit(root, expected, single_side=False):
         assert all(int(show[k])==0 for k in ['cuesRejectedWholeRun','cuesPendingAfterDrain','cuesMissingAfterDrain','cueDuplicates','cueUnexpected'])
         assert show['cueWorkComplete']=='True' and int(summary['corrupt'])==0 and int(summary['outOfOrder'])==0
         rows.append(dict(case=case,side=side,cpuP95Ms=float(show['receiverCpuP95Ms']),
-            cpuTotalMs=float(show['receiverCpuTotalMs']),cpuPerApplicationMs=float(show['receiverCpuTotalMs'])/chosen_count if chosen_count else 0,
+            cpuTotalMs=float(show['receiverCpuTotalMs']),cpuPerApplicationMs=float(show['receiverCpuTotalMs'])/chosen_count if chosen_count else None,
             frames=len(values),observationSeconds=end-begin,published=len(measured),appliedWindow=chosen_count,receivedAfterDrain=len(received),
             missingStateIds=sorted(measured-set(received)),applyHz=chosen_count/(end-begin),longestGapMs=chosen_gap,
+            measuredIdsAppliedAfterEnd=len(late_times),longestGapThroughMeasuredDeliveryMs=through_last,
             floatLongestGapMs=gap,preciseAppliedWindow=chosen_count,callbackClock=clock,
             rpcAccepted=len(accepted),rpcWire=len(wire),rpcReceived=len(delivered)))
     a=[r for r in rows if r['side']=='A']; b=[r for r in rows if r['side']=='B']
@@ -118,7 +142,8 @@ def audit(root, expected, single_side=False):
     pairs=[]
     for index in range(0,len(rows),2):
         pair={r['side']:r for r in rows[index:index+2]}; assert set(pair)=={'A','B'}
-        pairs.append({k:pair['B'][k]-pair['A'][k] for k in ['cpuP95Ms','cpuTotalMs','cpuPerApplicationMs','appliedWindow']})
+        pairs.append({k:pair['B'][k]-pair['A'][k] if None not in (pair['A'][k],pair['B'][k]) else None
+                      for k in ['cpuP95Ms','cpuTotalMs','cpuPerApplicationMs','appliedWindow']})
     result={'run':str(root),'blocks':rows,'pairDifferencesBminusA':pairs,
         'p95MedianA':statistics.median(r['cpuP95Ms'] for r in a),'p95MedianB':statistics.median(r['cpuP95Ms'] for r in b),
         'positiveP95Pairs':sum(p['cpuP95Ms']>0 for p in pairs),

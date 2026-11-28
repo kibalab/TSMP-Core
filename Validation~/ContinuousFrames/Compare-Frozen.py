@@ -1,6 +1,6 @@
 """A practical performance gate over independently audited observations."""
 from pathlib import Path
-import copy,csv,itertools,json,re,statistics,sys
+import copy,csv,itertools,json,math,re,statistics,sys
 
 if not __debug__:
     raise RuntimeError('Audit assertions require Python without -O')
@@ -14,6 +14,17 @@ def window_seconds(block):
 def read_csv(path):
     with path.open(encoding='utf-8-sig',newline='') as handle:
         return list(csv.DictReader(handle))
+
+def load_audit(root):
+    data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
+    assert data['audit']=='PASS', 'An independently audited complete run is required'
+    for row in data['blocks']:
+        if 'observationSeconds' not in row and row['applyHz']==0:
+            show, = read_csv(root/f"{row['case']}-show.csv")
+            seconds=float(show['endSeconds'])-float(show['beginSeconds'])
+            assert math.isfinite(seconds) and seconds>0, 'missing valid observation window'
+            row['observationSeconds']=seconds
+    return data
 
 def project_versions_verified(root,config):
     versions=(config or {}).get('projectVersions')
@@ -92,31 +103,39 @@ def evaluate(data):
     def total(group,key):return sum(r[key] for r in group)
     def work_rate(group):
         return sum(r.get('completedWindow',r['appliedWindow']) for r in group)/sum(map(window_seconds,group))
+    def per_application(group):
+        count = total(group, 'appliedWindow')
+        return total(group, 'cpuTotalMs') / count if count else None
+    def change_percent(a, b):
+        return (b/a-1)*100 if a and b is not None else None
     a_rate=work_rate(a)
     b_rate=work_rate(b)
-    a_cost=total(a,'cpuTotalMs')/total(a,'appliedWindow');b_cost=total(b,'cpuTotalMs')/total(b,'appliedWindow')
+    a_cost=per_application(a);b_cost=per_application(b)
     ap=statistics.median(r['cpuP95Ms'] for r in a);bp=statistics.median(r['cpuP95Ms'] for r in b)
     diffs=[];cost_diffs=[]
     for index in range(0,len(rows),2):
         pair={r['side']:r for r in rows[index:index+2]};diffs.append(pair['B']['cpuP95Ms']-pair['A']['cpuP95Ms'])
-        cost_diffs.append(pair['B']['cpuTotalMs']/pair['B']['appliedWindow']-pair['A']['cpuTotalMs']/pair['A']['appliedWindow'])
+        a_unit=per_application([pair['A']]);b_unit=per_application([pair['B']])
+        cost_diffs.append(b_unit-a_unit if a_unit is not None and b_unit is not None else None)
     # Exact paired sign-flip test; report it, but don't substitute it for workload checks.
     observed=abs(sum(diffs))
     p=sum(abs(sum(d*s for d,s in zip(diffs,signs)))>=observed-1e-12
         for signs in itertools.product((-1,1),repeat=len(diffs)))/(2**len(diffs))
-    reduced=(b_rate/a_rate)<=.995+1e-12
+    reduced=a_rate>0 and b_rate/a_rate<=.995+1e-12
     minimum_pairs=max(2,len(diffs)-1)
     p95_regression=sum(d>0 for d in diffs)>=minimum_pairs and bp>ap*1.03 and bp-ap>.05
-    cost_regression=sum(d>0 for d in cost_diffs)>=minimum_pairs and b_cost>a_cost*1.03
+    cost_regression=None not in cost_diffs and sum(d>0 for d in cost_diffs)>=minimum_pairs and b_cost>a_cost*1.03
     cpu_regression=p95_regression or cost_regression
     service=all(r['applyHz']>=29 and r['longestGapMs']<=100 for r in rows)
-    return dict(decision='HOLD' if reduced or cpu_regression or not service else 'NO_REGRESSION_OBSERVED',
-        p95MedianA=ap,p95MedianB=bp,p95ChangePercent=(bp/ap-1)*100,
+    comparable=bool(a_rate and ap and a_cost and None not in cost_diffs)
+    return dict(decision='HOLD' if reduced or cpu_regression or not service or not comparable else 'NO_REGRESSION_OBSERVED',
+        cpuComparisonAvailable=comparable,
+        p95MedianA=ap,p95MedianB=bp,p95ChangePercent=change_percent(ap,bp),
         aggregateCpuPerApplicationA=a_cost,aggregateCpuPerApplicationB=b_cost,
-        cpuPerApplicationChangePercent=(b_cost/a_cost-1)*100,
+        cpuPerApplicationChangePercent=change_percent(a_cost,b_cost),
         successfulApplicationsA=total(a,'appliedWindow'),successfulApplicationsB=total(b,'appliedWindow'),
         completedPerSecondA=a_rate,completedPerSecondB=b_rate,
-        processedRateChangePercent=(b_rate/a_rate-1)*100,materiallyReducedWork=reduced,
+        processedRateChangePercent=change_percent(a_rate,b_rate),materiallyReducedWork=reduced,
         pairedP95BminusA=diffs,pairedCpuPerApplicationBminusA=cost_diffs,pairedSignFlipTwoSidedP=p,
         repeatedP95Increase=p95_regression,repeatedCpuPerApplicationIncrease=cost_regression,
         repeatableCpuRegression=cpu_regression,serviceTargetMet=service,
@@ -129,6 +148,14 @@ def controls(real):
     # able to cancel out the deliberately injected regression.
     for index in range(0,len(slow['blocks']),2):
         pair={r['side']:r for r in slow['blocks'][index:index+2]}
+        # Positive controls need a measurable reference even if the real
+        # receiver never applied a state. These values exist only in the copy.
+        reference=pair['A']
+        if not all(reference.get(k) for k in ('appliedWindow','cpuTotalMs','cpuP95Ms')) or reference.get('completedWindow')==0:
+            seconds=window_seconds(reference)
+            count=max(1,round(seconds*30))
+            reference.update(observationSeconds=seconds, appliedWindow=count, completedWindow=count,
+                             cpuTotalMs=float(count), cpuP95Ms=1., cpuPerApplicationMs=1.)
         pair['B'].update(pair['A'],side='B')
     reduced=copy.deepcopy(slow)
     for row in slow['blocks']:
@@ -145,8 +172,11 @@ def controls(real):
 
 def control_is_stable(data,result):
     values=[r['cpuP95Ms'] for r in data['blocks']]
-    spread=(max(values)/min(values)-1)*100
+    spread=(max(values)/min(values)-1)*100 if min(values)>0 else None
     result['allBlockP95SpreadPercent']=spread
+    if spread is None or not result['cpuComparisonAvailable']:
+        result['controlStable']=False
+        return False
     # Either sign is noise in a same-program comparison. A false speedup must
     # not qualify the test any more than a false slowdown.
     median_shift=abs(result['p95ChangePercent'])>3 and abs(result['p95MedianB']-result['p95MedianA'])>.05
@@ -164,16 +194,15 @@ def strict_exit_code(result):
         and result.get('comparisonIdentityVerified') is True) else 2
 
 if __name__=='__main__':
-    root=Path(sys.argv[1]);data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
-    assert data['audit']=='PASS';controls(data);result=evaluate(data)
+    root=Path(sys.argv[1]);data=load_audit(root)
+    controls(data);result=evaluate(data)
     config=configured_identity(root,data,'AB')
     result['comparisonIdentityVerified']=False
     result['projectVersionsVerified']=project_versions_verified(root,config)
     result['equivalenceClaim']=False
     result['qualification']='Exploratory alert screen; thresholds chosen after primary observations. A passing screen does not prove a bounded regression or zero overhead.'
     if '--aa-root' in sys.argv:
-        aa_root=Path(sys.argv[sys.argv.index('--aa-root')+1]);aa=json.loads((aa_root/'audit.json').read_text(encoding='utf-8'))
-        assert aa['audit']=='PASS','Complete same-program audit required'
+        aa_root=Path(sys.argv[sys.argv.index('--aa-root')+1]);aa=load_audit(aa_root)
         calibration=evaluate(aa);result['sameProgramControl']=calibration
         aa_config=configured_identity(aa_root,aa,'AA')
         calibration['projectVersionsVerified']=project_versions_verified(aa_root,aa_config)

@@ -18,8 +18,7 @@ def verify_calls(raw,n,total,p95):
     assert abs(sum(samples)-total)<.000051,(raw,'incorrect raw EncodeNow total')
     assert abs(samples[math.ceil(n*.95)-1]-p95)<.000051,(raw,'incorrect raw EncodeNow p95')
 def dataset(root):
-    data=json.loads((root/'audit.json').read_text(encoding='utf-8'))
-    assert data['audit']=='PASS','An independently audited complete run is required'
+    data=module.load_audit(root)
     data['receiver']=evaluate(data)
     for block in data['blocks']:
         case=block['case'];entries=read(root/f'{case}-sender-vm-entries.csv')
@@ -87,7 +86,8 @@ def planned_sample(config,mode):
 def control(root):
     data=dataset(root);config=identity(root,data,'AA');result=evaluate_workload(data)
     stable=module.control_is_stable(data,result)
-    if abs(result['receiverProcessedRateChangePercent'])>=.5-1e-10:
+    receiver_shift=result['receiverProcessedRateChangePercent']
+    if receiver_shift is None or abs(receiver_shift)>=.5-1e-10:
         stable=False
     result['numericallyStable']=stable
     result['configuredIdentityVerified']=config is not None
