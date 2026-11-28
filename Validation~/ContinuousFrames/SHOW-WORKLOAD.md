@@ -65,6 +65,8 @@ By default both comparison commands report evidence and exit successfully even w
 
 If a block delivers zero states in the observation window, the receiver comparison still reports completed work and the service failure. A CPU cost per delivered state with a zero denominator is written as JSON `null`. The run cannot qualify a CPU comparison.
 
+If no measured publication arrives even after draining, the fixture saves the block's raw traces and marks the run failed. An interruption before the block closes saves the available traces under `partial/`. For zero deliveries, `receiverCpuPerApplicationMs` in the show CSV is empty. Legacy latency percentile columns in `summary.csv` use 0.0000 for an empty sample. Check the receipt count before interpreting those columns.
+
 Keep the raw A/B and A/A files with the saved audit. The comparison recomputes the audit from both sets of current evidence before evaluating a run. An old PASS summary cannot qualify missing or inconsistent observations.
 
 An optional Windows diagnostic, `-PinnedLogicalCore <index>`, constrains only Unity's main thread for that process before scene construction. Select a processor using the machine's CPU-set topology, record the placement, and compare it with an A/A control under the same placement. Workers remain unchanged. This is a separate diagnostic environment, not the normal scheduling result or an application configuration recommendation.
