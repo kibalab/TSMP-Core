@@ -88,3 +88,5 @@ python "$fixture/Compare-Sender.py" C:/Results/r4-comparison --aa-root C:/Result
 ```
 
 The launcher records the assigned programs and verifies the staged asset hashes. The raw audit checks each block's effective profile, completed work per second, and service gaps at both ends of the observation window. New sender runs also save one elapsed-time sample per outer `EncodeNow` call after the window closes. Keep these files with `run-config.json`. The independent comparison can then recompute p95 and the total time and verify that the calibration used the matching settings.
+
+Keep the frozen `A/` and `B/` asset directories if a staged file other than `TSMPCodecRGB16` differs across variants. Pass their parent to `Compare-Sender.py --frozen-assets <archive>`. The checker verifies both files against their recorded hashes. It accepts a difference confined to the generated Unity display name of the SDK's serialized program asset. Other byte differences or missing evidence yield `INCONCLUSIVE_NON_TARGET_PROGRAM_IDENTITY`. Runs with identical non-target files require no archive.
