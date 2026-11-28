@@ -1,5 +1,7 @@
 """Offline regression tests for callback clocks and empty performance windows."""
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -17,6 +19,16 @@ compare = load_script("Compare-Frozen")
 
 
 class FrozenWindows(unittest.TestCase):
+    def test_cached_pass_cannot_replace_source_trace(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            (root/"audit.json").write_text('{"audit":"PASS","blocks":[]}', encoding="utf8")
+            output=root/"performance-gate.json"
+            output.write_text('{"decision":"NO_REGRESSION_OBSERVED"}', encoding="utf8")
+            with self.assertRaises(AssertionError), compare.record_invalid_evidence(output):
+                compare.load_audit(root)
+            self.assertEqual(json.loads(output.read_text(encoding="utf8"))["decision"], "INVALID_EVIDENCE")
+
     def test_clock_order_and_window_edges(self):
         for invalid in (["1", "0"], ["0", "nan"], ["inf"]):
             with self.subTest(invalid=invalid), self.assertRaises(AssertionError):
