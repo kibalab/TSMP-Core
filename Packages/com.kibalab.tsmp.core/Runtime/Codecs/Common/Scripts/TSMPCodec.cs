@@ -356,6 +356,11 @@ namespace K13A.TSMP
         }
 
 #if !COMPILER_UDONSHARP
+#if UDONSHARP
+        [HideInInspector]
+#endif
+        [Tooltip("Enable only if writing at the block-grid dimensions with block size 1 gives the same picture after point-sampled expansion.")]
+        public bool supportsNativeBlockRaster;
         public virtual bool SupportsGpuLuma4Encoding => false;
 
         public virtual int SymbolMode => (int)K13A.TSMP.SymbolMode.Luma4;
