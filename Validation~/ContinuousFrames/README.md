@@ -17,6 +17,8 @@ This harness measures the production Encoder and Decoder under a continuously ch
 
 ## Execution
 
+The optional [synthetic show workloads](SHOW-WORKLOAD.md) measure two performers with stage cue traffic and a separate 32-field cue stress case in the SDK VM.
+
 The optional [CPU, GPU and memory profile](RESOURCE-PROFILE.md) uses the `profile-*` cases. These are excluded from an unfiltered delivery run. Profiling performs separate timed calls, warmed memory inventories and GPU replay microbenchmarks; it is not a live VRChat or avatar-rig workload measurement.
 
 The optional [combined byte output](COMBINED-OUTPUT.md) comparison uses `TSMP_DISABLE_COMBINED_OUTPUT=1` for the separate-packing control and `0` for compatible direct-output shaders. It is independent of prediction enablement; the first frame and prediction fallbacks still use ordinary decode passes.

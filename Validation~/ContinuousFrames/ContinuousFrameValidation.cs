@@ -22,6 +22,8 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
     public TSMPCodec[] codecPrefabs;
     public Material expandMaterial;
     public static Func<ContinuousFrameValidation, Case, ILoopback> UdonFactory;
+    public static Func<IEnumerable<Case>> CaseFactory;
+    public static Action<string> CaseDisposed;
     public const int Capacity = 32768;
     public const string CsvHeader = "case,path,codec,width,height,valueBytes,payloadBytes,sample,sendTarget,loopTarget,seconds,loopHz,published,txHz,appliedInWindow,applyHz,receivedAfterDrain,missPercent,schedulerMisses,captureCount,busyPercent,encodeP95ms,latencyP50ms,latencyP95ms,latencyP99ms,latencyMaxMs,snapshotP95ms,applyGapP95ms,applyGapMaxMs,latencyFirstThirdMs,latencyLastThirdMs,sourceAgeP95ms,decoderErrorObservations,corrupt,outOfOrder,predictedReadbacks,predictionFallbacks,publicationMode";
 
@@ -38,6 +40,23 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
         public double Seconds = 12;
         public bool Baseline;
         public bool PublishEveryFrame;
+        public int ShowScalars;
+        public int ShowPerformers;
+        public int ShowRpcRepeatFrames = 2;
+        public int ShowCueInterval = 3;
+        public bool AllowCueRejections;
+        public bool IsShow => Name.StartsWith("show-");
+        public double WarmupSeconds = 2;
+        public string ProgramVariant;
+        public int EncoderRBits = 4, EncoderGBits = 4, EncoderBBits = 4;
+    }
+
+    public interface IShowWorkload
+    {
+        void SetWindow(double begin, double end);
+        void RecordUpdate();
+        IEnumerator Drain();
+        void WriteResults(string root, string name);
     }
 
     public interface ILoopback : IDisposable
@@ -184,6 +203,11 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
 
     static IEnumerable<Case> Cases()
     {
+        yield return new Case { Name = "show-duet", SendHz = 30, Width = 1280, Height = 720, Bytes = 8, ShowPerformers = 2, ShowScalars = 1, ShowRpcRepeatFrames = 4, ShowCueInterval = 15 };
+        yield return new Case { Name = "show-cues", SendHz = 30, Width = 1280, Height = 720, Bytes = 8, ShowScalars = 32 };
+        yield return new Case { Name = "show-cues-rgb16", Codec = 1, SendHz = 30, Width = 1280, Height = 720, Bytes = 8, ShowScalars = 32 };
+        yield return new Case { Name = "show-large-value", SendHz = 30, Width = 1280, Height = 720, Bytes = 4096, ShowCueInterval = 0 };
+        yield return new Case { Name = "show-cues-saturated", SendHz = 30, Width = 1280, Height = 720, Bytes = 8, ShowScalars = 32, ShowRpcRepeatFrames = 4, AllowCueRejections = true };
         yield return new Case { Name = "profile-small30", SendHz = 30, LoopHz = 30 };
         yield return new Case { Name = "profile-small60" };
         yield return new Case { Name = "profile-large30", Width = 1280, Height = 720, Bytes = 4096, SendHz = 30, LoopHz = 30 };
@@ -217,10 +241,12 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
     IEnumerator Run()
     {
         string filter = Environment.GetEnvironmentVariable("TSMP_CONTINUOUS_FILTER");
-        foreach (Case test in Cases())
+        foreach (Case test in CaseFactory != null ? CaseFactory() : Cases())
         {
-            if (test.Name.StartsWith("profile-") && string.IsNullOrEmpty(filter)) continue;
-            if (!string.IsNullOrEmpty(filter) && !filter.Split(',').Contains(test.Name)) continue;
+            if (CaseFactory == null && (test.IsShow || test.Name.StartsWith("profile-")) && string.IsNullOrEmpty(filter)) continue;
+            if (CaseFactory == null && !string.IsNullOrEmpty(filter) && !filter.Split(',').Contains(test.Name)) continue;
+            if (test.IsShow && UdonFactory == null)
+                throw new InvalidOperationException("Show workloads require the Udon mode.");
             Application.targetFrameRate = test.LoopHz;
             using (ILoopback loop = UdonFactory != null ? UdonFactory(this, test) : CreateNative(test))
             {
@@ -232,6 +258,7 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
             }
             yield return null;
             GC.Collect();
+            CaseDisposed?.Invoke(test.Name);
         }
     }
 
@@ -261,8 +288,10 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
             if (loop.Busy || loop.AppliedCount != 1 || loop.AppliedIds[0] != 1)
                 throw new InvalidOperationException("Preflight failed: " + loop.Diagnostics);
         }
-        double begin = Time.realtimeSinceStartupAsDouble + 2;
+        double begin = Time.realtimeSinceStartupAsDouble + test.WarmupSeconds;
         double end = begin + test.Seconds;
+        var show = test.IsShow ? (IShowWorkload)loop : null;
+        show?.SetWindow(begin, end);
         double due = Time.realtimeSinceStartupAsDouble;
         double interval = 1.0 / test.SendHz;
         int id = 1, sends = 0, updates = 0, busy = 0, captures = 0, missed = 0, decodeErrors = 0;
@@ -299,13 +328,18 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
         {
             double now = Time.realtimeSinceStartupAsDouble;
             bool measured = now >= begin && now < end;
-            if (measured) updates++;
+            if (measured)
+            {
+                updates++;
+                show?.RecordUpdate();
+            }
             if (test.PublishEveryFrame || now >= due)
             {
                 if (!test.PublishEveryFrame)
                 {
                     int elapsedSlots = Math.Max(1, (int)Math.Floor((now - due) / interval) + 1);
-                    if (measured) missed += elapsedSlots - 1;
+                    int windowSlots = MeasurementMath.CountScheduledSlots(due, interval, elapsedSlots, begin, end);
+                    missed += windowSlots - (measured && windowSlots > 0 ? 1 : 0);
                     due += elapsedSlots * interval;
                 }
                 id++;
@@ -359,6 +393,14 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
         scheduledStep = null;
         scheduledObservation = null;
         loop.SetAutomatic(false);
+        int lastStatePayloadBytes = loop.PayloadBytes;
+        if (!test.PublishEveryFrame)
+            missed += MeasurementMath.CountScheduledSlots(due, interval, int.MaxValue, begin, end);
+        if (show != null)
+        {
+            var drain = show.Drain();
+            while (drain.MoveNext()) yield return drain.Current;
+        }
 
         double stop = Time.realtimeSinceStartupAsDouble;
         while (loop.Busy && Time.realtimeSinceStartupAsDouble < stop + 5) yield return null;
@@ -386,7 +428,7 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
             double stamp = times[i];
             double delay = (stamp - sent[applied]) * 1000;
             bool included = sent[applied] >= begin && sent[applied] < end;
-            trace.Add(string.Join(",", applied, N(sent[applied]), N(published[applied]), N(captureTimes[applied]), N(stamp), N(delay), N((stamp - captureTimes[applied]) * 1000), included));
+            trace.Add(string.Join(",", applied, R(sent[applied]), R(published[applied]), R(captureTimes[applied]), R(stamp), N(delay), N((stamp - captureTimes[applied]) * 1000), included));
             if (!included) continue;
             if (!unique.Add(applied)) throw new InvalidOperationException("Duplicate actual application");
             received++;
@@ -401,20 +443,24 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
         if (!test.Baseline && (received == 0 || outOfOrder != 0 || loop.CorruptCount != 0))
             throw new InvalidOperationException("Invalid application results: received=" + received + ", corrupt=" + loop.CorruptCount + ", order=" + outOfOrder + "; " + loop.Diagnostics);
         string row = string.Join(",", test.Name, UdonFactory == null ? "Native" : "UdonVM", codecPrefabs[test.Codec].name,
-            test.Width, test.Height, test.Bytes, loop.PayloadBytes, test.Sample, test.SendHz, test.LoopHz, N(test.Seconds),
+            test.Width, test.Height, test.Bytes, lastStatePayloadBytes, test.Sample, test.SendHz, test.LoopHz, N(test.Seconds),
             N(updates / test.Seconds), sends, N(sends / test.Seconds), inWindow, N(inWindow / test.Seconds), received,
             N(sends == 0 ? 0 : 100.0 * (sends - received) / sends), missed, captures, N(updates == 0 ? 0 : 100.0 * busy / updates),
             N(P(encodes, .95)), N(P(latencies, .5)), N(P(latencies, .95)), N(P(latencies, .99)), N(P(latencies, 1)),
             N(P(snapshotLatency, .95)), N(P(gaps, .95)), N(P(gaps, 1)), N(Average(first)), N(Average(last)), N(P(ages, .95)),
             decodeErrors, loop.CorruptCount, outOfOrder, loop.ReadDecoder("predictedReadbackCount"), loop.ReadDecoder("predictionFallbackCount"),
             test.PublishEveryFrame ? "every-update" : "wall-clock");
+        show?.WriteResults(resultRoot, test.Name);
         rows.Add(row);
         File.WriteAllLines(Path.Combine(resultRoot, "summary.csv"), rows);
         File.WriteAllLines(Path.Combine(resultRoot, test.Name + "-applications.csv"), trace);
         var publications = new List<string> { "id,sentSeconds,publishedSeconds,capturedSeconds,inMeasuredWindow" };
         for (int i = 1; i <= id; i++)
-            publications.Add(string.Join(",", i, N(sent[i]), N(published[i]), N(captureTimes[i]), sent[i] >= begin && sent[i] < end));
+            publications.Add(string.Join(",", i, R(sent[i]), R(published[i]), R(captureTimes[i]), sent[i] >= begin && sent[i] < end));
         File.WriteAllLines(Path.Combine(resultRoot, test.Name + "-publications.csv"), publications);
+        File.WriteAllLines(Path.Combine(resultRoot, test.Name + "-window.csv"), new[] {
+            "beginSeconds,endSeconds,schedulerMisses",
+            begin.ToString("R", CultureInfo.InvariantCulture) + "," + end.ToString("R", CultureInfo.InvariantCulture) + "," + missed });
         if (automatic && instrumented)
         {
             File.WriteAllLines(Path.Combine(resultRoot, test.Name + "-timing.csv"), timing);
@@ -428,6 +474,7 @@ public sealed class ContinuousFrameValidation : MonoBehaviour
     }
 
     static double Average(List<double> values) => values.Count == 0 ? 0 : values.Average();
+    static string R(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     IEnumerator Drain(ILoopback loop)
     {

@@ -12,6 +12,15 @@ public sealed class ContinuousFrameProbe : TSMPNetworkBehaviour
     public int appliedCount;
     public int corruptCount;
     public int rpcCount;
+    public bool scalarProbe;
+    public float intensity;
+    public bool showRpcProbe;
+    public TSMPDecoder showDecoder;
+    public int showQueueId;
+    public bool lastQueueAccepted;
+    public int[] receivedCueIds;
+    public float[] receivedCueTimes;
+    public int receivedCueCount;
 
     public Color32[] profilePixels;
     public byte[] profileBuffer;
@@ -63,6 +72,15 @@ public sealed class ContinuousFrameProbe : TSMPNetworkBehaviour
     public void ReceiveProbeRpc()
     {
         rpcCount++;
+        if (!showRpcProbe) return;
+        if (showDecoder == null || receivedCueIds == null || receivedCueCount >= receivedCueIds.Length)
+        {
+            corruptCount++;
+            return;
+        }
+        receivedCueIds[receivedCueCount] = showDecoder.lastRpcEventId;
+        receivedCueTimes[receivedCueCount] = Time.realtimeSinceStartup;
+        receivedCueCount++;
     }
 
     public void QueueProbeRpc()
@@ -70,8 +88,19 @@ public sealed class ContinuousFrameProbe : TSMPNetworkBehaviour
         SendTransRPC(nameof(ReceiveProbeRpc), RPCTarget.Remote);
     }
 
+    public void QueueShowRpc()
+    {
+        lastQueueAccepted = transRpcEncoder != null && transRpcEncoder.QueueTransRpc(
+            networkId, StableHash.Fnv1A32(nameof(ReceiveProbeRpc)), nameof(ReceiveProbeRpc), showQueueId);
+    }
+
     public override void OnTSMPVariableReceived()
     {
+        if (scalarProbe)
+        {
+            appliedCount++;
+            return;
+        }
         if (packet == null || packet.Length < 8 || appliedCount >= appliedIds.Length)
         {
             corruptCount++;
