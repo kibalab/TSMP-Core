@@ -90,11 +90,10 @@ namespace K13A.TSMP
         {
             Cache cache = new Cache();
             MethodInfo beforeEncode = type.GetMethod(TSMPNetworkBehaviour.BeforeEncodeEventName, MemberFlags);
-            if (beforeEncode != null)
-            {
-                if (beforeEncode.GetParameters().Length == 0)
-                    cache.BeforeEncodeMethod = beforeEncode;
-            }
+            // The inherited default hook is empty. Only prepare a manual message for an actual hook.
+            if (beforeEncode != null && beforeEncode.DeclaringType != typeof(TSMPNetworkBehaviour) &&
+                beforeEncode.GetParameters().Length == 0)
+                cache.BeforeEncodeMethod = beforeEncode;
 
             FieldInfo[] fields = type.GetFields(MemberFlags);
             List<Field> cachedFields = new List<Field>(fields.Length);

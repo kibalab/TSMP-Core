@@ -148,10 +148,12 @@ namespace K13A.TSMP
         private readonly List<EncoderNativeFrameBuilder.QueuedRpc> _queuedRpcs = new List<EncoderNativeFrameBuilder.QueuedRpc>(16);
         private readonly Dictionary<System.Type, TransSyncMetadata.Cache> _bindingCache = new Dictionary<System.Type, TransSyncMetadata.Cache>();
         private readonly EncoderNativeSendState _sendState = new EncoderNativeSendState();
+        private System.Action<string> _onRpcRejected;
         private double _sendTime;
         private uint _sendStreamId;
         private int _nextTransRpcEventId = 1;
         private Texture2D _stagingTexture;
+        private bool _stagingUsesBlocks;
         private Color32[] _rasterPixels;
         private byte[] _payload;
         private byte[] _encodedPayload;
@@ -294,18 +296,25 @@ namespace K13A.TSMP
                 return;
             }
 
-            BuildHeader();
+            // A source callback may select a different codec for the next frame.
+            BuildHeader(codec);
 
             lastFrameUsedGpuLuma4 = codec.SupportsGpuLuma4Encoding
                 && TryWriteGpuLuma4(_header, _encodedPayload, payloadBytes, codec.GetPayloadStartRow(width, blockSize), 128f / 255f);
             if (!lastFrameUsedGpuLuma4)
             {
-                EnsureStagingTexture();
-                if (!codec.TryWriteFrameBuffered(_stagingTexture, blockSize, _header, _encodedPayload, ref _rasterPixels, out string writeError))
+                // Point sampling expands each symbol exactly when blocks tile the output.
+                bool compact = useBlockSymbolTexture && codec.supportsNativeBlockRaster &&
+                    blockSize > 1 && width % blockSize == 0 && height % blockSize == 0;
+                int scale = compact ? blockSize : 1;
+                EnsureStagingTexture(width / scale, height / scale, compact);
+                if (!codec.TryWriteFrameBuffered(_stagingTexture, compact ? 1 : blockSize, _header, _encodedPayload, ref _rasterPixels, out string writeError))
                 {
                     SetLastError(writeError);
                     return;
                 }
+                if (compact && _stagingTexture.filterMode != FilterMode.Point)
+                    _stagingTexture.filterMode = FilterMode.Point;
                 Graphics.Blit(_stagingTexture, output);
             }
             _sendState.Commit(_payload, GetSendTime());
@@ -445,7 +454,7 @@ namespace K13A.TSMP
                 _sendState,
                 _sendTime,
                 transSyncRefreshInterval,
-                SetLastError);
+                _onRpcRejected ??= SetLastError);
 
             queuedRpcCount = _queuedRpcs.Count;
             if (!result)
@@ -460,14 +469,16 @@ namespace K13A.TSMP
                 _header = new byte[FrameHeader.Size];
         }
 
-        private void EnsureStagingTexture()
+        private void EnsureStagingTexture(int textureWidth, int textureHeight, bool compact)
         {
-            if (_stagingTexture == null || _stagingTexture.width != width || _stagingTexture.height != height)
+            if (_stagingTexture == null || _stagingTexture.width != textureWidth ||
+                _stagingTexture.height != textureHeight || _stagingUsesBlocks != compact)
             {
                 if (_stagingTexture != null)
                     DestroyResource(_stagingTexture);
 
-                _stagingTexture = Luma4Raster.CreateTexture(width, height);
+                _stagingTexture = Luma4Raster.CreateTexture(textureWidth, textureHeight);
+                _stagingUsesBlocks = compact;
             }
         }
 
@@ -491,12 +502,8 @@ namespace K13A.TSMP
             }
         }
 
-        private void BuildHeader()
+        private void BuildHeader(TSMPCodec codec)
         {
-            TSMPCodec codec = ResolveCodec();
-            if (codec == null)
-                return;
-
             _crc32Table = EncoderHeaderRuntime.WriteNativeNetworkHeader(
                 _header,
                 blockSize,
