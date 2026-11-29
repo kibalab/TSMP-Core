@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-beta.1
+
+- Reuse native sender raster and header option buffers for compatible codecs. Eligible outputs use a block-grid staging texture with point-sampled expansion.
+- Preserve native codec capability flags when Unity copies a prefab into its Udon program. Report an invalid header configuration on an empty Udon sender frame.
+- Add matched-workload show benchmarks for cue and duet traffic, including missing frames, time without receiver updates and failed-run traces.
+
 ## 1.1.0
 
 ### Shader receive and humanoid rendering

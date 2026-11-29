@@ -97,6 +97,8 @@ Core는 씬 런타임과 설정을, 별도 코덱 패키지는 픽셀 인코딩�
 
 TSMP Core 1.1.0에서는 셰이더가 수신값을 직접 읽을 수 있고, 휴머노이드 포즈와 표정에 GPU 스키닝을 선택할 수 있습니다. 전송 형식은 바뀌지 않았습니다. [릴리스 노트](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0)를 참고하세요.
 
+Core 1.2.0-beta.1은 지원하는 프레임 크기에서 C# 컬러 송신의 텍스처 업로드량을 줄이고 Udon으로 코덱 설정을 복사할 때 발생하던 오류를 수정했습니다. [베타 변경 사항과 검증 결과](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+
 버그나 제안은 [Issues](https://github.com/kibalab/TSMP-Core/issues)에 남겨 주세요. 코드·문서 기여는 [기여 가이드](CONTRIBUTING.md)를 참고하세요.
 
 ---
