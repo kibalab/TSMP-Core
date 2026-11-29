@@ -355,14 +355,16 @@ namespace K13A.TSMP
             encoderCodecOptionByte4 = encoderCodecOptionByteCount > 4 ? GetEncoderCodecOptionByte(4) : 0;
         }
 
-#if !COMPILER_UDONSHARP
 #if UDONSHARP
         [HideInInspector]
 #endif
         [Tooltip("Enable only if writing at the block-grid dimensions with block size 1 gives the same picture after point-sampled expansion.")]
         public bool supportsNativeBlockRaster;
         [HideInInspector] public bool supportsNativeEncoderOptionBytes;
+#if !COMPILER_UDONSHARP
+#if !UDONSHARP
         [System.NonSerialized] private byte[] _nativeEncoderOptions;
+#endif
         public virtual bool SupportsGpuLuma4Encoding => false;
 
         public virtual int SymbolMode => (int)K13A.TSMP.SymbolMode.Luma4;
@@ -420,6 +422,7 @@ namespace K13A.TSMP
             return codecOptionBytes;
         }
 
+#if !UDONSHARP
         internal byte[] GetNativeEncoderOptionBytes()
         {
             if (!supportsNativeEncoderOptionBytes)
@@ -434,6 +437,7 @@ namespace K13A.TSMP
                 _nativeEncoderOptions[i] = (byte)Mathf.Clamp(GetEncoderCodecOptionByte(i), 0, 255);
             return _nativeEncoderOptions;
         }
+#endif
 
         public virtual int DecodeMaterialCount => 0;
 
