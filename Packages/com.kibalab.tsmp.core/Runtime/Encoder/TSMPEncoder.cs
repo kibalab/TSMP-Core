@@ -514,7 +514,7 @@ namespace K13A.TSMP
                 frameIndex,
                 codec.SymbolMode,
                 codec.codecId,
-                codec.GetCodecOptionBytes(),
+                codec.GetNativeEncoderOptionBytes(),
                 payloadBytes,
                 sampleSize,
                 _crc32Table);
