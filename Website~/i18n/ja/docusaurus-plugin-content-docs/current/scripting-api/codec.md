@@ -16,6 +16,8 @@ title: TSMPCodec
 | --- | --- | --- |
 | `codecId` | `ushort` | フレームヘッダーに書き込まれる安定したコーデック ID。 |
 | `displayName` | `string` | 編集者向けの名前。 |
+| `supportsNativeBlockRaster` | `bool` | ネイティブのブロックラスタ対応宣言。既定値 false。[契約](#native-encoder-capabilities)を参照。 |
+| `supportsNativeEncoderOptionBytes` | `bool` | ネイティブのオプション格納領域再利用の対応宣言。既定値 false。[契約](#native-encoder-capabilities)を参照。 |
 | `codecOptionBytes` | `byte[]` | フレームヘッダーからコピーされたデコーダ側のオプションバイト。 |
 | `selectedDecodeMaterial` | `Material` | バイトデコードに使用されるマテリアル。 |
 | `payloadStartRow` | `int` | デコード用の最初のペイロード行。 |
@@ -65,6 +67,148 @@ title: TSMPCodec
 | `DebugMaterialCount` | デバッグマテリアルの数。 |
 | `GetDebugMaterial(index)` | デバッグマテリアルのルックアップ。 |
 | `ConfigureMaterials(context)` | デコード/デバッグマテリアルを設定します。 |
+
+## ネイティブエンコーダーの機能宣言 {#native-encoder-capabilities}
+
+Core 1.2.0-beta.1 以降、継承される二つの public `bool` フィールドは、コーデックの対応機能を宣言するオプトインフラグです。フレームごとの要求や伝送フォーマットのフラグではありません。既定値はともに `false` です。実装を検証してからコーデックの Prefab で有効にしてください。二つのフラグと `SupportsGpuLuma4Encoding` は互いに独立しています。
+
+### `supportsNativeBlockRaster`
+
+通常の Unity（非 Udon）エンコーダーは、`SupportsGpuLuma4Encoding` が true の場合に GPU Luma4 writer を先に試します。その経路を使用しない場合、`useBlockSymbolTexture` と `supportsNativeBlockRaster` が true、`blockSize > 1`、かつ設定された幅と高さがともにブロックサイズで割り切れる場合に限り、CPU writer は縮小した staging texture を使用します。
+
+```text
+元の寸法とブロックサイズでヘッダーを生成
+  |
+  v
+GPU Luma4 に対応し、書き込みに成功？
+  |-- はい --> 成功したフレームを確定
+  |
+  `-- いいえ
+        |
+        v
+      useBlockSymbolTexture && supportsNativeBlockRaster
+      && blockSize > 1 && width % blockSize == 0
+      && height % blockSize == 0 ?
+        |-- はい --> ブロック格子 (W/B, H/B; B=1)
+        `-- いいえ  --> 全解像度 (W, H; 元の B)
+
+      両方の CPU 経路
+        |
+        v
+      TryWriteFrameBuffered(...)
+        |-- false --> エラーを報告して中断（再試行なし）
+        `-- true  --> 出力へ Blit（縮小経路は Point）
+                       |
+                       v
+                     成功したフレームを確定
+```
+
+縮小経路では `TryWriteFrameBuffered` に `(width / blockSize, height / blockSize)` のテクスチャと writer のブロックサイズ `1` が渡されます。エンコーダーは Point Sampling で出力に拡大します。それ以外では設定された全解像度と元のブロックサイズを渡します。ヘッダー、容量計算、プロトコルの座標系は元の寸法とブロックサイズを使用します。staging texture に合わせてヘッダーを書き換えないでください。
+
+Point 拡大後の両方の出力が一致する場合のみ有効にしてください。各シンボルブロックは均一で、finder、ヘッダー、キャリブレーション、payload、end marker、未使用ピクセル、向きがすべて一致する必要があります。容量と payload 開始行は物理的なシンボルサイズではなく論理ブロック格子に基づいて計算してください。ブロック内のパターン、絶対ピクセル座標、最小物理ブロックサイズに依存するコーデックは、等価性を確認できない限り false のままにしてください。例えば 1280 × 720、ブロックサイズ 8 では staging texture は 160 × 90 になります。texel 数は 1/64 ですが、エンコード全体が 64 倍高速になる保証はありません。
+
+既定の `TryWriteFrameBuffered` は `TryWriteFrame` に委譲するため、既存 writer も契約を満たせば buffered override を追加せずに有効化できます。writer が `false` を返すと Core はエラーを報告して処理を中断します。全解像度で再試行したり、コーデックを切り替えたりはしません。全解像度へのフォールバックは経路選択であり、エラー回復ではありません。
+
+### ネイティブバッファーの所有権
+
+通常のエンコードでは `texture` と `ref Color32[] pixels` のスロットはエンコーダーが所有します。`pixels` は null、長さが異なる配列、あるいは以前のフレームや別のコーデックのデータを含む配列の場合があります。必要な場合のみ確保・置換し、`ref` を通じて返してください。成功する書き込みごとに未使用領域も含め全 texel を初期化します。コーデック状態に参照を保持したり、独立したエンコーダー間で共有したり、テクスチャを破棄・読み取り不可にしたり、非同期に使用したりしないでください。`headerBytes` と `payloadBytes` は読み取り専用の借用入力です。変更や参照の保持は避けてください。`true` を返す前に完成した画像をアップロードします（例: `SetPixels32` と `Apply(false, false)`）。`FrameRaster.EnsureClearedPixels` は長さが一致する配列を再利用し、中立色 RGBA (128, 128, 128, 255) で初期化します。フォーマットに合う背景色の場合に使用してください。
+
+以下は Luma4 native writer の実装例です。`UnityEngine` と `K13A.TSMP` を使用する `TSMPCodec` 派生クラス用の断片で、完全なコーデックではありません。フレームフォーマット全体が Luma4 と一致する場合のみ `Luma4Raster` を使用してください。
+
+```csharp
+#if !COMPILER_UDONSHARP
+public override bool TryWriteFrame(Texture2D texture, int blockSize,
+    byte[] headerBytes, byte[] payloadBytes, out string error)
+{
+    Color32[] pixels = null;
+    return TryWriteFrameBuffered(texture, blockSize, headerBytes,
+        payloadBytes, ref pixels, out error);
+}
+
+public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
+    byte[] headerBytes, byte[] payloadBytes, ref Color32[] pixels,
+    out string error)
+{
+    return Luma4Raster.TryWriteFrameBuffered(texture, blockSize,
+        headerBytes, payloadBytes, ref pixels, out error);
+}
+#endif
+```
+
+### `supportsNativeEncoderOptionBytes`
+
+false の場合、ネイティブのヘッダー生成は従来どおり `GetCodecOptionBytes()` を使用します。true の場合はその override を経由せず、`GetEncoderCodecOptionByteCount()` と `GetEncoderCodecOptionByte(index)` を呼び出します。個数を 0～5 に制限し、0 なら null を返し、各値を 0～255 に制限します。コーデックインスタンスの非公開作業配列が存在しないか長さが異なる場合、0 以外の個数に合わせて確保し、それ以外は再利用します。ヘッダー生成ごとに有効な全要素を更新します。個数が 0 でも以前の配列を解放する必要はありません。ヘッダー writer は値を同期的にコピーして CRC を計算します。作業配列の参照は public API ではありません。
+
+```text
+ネイティブヘッダーのオプション
+  |-- false --> GetCodecOptionBytes()
+  `-- true  --> 個数を制限 (0..5)
+                  |-- 0 --> null
+                  `-- >0 --> 正確な長さの配列を確保または再利用
+                             全要素を更新 (0..255)
+
+  すべてのオプション経路
+    |
+    v
+  ヘッダーへコピーし CRC を計算
+```
+
+対応する全設定で、個別 getter が従来の `GetCodecOptionBytes()` と同じ実効的なオプション数・バイト列を生成する場合に限り有効化してください。Getter は軽量で、そのフレームについて決定的かつ副作用のない実装にしてください。Core は任意のコーデック状態をアトミックにスナップショットしないため、エンコード中の送信設定変更は避けてください。デコーダー側の `codecOptionBytes` を作業領域に使用しないでください。再利用されるのは格納領域であり、古い値ではありません。エンコーダー全体の割り当てがなくなる保証はありません。不一致の自動検査や従来 getter による再試行は行われません。
+
+Color256 のオプション配置に沿った 2 バイトの例です。直接呼び出すコードやフラグが無効なインスタンスのため、従来の getter も維持してください。完全なコーデックではなく、デコーダーも同じ配置を解釈する必要があります。
+
+```csharp
+public bool robustChannelDecode = true;
+public bool localRefine = true;
+
+public override int GetEncoderCodecOptionByteCount()
+{
+    return 2;
+}
+
+public override int GetEncoderCodecOptionByte(int index)
+{
+    if (index == 0) return robustChannelDecode ? 1 : 0;
+    if (index == 1) return localRefine ? 1 : 0;
+    return 0;
+}
+
+#if !COMPILER_UDONSHARP
+public override byte[] GetCodecOptionBytes()
+{
+    return new byte[] {
+        (byte)GetEncoderCodecOptionByte(0),
+        (byte)GetEncoderCodecOptionByte(1)
+    };
+}
+#endif
+```
+
+### Prefab のシリアライズと UdonSharp
+
+両フィールドは C# proxy と UdonSharp プログラムで同じ名前・型として存在する必要があります。シリアライズ対象フィールドを `#if !COMPILER_UDONSHARP` や `#if !UDONSHARP` で囲んだり、派生クラスで再宣言したり、非シリアライズにしないでください。Core は `UDONSHARP` 定義時に `supportsNativeBlockRaster` を、常に `supportsNativeEncoderOptionBytes` を Inspector で非表示にします。非表示でもシリアライズ対象から除外されません。非公開の `_nativeEncoderOptions` は `[System.NonSerialized]` であり、両シンボルが定義されていない環境のみでコンパイルされます。コーデック側で公開・重複実装しないでください。
+
+通常のシリアライズ対応エディター操作で Prefab の継承フィールドを設定し、UdonSharp プログラムを再生成・コンパイルしてから、保存、再インポート、シーン設定、ClientSim を検証してください。以下は両契約を満たすコーデック（例: RGB16、Color256）のシリアライズ値です。生成された Udon アセットの直接編集を推奨するものではありません。
+
+```yaml
+supportsNativeBlockRaster: 1
+supportsNativeEncoderOptionBytes: 1
+```
+
+Udon エンコーダーはどちらの native フラグも参照しません。ブロックテクスチャ経路は `useBlockSymbolTexture` と null でない `blockExpandMaterial` で選択し、元の寸法・ブロックサイズと `encoderPixelsAreBlocks` を `WriteEncoderPayload` に渡します。提供された配列をその場で更新し、配列長ではなく `payloadByteCount` を使用してください。prepared bridge は置換されたピクセル配列をコピーし戻しません。ヘッダーオプションは従来の試行ごとの query getter（個別フィールドへの bridge fallback を含む）から取得されます。native フラグを変更しても Udon のラスタやオプションの動作は変わりません。
+
+### 配布コーデックの例と互換性
+
+| コーデックパッケージ | ブロックラスタ | オプション再利用 | 実装 |
+| --- | --- | --- | --- |
+| Luma4 1.1.1-beta.1 | false (既定) | false (既定) | GPU Luma4 opt-in、buffered CPU fallback、オプションなし。 |
+| RGB16 2.2.0-beta.1 | true | true | 格子ベースのキャリブレーション/payload、5 バイト: R/G/B ビット、local refine、radius。 |
+| RGB20 2.2.0-beta.1 | true | false (既定) | 格子ベースのキャリブレーション/payload、オプションなし。 |
+| Color256 2.2.0-beta.1 | true | true | 格子ベースのキャリブレーション/payload、robust channel decode と local refine。 |
+
+配布 Prefab の設定であり、すべての構成を保証するものではありません。RGB16 はこれらのフラグとは独立して未対応の送信チャンネルレベルを拒否します。既存コーデックで両フラグが false の場合、GPU Luma4 が成功しない限り全解像度の CPU writer と従来のオプション getter が維持されます。既定の buffered writer の委譲も維持されます。これはソース・動作の互換性であり、古いコンパイル済み Udon プログラムやパッケージの組み合わせが再ビルドなしで動く保証ではありません。新しいフィールドを使用するパッケージは Unity と VPM の両依存関係に Core 1.2.0-beta.1 または検証済みの互換バージョンを指定してください。
+
+有効化前に全解像度と Point 拡大結果（未使用領域を含む）を比較し、ヘッダー/CRC と payload を独立して復元してください。空・縮小・最大 payload、割り切れない寸法、ブロックサイズ 1、サイズ変更、コーデック切り替え、独立した二つのエンコーダーのバッファー、オプション値・個数の変更、両フラグ無効を検証します。従来 writer、GPU 成功/fallback、native writer の失敗、Udon コンパイルとシリアライズも別途検証してください。ベータリリースノートには native と ClientSim のフレーム検証成功に加え、別の Prefab 保存・強制再インポートで SDK Editor の Odin 例外が残ることが記録されています。有効化やコンパイル成功は全 Editor シリアライズ問題の解決を保証しません。
 
 ## うどんイベントブリッジ
 

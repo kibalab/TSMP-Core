@@ -16,6 +16,8 @@ Codec handler는 encoder가 payload bytes를 pixels로 쓰는 방법과, decoder
 | --- | --- | --- |
 | `codecId` | `ushort` | Frame header에 쓰는 stable codec ID. |
 | `displayName` | `string` | Editor-facing name. |
+| `supportsNativeBlockRaster` | `bool` | 네이티브 블록 래스터 지원 선언. 기본 false. [계약](#native-encoder-capabilities) 참조. |
+| `supportsNativeEncoderOptionBytes` | `bool` | 네이티브 옵션 저장 공간 재사용 지원 선언. 기본 false. [계약](#native-encoder-capabilities) 참조. |
 | `codecOptionBytes` | `byte[]` | Frame header에서 복사된 decoder-side option bytes. |
 | `selectedDecodeMaterial` | `Material` | Byte decode에 사용할 material. |
 | `payloadStartRow` | `int` | Decode할 첫 payload row. |
@@ -65,6 +67,148 @@ VRChat 안에서 codec이 동작해야 한다면 이 methods는 UdonSharp-compat
 | `DebugMaterialCount` | Debug material 수. |
 | `GetDebugMaterial(index)` | Debug material lookup. |
 | `ConfigureMaterials(context)` | Decode/debug materials 설정. |
+
+## 네이티브 인코더 기능 선언 {#native-encoder-capabilities}
+
+Core 1.2.0-beta.1부터 상속되는 두 public `bool` 필드는 코덱이 지원하는 기능을 선언하는 opt-in 플래그입니다. 프레임마다 요청하는 설정이나 전송 포맷의 플래그가 아닙니다. 기본값은 모두 `false`이며, 구현 검증을 마친 뒤 코덱 프리팹에서 활성화하세요. 두 플래그와 `SupportsGpuLuma4Encoding`은 서로 독립적입니다.
+
+### `supportsNativeBlockRaster`
+
+일반 Unity(non-Udon) 인코더는 `SupportsGpuLuma4Encoding`이 true일 때 GPU Luma4 writer를 먼저 시도합니다. 이 경로를 사용하지 않으면 `useBlockSymbolTexture`와 `supportsNativeBlockRaster`가 true이고, `blockSize > 1`이며, 설정된 가로·세로 크기가 모두 블록 크기로 나누어떨어질 때만 CPU writer에 축소 staging texture를 사용합니다.
+
+```text
+원래 크기와 블록 크기로 헤더 생성
+  |
+  v
+GPU Luma4 지원 및 작성 성공?
+  |-- 예 --> 성공한 프레임 확정
+  |
+  `-- 아니오
+        |
+        v
+      useBlockSymbolTexture && supportsNativeBlockRaster
+      && blockSize > 1 && width % blockSize == 0
+      && height % blockSize == 0 ?
+        |-- 예 --> 블록 격자 (W/B, H/B; B=1)
+        `-- 아니오  --> 전체 크기 (W, H; 원래 B)
+
+      두 CPU 경로 모두
+        |
+        v
+      TryWriteFrameBuffered(...)
+        |-- false --> 오류 보고 후 중단 (재시도 없음)
+        `-- true  --> 출력으로 Blit (축소 경로는 Point)
+                       |
+                       v
+                     성공한 프레임 확정
+```
+
+축소 경로에서 `TryWriteFrameBuffered`는 `(width / blockSize, height / blockSize)` 크기의 텍스처와 writer의 블록 크기 `1`을 받습니다. 인코더는 Point Sampling으로 출력에 확대합니다. 다른 경우에는 설정된 전체 크기와 원래 블록 크기를 전달합니다. 헤더, 용량 계산, 프로토콜 좌표계는 원래 크기와 블록 크기를 사용하므로 staging texture에 맞춰 헤더를 재작성하지 마세요.
+
+Point 확대 후 두 결과가 동일할 때만 활성화하세요. 각 심볼 블록은 균일해야 하며 finder, 헤더, 캘리브레이션, payload, end marker, 미사용 픽셀과 방향이 모두 일치해야 합니다. 용량과 payload 시작 행은 물리적인 심볼 크기가 아닌 논리 블록 격자로 계산해야 합니다. 블록 내부 패턴, 절대 픽셀 좌표, 최소 물리 블록 크기에 의존하는 코덱은 동등성을 입증하지 못하면 false로 유지하세요. 예를 들어 1280 × 720, 블록 크기 8이면 staging texture는 160 × 90입니다. texel 수는 1/64이지만 인코딩 속도가 64배 향상된다는 보장은 없습니다.
+
+기본 `TryWriteFrameBuffered`는 `TryWriteFrame`을 호출하므로 기존 writer도 계약을 충족하면 별도의 buffered override 없이 활성화할 수 있습니다. writer가 `false`를 반환하면 Core는 오류를 보고하고 인코딩을 중단합니다. 전체 해상도로 재시도하거나 코덱을 바꾸지 않습니다. 전체 해상도 fallback은 경로 선택이지 오류 복구가 아닙니다.
+
+### 네이티브 버퍼 소유권
+
+일반 인코딩에서 `texture`와 `ref Color32[] pixels` 슬롯은 인코더 소유입니다. `pixels`는 null이거나 길이가 다를 수 있고, 이전 프레임 또는 다른 코덱의 데이터가 남아 있을 수 있습니다. 필요한 경우에만 할당·교체하고 `ref`로 반환하며, 성공한 모든 작성에서 미사용 영역까지 초기화하세요. 코덱 상태에 참조를 보관하거나 독립 인코더 간 공유, 텍스처 파괴, 읽기 불가 상태로 전환, 비동기 사용을 하지 마세요. `headerBytes`와 `payloadBytes`는 읽기 전용으로 빌린 입력입니다. 수정하거나 참조를 보관하지 마세요. `true`를 반환하기 전에 완성된 이미지를 업로드하세요(예: `SetPixels32`, `Apply(false, false)`). `FrameRaster.EnsureClearedPixels`는 정확한 길이의 배열을 재사용하고 중립 RGBA (128, 128, 128, 255)로 초기화합니다. 포맷에 맞는 배경일 때 사용하세요.
+
+다음은 Luma4 native writer의 구현 패턴입니다. `UnityEngine`, `K13A.TSMP`를 사용하는 `TSMPCodec` 하위 클래스에 넣는 예제이며 완전한 코덱은 아닙니다. 전체 프레임 포맷이 Luma4와 일치할 때만 `Luma4Raster`를 사용하세요.
+
+```csharp
+#if !COMPILER_UDONSHARP
+public override bool TryWriteFrame(Texture2D texture, int blockSize,
+    byte[] headerBytes, byte[] payloadBytes, out string error)
+{
+    Color32[] pixels = null;
+    return TryWriteFrameBuffered(texture, blockSize, headerBytes,
+        payloadBytes, ref pixels, out error);
+}
+
+public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
+    byte[] headerBytes, byte[] payloadBytes, ref Color32[] pixels,
+    out string error)
+{
+    return Luma4Raster.TryWriteFrameBuffered(texture, blockSize,
+        headerBytes, payloadBytes, ref pixels, out error);
+}
+#endif
+```
+
+### `supportsNativeEncoderOptionBytes`
+
+false이면 기존처럼 native header builder가 `GetCodecOptionBytes()`를 사용합니다. true이면 이 override 대신 `GetEncoderCodecOptionByteCount()`와 `GetEncoderCodecOptionByte(index)`를 호출합니다. 개수를 0~5로 제한하고 0이면 null을 반환하며, 각 값은 0~255로 제한합니다. 코덱 인스턴스의 비공개 임시 배열이 없거나 길이가 다르면 0이 아닌 개수에 맞춰 할당하고, 그 외에는 재사용합니다. 헤더 생성마다 유효한 모든 원소를 갱신합니다. 개수 0은 기존 배열을 해제하지 않아도 됩니다. 헤더 writer가 값을 동기적으로 복사하고 CRC를 계산하며 임시 배열 참조는 public API가 아닙니다.
+
+```text
+네이티브 헤더 옵션
+  |-- false --> GetCodecOptionBytes()
+  `-- true  --> 개수 제한 (0..5)
+                  |-- 0 --> null
+                  `-- >0 --> 정확한 길이의 배열 할당 또는 재사용
+                             모든 원소 갱신 (0..255)
+
+  모든 옵션 경로
+    |
+    v
+  헤더에 복사 및 CRC 계산
+```
+
+지원하는 모든 설정에서 개별 getter가 기존 `GetCodecOptionBytes()`와 실질적으로 같은 헤더 옵션 개수 및 바이트 순서를 생성할 때만 활성화하세요. Getter는 가볍고 현재 프레임에 대해 결정적이며 부작용 없이 구현하세요. Core는 임의의 코덱 상태를 원자적으로 스냅샷하지 않으므로 인코딩 도중 송신 설정을 변경하지 마세요. 디코더의 `codecOptionBytes`를 임시 배열로 사용하지 마세요. 재사용하는 것은 저장 공간이지 이전 옵션 값이 아니며 전체 인코더의 무할당을 보장하지 않습니다. 불일치를 자동 검증하거나 기존 getter로 재시도하지 않습니다.
+
+Color256 옵션 배치를 참고한 두 바이트 예제입니다. 직접 호출하는 코드와 플래그가 꺼진 인스턴스를 위해 기존 getter도 유지하세요. 완전한 코덱은 아니며 디코더도 동일한 옵션 배치를 해석해야 합니다.
+
+```csharp
+public bool robustChannelDecode = true;
+public bool localRefine = true;
+
+public override int GetEncoderCodecOptionByteCount()
+{
+    return 2;
+}
+
+public override int GetEncoderCodecOptionByte(int index)
+{
+    if (index == 0) return robustChannelDecode ? 1 : 0;
+    if (index == 1) return localRefine ? 1 : 0;
+    return 0;
+}
+
+#if !COMPILER_UDONSHARP
+public override byte[] GetCodecOptionBytes()
+{
+    return new byte[] {
+        (byte)GetEncoderCodecOptionByte(0),
+        (byte)GetEncoderCodecOptionByte(1)
+    };
+}
+#endif
+```
+
+### 프리팹 직렬화와 UdonSharp
+
+두 필드는 C# proxy와 UdonSharp 프로그램에서 동일한 이름·타입으로 존재해야 합니다. 직렬화 필드를 `#if !COMPILER_UDONSHARP` 또는 `#if !UDONSHARP`로 감싸거나 하위 클래스에서 재선언하거나 직렬화 제외하지 마세요. Core는 `UDONSHARP`가 정의되면 `supportsNativeBlockRaster`를, 항상 `supportsNativeEncoderOptionBytes`를 Inspector에서 숨깁니다. 숨겨도 직렬화 대상에서 제외되지 않습니다. 비공개 `_nativeEncoderOptions`는 `[System.NonSerialized]`이며 두 심볼이 모두 정의되지 않은 환경에서만 컴파일됩니다. 코덱에서 노출하거나 중복 구현하지 마세요.
+
+통상적인 직렬화 에디터 작업을 통해 프리팹의 상속 필드를 설정하고 UdonSharp 프로그램을 재생성·컴파일한 뒤 저장, 재임포트, 씬 설정, ClientSim을 검증하세요. 다음은 두 계약을 충족한 코덱(예: RGB16, Color256)의 직렬화 값 예시입니다. 생성된 Udon 에셋을 직접 편집하라는 뜻이 아닙니다.
+
+```yaml
+supportsNativeBlockRaster: 1
+supportsNativeEncoderOptionBytes: 1
+```
+
+Udon 인코더는 두 native 플래그를 참조하지 않습니다. 블록 텍스처 경로는 `useBlockSymbolTexture`와 null이 아닌 `blockExpandMaterial`로 선택하며, `WriteEncoderPayload`에 원래 크기·블록 크기와 `encoderPixelsAreBlocks`를 전달합니다. 제공된 배열에 직접 작성하고 배열 길이 대신 `payloadByteCount`를 사용하세요. Prepared bridge는 교체한 픽셀 배열을 되돌려 복사하지 않습니다. 헤더 옵션은 기존 시도별 query getter(및 개별 필드 bridge fallback)에서 가져옵니다. 두 native 플래그를 변경해도 Udon 래스터나 옵션 동작은 바뀌지 않습니다.
+
+### 배포 코덱 예시 및 호환성
+
+| 코덱 패키지 | 블록 래스터 | 옵션 재사용 | 구현 |
+| --- | --- | --- | --- |
+| Luma4 1.1.1-beta.1 | false (기본) | false (기본) | GPU Luma4 opt-in, buffered CPU fallback, 옵션 없음. |
+| RGB16 2.2.0-beta.1 | true | true | 블록 기반 캘리브레이션/payload, 5바이트: R/G/B 비트, local refine, radius. |
+| RGB20 2.2.0-beta.1 | true | false (기본) | 블록 기반 캘리브레이션/payload, 옵션 없음. |
+| Color256 2.2.0-beta.1 | true | true | 블록 기반 캘리브레이션/payload, robust channel decode와 local refine. |
+
+배포 프리팹의 설정이며 모든 구성에 대한 보장은 아닙니다. RGB16은 이 플래그들과 별개로 지원하지 않는 송신 채널 단계를 거부합니다. 기존 코덱에서 두 플래그가 false이면 GPU Luma4가 성공하지 않는 한 전체 해상도 CPU writer와 기존 옵션 getter를 유지합니다. 기본 buffered writer의 위임도 유지됩니다. 이는 소스·동작 호환성이며, 기존 컴파일된 Udon 프로그램이나 패키지 조합이 재빌드 없이 호환된다는 보장은 아닙니다. 새 필드를 사용하는 패키지는 Unity 및 VPM 의존성에 Core 1.2.0-beta.1 또는 검증한 호환 버전을 명시하세요.
+
+활성화 전 전체 해상도와 Point 확대 결과(미사용 영역 포함)를 비교하고 헤더/CRC 및 payload를 독립적으로 복원하세요. 빈/축소/최대 payload, 나누어떨어지지 않는 크기, 블록 크기 1, 크기 변경, 코덱 전환, 독립 인코더 두 개의 버퍼, 옵션 값·개수 변경, 두 플래그 비활성화를 검증하세요. 기존 writer, GPU 성공/fallback, native writer 실패, Udon 컴파일 및 직렬화도 별도로 검증하세요. 베타 릴리스 노트는 native 및 ClientSim 프레임 검증 성공과 별도의 프리팹 저장·강제 재임포트 중 남아 있는 SDK Editor Odin 예외를 함께 기록합니다. 활성화나 컴파일 성공이 모든 Editor 직렬화 문제의 해결을 보장하지 않습니다.
 
 ## Udon event bridge
 
