@@ -77,31 +77,18 @@ Since Core 1.2.0-beta.1, these inherited public `bool` fields are opt-in capabil
 
 The ordinary Unity (non-Udon) encoder first attempts the GPU Luma4 writer if `SupportsGpuLuma4Encoding` is true. If that path is not used, the CPU writer uses a compact staging texture only when `useBlockSymbolTexture` and `supportsNativeBlockRaster` are true, `blockSize > 1`, and both configured dimensions are exactly divisible by `blockSize`.
 
-```text
-Build header using original geometry
-  |
-  v
-GPU Luma4 supported and write successful?
-  |-- yes --> Commit successful frame
-  |
-  `-- no
-        |
-        v
-      useBlockSymbolTexture && supportsNativeBlockRaster
-      && blockSize > 1 && width % blockSize == 0
-      && height % blockSize == 0 ?
-        |-- yes --> Compact staging (W/B, H/B; B=1)
-        `-- no  --> Full staging (W, H; original B)
-
-      Both CPU choices
-        |
-        v
-      TryWriteFrameBuffered(...)
-        |-- false --> Report error; abort (no retry)
-        `-- true  --> Blit to output (Point for compact)
-                       |
-                       v
-                     Commit successful frame
+```mermaid
+flowchart TD
+    A["Build header using original geometry"] --> B{"GPU Luma4 supported and write successful?"}
+    B -->|Yes| H["Commit successful frame"]
+    B -->|No| C{"Compact raster conditions satisfied?"}
+    C -->|Yes| D["Compact staging: W/B × H/B, writer block size 1"]
+    C -->|No| E["Full staging: W × H, original block size"]
+    D --> F{"TryWriteFrameBuffered succeeds?"}
+    E --> F
+    F -->|true| G["Blit to output (Point for compact)"]
+    F -->|false| I["Report error and abort (no retry)"]
+    G --> H
 ```
 
 In the compact case `TryWriteFrameBuffered` receives a texture of size `(width / blockSize, height / blockSize)` and a writer block size of `1`. The encoder point-samples the staging texture into the output. Otherwise it passes the full configured dimensions and original block size. The header, capacity calculation and protocol geometry still use the original dimensions and block size; do not rewrite the header for the staging texture.
@@ -140,18 +127,21 @@ public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
 
 When false, the native header builder uses `GetCodecOptionBytes()` as before. When true, Core bypasses that override and calls `GetEncoderCodecOptionByteCount()` and `GetEncoderCodecOptionByte(index)` instead. It clamps the count to 0–5, returns null for zero, and clamps each value to 0–255. A private scratch array on the codec instance is allocated for a nonzero count when absent or of a different length; otherwise it is reused. All active entries are refreshed on every native header build. Zero count does not require releasing the previous array. The header writer synchronously copies the option values and computes the CRC; the scratch reference is not part of the public API.
 
-```text
-Native header options
-  |-- flag false --> GetCodecOptionBytes()
-  `-- flag true  --> Clamp count (0..5)
-                       |-- 0 --> null
-                       `-- >0 --> Allocate or reuse exact-length array
-                                  Refresh all entries (0..255)
-
-  All option paths
-    |
-    v
-  Copy into header and compute CRC
+```mermaid
+flowchart TD
+    A["Build native header"] --> B{"supportsNativeEncoderOptionBytes?"}
+    B -->|false| C["GetCodecOptionBytes()"]
+    B -->|true| D["Clamp option count to 0–5"]
+    D --> E{"Count is zero?"}
+    E -->|Yes| F["Return null"]
+    E -->|No| G{"Buffer has exact length?"}
+    G -->|Yes| H["Reuse buffer"]
+    G -->|No| I["Allocate exact-length array"]
+    H --> J["Refresh every entry (clamp 0–255)"]
+    I --> J
+    C --> K["Copy options into header and compute CRC"]
+    F --> K
+    J --> K
 ```
 
 Opt in only if these getters reproduce the effective native header option count and byte sequence of `GetCodecOptionBytes()` for every supported configuration. Keep getters inexpensive, deterministic for the current frame and side-effect-free. Keep sender settings stable throughout an encode attempt; Core does not take an atomic snapshot of arbitrary codec state. Do not use decoder-side `codecOptionBytes` as native scratch storage. The flag reuses storage, not stale values, and does not promise zero allocations for the entire encoder. There is no automatic comparison or retry with the old getter on mismatch.

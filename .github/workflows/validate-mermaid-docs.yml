@@ -1,0 +1,42 @@
+name: Generate Mermaid lockfile and validate docs
+
+on:
+  push:
+    branches:
+      - docs/mermaid-renderer
+
+permissions:
+  contents: write
+
+jobs:
+  lock-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/mermaid-renderer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve package lock
+        working-directory: Website~
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit generated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Website~/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: lock Mermaid theme dependencies"
+            git push origin HEAD:refs/heads/docs/mermaid-renderer
+          fi
+      - name: Install from lockfile
+        working-directory: Website~
+        run: npm ci
+      - name: Type check
+        working-directory: Website~
+        run: npm run typecheck
+      - name: Build all locales
+        working-directory: Website~
+        run: npm run build
