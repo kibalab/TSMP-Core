@@ -76,31 +76,18 @@ Core 1.2.0-beta.1 以降、継承される二つの public `bool` フィール�
 
 通常の Unity（非 Udon）エンコーダーは、`SupportsGpuLuma4Encoding` が true の場合に GPU Luma4 writer を先に試します。その経路を使用しない場合、`useBlockSymbolTexture` と `supportsNativeBlockRaster` が true、`blockSize > 1`、かつ設定された幅と高さがともにブロックサイズで割り切れる場合に限り、CPU writer は縮小した staging texture を使用します。
 
-```text
-元の寸法とブロックサイズでヘッダーを生成
-  |
-  v
-GPU Luma4 に対応し、書き込みに成功？
-  |-- はい --> 成功したフレームを確定
-  |
-  `-- いいえ
-        |
-        v
-      useBlockSymbolTexture && supportsNativeBlockRaster
-      && blockSize > 1 && width % blockSize == 0
-      && height % blockSize == 0 ?
-        |-- はい --> ブロック格子 (W/B, H/B; B=1)
-        `-- いいえ  --> 全解像度 (W, H; 元の B)
-
-      両方の CPU 経路
-        |
-        v
-      TryWriteFrameBuffered(...)
-        |-- false --> エラーを報告して中断（再試行なし）
-        `-- true  --> 出力へ Blit（縮小経路は Point）
-                       |
-                       v
-                     成功したフレームを確定
+```mermaid
+flowchart TD
+    A["元の寸法とブロックサイズでヘッダーを生成"] --> B{"GPU Luma4 に対応し、書き込みに成功？"}
+    B -->|はい| H["成功したフレームを確定"]
+    B -->|いいえ| C{"縮小ラスタの条件を満たす？"}
+    C -->|はい| D["ブロック格子: W/B × H/B、writer のブロックサイズ 1"]
+    C -->|いいえ| E["全解像度: W × H、元のブロックサイズ"]
+    D --> F{"TryWriteFrameBuffered に成功？"}
+    E --> F
+    F -->|true| G["出力へ Blit（縮小経路は Point）"]
+    F -->|false| I["エラーを報告して中断（再試行なし）"]
+    G --> H
 ```
 
 縮小経路では `TryWriteFrameBuffered` に `(width / blockSize, height / blockSize)` のテクスチャと writer のブロックサイズ `1` が渡されます。エンコーダーは Point Sampling で出力に拡大します。それ以外では設定された全解像度と元のブロックサイズを渡します。ヘッダー、容量計算、プロトコルの座標系は元の寸法とブロックサイズを使用します。staging texture に合わせてヘッダーを書き換えないでください。
@@ -139,18 +126,21 @@ public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
 
 false の場合、ネイティブのヘッダー生成は従来どおり `GetCodecOptionBytes()` を使用します。true の場合はその override を経由せず、`GetEncoderCodecOptionByteCount()` と `GetEncoderCodecOptionByte(index)` を呼び出します。個数を 0～5 に制限し、0 なら null を返し、各値を 0～255 に制限します。コーデックインスタンスの非公開作業配列が存在しないか長さが異なる場合、0 以外の個数に合わせて確保し、それ以外は再利用します。ヘッダー生成ごとに有効な全要素を更新します。個数が 0 でも以前の配列を解放する必要はありません。ヘッダー writer は値を同期的にコピーして CRC を計算します。作業配列の参照は public API ではありません。
 
-```text
-ネイティブヘッダーのオプション
-  |-- false --> GetCodecOptionBytes()
-  `-- true  --> 個数を制限 (0..5)
-                  |-- 0 --> null
-                  `-- >0 --> 正確な長さの配列を確保または再利用
-                             全要素を更新 (0..255)
-
-  すべてのオプション経路
-    |
-    v
-  ヘッダーへコピーし CRC を計算
+```mermaid
+flowchart TD
+    A["ネイティブヘッダーを生成"] --> B{"supportsNativeEncoderOptionBytes?"}
+    B -->|false| C["GetCodecOptionBytes()"]
+    B -->|true| D["オプション数を 0～5 に制限"]
+    D --> E{"個数は 0？"}
+    E -->|はい| F["null を返す"]
+    E -->|いいえ| G{"配列の長さが一致？"}
+    G -->|はい| H["配列を再利用"]
+    G -->|いいえ| I["正確な長さの配列を確保"]
+    H --> J["全要素を更新（0～255 に制限）"]
+    I --> J
+    C --> K["ヘッダーにコピーして CRC を計算"]
+    F --> K
+    J --> K
 ```
 
 対応する全設定で、個別 getter が従来の `GetCodecOptionBytes()` と同じ実効的なオプション数・バイト列を生成する場合に限り有効化してください。Getter は軽量で、そのフレームについて決定的かつ副作用のない実装にしてください。Core は任意のコーデック状態をアトミックにスナップショットしないため、エンコード中の送信設定変更は避けてください。デコーダー側の `codecOptionBytes` を作業領域に使用しないでください。再利用されるのは格納領域であり、古い値ではありません。エンコーダー全体の割り当てがなくなる保証はありません。不一致の自動検査や従来 getter による再試行は行われません。

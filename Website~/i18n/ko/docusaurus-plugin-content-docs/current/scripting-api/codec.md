@@ -76,31 +76,18 @@ Core 1.2.0-beta.1부터 상속되는 두 public `bool` 필드는 코덱이 지�
 
 일반 Unity(non-Udon) 인코더는 `SupportsGpuLuma4Encoding`이 true일 때 GPU Luma4 writer를 먼저 시도합니다. 이 경로를 사용하지 않으면 `useBlockSymbolTexture`와 `supportsNativeBlockRaster`가 true이고, `blockSize > 1`이며, 설정된 가로·세로 크기가 모두 블록 크기로 나누어떨어질 때만 CPU writer에 축소 staging texture를 사용합니다.
 
-```text
-원래 크기와 블록 크기로 헤더 생성
-  |
-  v
-GPU Luma4 지원 및 작성 성공?
-  |-- 예 --> 성공한 프레임 확정
-  |
-  `-- 아니오
-        |
-        v
-      useBlockSymbolTexture && supportsNativeBlockRaster
-      && blockSize > 1 && width % blockSize == 0
-      && height % blockSize == 0 ?
-        |-- 예 --> 블록 격자 (W/B, H/B; B=1)
-        `-- 아니오  --> 전체 크기 (W, H; 원래 B)
-
-      두 CPU 경로 모두
-        |
-        v
-      TryWriteFrameBuffered(...)
-        |-- false --> 오류 보고 후 중단 (재시도 없음)
-        `-- true  --> 출력으로 Blit (축소 경로는 Point)
-                       |
-                       v
-                     성공한 프레임 확정
+```mermaid
+flowchart TD
+    A["원래 크기와 블록 크기로 헤더 생성"] --> B{"GPU Luma4 지원 및 작성 성공?"}
+    B -->|예| H["성공한 프레임 확정"]
+    B -->|아니오| C{"블록 래스터 조건 충족?"}
+    C -->|예| D["블록 격자: W/B × H/B, writer 블록 크기 1"]
+    C -->|아니오| E["전체 크기: W × H, 원래 블록 크기"]
+    D --> F{"TryWriteFrameBuffered 성공?"}
+    E --> F
+    F -->|true| G["출력으로 Blit (축소 경로는 Point)"]
+    F -->|false| I["오류 보고 후 중단 (재시도 없음)"]
+    G --> H
 ```
 
 축소 경로에서 `TryWriteFrameBuffered`는 `(width / blockSize, height / blockSize)` 크기의 텍스처와 writer의 블록 크기 `1`을 받습니다. 인코더는 Point Sampling으로 출력에 확대합니다. 다른 경우에는 설정된 전체 크기와 원래 블록 크기를 전달합니다. 헤더, 용량 계산, 프로토콜 좌표계는 원래 크기와 블록 크기를 사용하므로 staging texture에 맞춰 헤더를 재작성하지 마세요.
@@ -139,18 +126,21 @@ public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
 
 false이면 기존처럼 native header builder가 `GetCodecOptionBytes()`를 사용합니다. true이면 이 override 대신 `GetEncoderCodecOptionByteCount()`와 `GetEncoderCodecOptionByte(index)`를 호출합니다. 개수를 0~5로 제한하고 0이면 null을 반환하며, 각 값은 0~255로 제한합니다. 코덱 인스턴스의 비공개 임시 배열이 없거나 길이가 다르면 0이 아닌 개수에 맞춰 할당하고, 그 외에는 재사용합니다. 헤더 생성마다 유효한 모든 원소를 갱신합니다. 개수 0은 기존 배열을 해제하지 않아도 됩니다. 헤더 writer가 값을 동기적으로 복사하고 CRC를 계산하며 임시 배열 참조는 public API가 아닙니다.
 
-```text
-네이티브 헤더 옵션
-  |-- false --> GetCodecOptionBytes()
-  `-- true  --> 개수 제한 (0..5)
-                  |-- 0 --> null
-                  `-- >0 --> 정확한 길이의 배열 할당 또는 재사용
-                             모든 원소 갱신 (0..255)
-
-  모든 옵션 경로
-    |
-    v
-  헤더에 복사 및 CRC 계산
+```mermaid
+flowchart TD
+    A["네이티브 헤더 생성"] --> B{"supportsNativeEncoderOptionBytes?"}
+    B -->|false| C["GetCodecOptionBytes()"]
+    B -->|true| D["옵션 개수를 0~5로 제한"]
+    D --> E{"개수가 0인가?"}
+    E -->|예| F["null 반환"]
+    E -->|아니오| G{"배열 길이가 일치하는가?"}
+    G -->|예| H["배열 재사용"]
+    G -->|아니오| I["정확한 길이의 배열 할당"]
+    H --> J["모든 원소 갱신 (0~255로 제한)"]
+    I --> J
+    C --> K["헤더에 옵션 복사 및 CRC 계산"]
+    F --> K
+    J --> K
 ```
 
 지원하는 모든 설정에서 개별 getter가 기존 `GetCodecOptionBytes()`와 실질적으로 같은 헤더 옵션 개수 및 바이트 순서를 생성할 때만 활성화하세요. Getter는 가볍고 현재 프레임에 대해 결정적이며 부작용 없이 구현하세요. Core는 임의의 코덱 상태를 원자적으로 스냅샷하지 않으므로 인코딩 도중 송신 설정을 변경하지 마세요. 디코더의 `codecOptionBytes`를 임시 배열로 사용하지 마세요. 재사용하는 것은 저장 공간이지 이전 옵션 값이 아니며 전체 인코더의 무할당을 보장하지 않습니다. 불일치를 자동 검증하거나 기존 getter로 재시도하지 않습니다.
