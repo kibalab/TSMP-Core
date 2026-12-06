@@ -21,6 +21,11 @@
       "name": "com.vrchat.worlds",
       "expression": "3.9.0",
       "define": "UDONSHARP"
+    },
+    {
+      "name": "com.vrchat.worlds",
+      "expression": "3.11.0-beta.2",
+      "define": "TSMP_VRC_MOTION_SDK"
     }
   ],
   "noEngineReferences": false

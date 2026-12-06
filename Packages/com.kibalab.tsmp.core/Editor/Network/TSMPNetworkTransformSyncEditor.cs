@@ -29,11 +29,20 @@ namespace K13A.TSMP.Editor
             SerializedProperty syncRigidbodyProperty = serializedObject.FindProperty("syncRigidbody");
             bool shouldSyncRigidbody = syncRigidbodyProperty != null && syncRigidbodyProperty.boolValue;
             using (new EditorGUI.DisabledScope(!shouldSyncRigidbody))
+            {
                 DrawProperty("targetRigidbody");
+                if (serializedObject.FindProperty("velocityTracker") != null)
+                    DrawProperty("velocityTracker");
+            }
 
             TSMPNetworkTransformSync sync = (TSMPNetworkTransformSync)target;
             Rigidbody resolved = ResolveRigidbody(sync);
-            if (shouldSyncRigidbody && resolved == null)
+            var tracker = serializedObject.FindProperty("velocityTracker")?.objectReferenceValue as Behaviour;
+            if (shouldSyncRigidbody && tracker != null && tracker.transform != (sync.target != null ? sync.target : sync.transform))
+            {
+                EditorGUILayout.HelpBox("The velocity tracker must be on the target Transform.", MessageType.Warning);
+            }
+            else if (shouldSyncRigidbody && resolved == null && (tracker == null || !tracker.isActiveAndEnabled))
             {
                 EditorGUILayout.HelpBox("No Rigidbody is assigned or found on the target.", MessageType.Info);
             }

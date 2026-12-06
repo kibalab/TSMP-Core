@@ -19,6 +19,10 @@ namespace K13A.TSMP.Udon
         public bool useLocalSpace = true;
         public Rigidbody targetRigidbody;
         public bool syncRigidbody = true;
+#if UNITY_6000_0_OR_NEWER && TSMP_VRC_MOTION_SDK
+        [Tooltip("Optional send source on the target. Reads world-space motion once per encode, including objects animated without a Rigidbody.")]
+        public VRC.SDK3.Components.VRCVelocityTracker velocityTracker;
+#endif
 
         public CompressionMode compressionMode = CompressionMode.RotOnly;
         public Vector3 quantizedPositionMin = new Vector3(-32f, -8f, -32f);
@@ -111,9 +115,17 @@ namespace K13A.TSMP.Udon
 
             if (target == null)
                 target = transform;
-            ResolveRigidbody();
-
-            byte flags = ComputeFlags();
+#if UNITY_6000_0_OR_NEWER && TSMP_VRC_MOTION_SDK
+            bool useTracker = syncRigidbody && velocityTracker != null && velocityTracker.isActiveAndEnabled &&
+                              velocityTracker.transform == target;
+            if (!useTracker)
+#endif
+                ResolveRigidbody();
+            bool sendVelocity = syncRigidbody && targetRigidbody != null;
+#if UNITY_6000_0_OR_NEWER && TSMP_VRC_MOTION_SDK
+            sendVelocity = sendVelocity || useTracker;
+#endif
+            byte flags = ComputeFlags(sendVelocity);
             int totalLength = PackedHeaderBytes + ComputeBodyLength(flags);
 
             if (packedBytes == null || packedBytes.Length != totalLength)
@@ -166,16 +178,24 @@ namespace K13A.TSMP.Udon
                 }
             }
 
-            if ((flags & FlagHasRigidbodyVelocity) != 0)
+            if (sendVelocity)
             {
-                Vector3 velocity = targetRigidbody.velocity;
+                Vector3 velocity;
+                Vector3 angularVelocity;
+#if UNITY_6000_0_OR_NEWER && TSMP_VRC_MOTION_SDK
+                if (useTracker)
+                {
+                    velocity = velocityTracker.GetLinearVelocity();
+                    angularVelocity = velocityTracker.GetAngularVelocity();
+                }
+                else
+#endif
+                {
+                    velocity = RigidbodyLinearVelocity;
+                    angularVelocity = targetRigidbody.angularVelocity;
+                }
                 cursor = Binary.WriteVector3Float32LE(packedBytes, cursor, velocity);
-            }
-
-            if ((flags & FlagHasRigidbodyAngularVelocity) != 0)
-            {
-                Vector3 angularVelocity = targetRigidbody.angularVelocity;
-                cursor = Binary.WriteVector3Float32LE(packedBytes, cursor, angularVelocity);
+                Binary.WriteVector3Float32LE(packedBytes, cursor, angularVelocity);
             }
         }
 
@@ -328,7 +348,7 @@ namespace K13A.TSMP.Udon
                     }
                     else
                     {
-                        targetRigidbody.velocity = velocity;
+                        RigidbodyLinearVelocity = velocity;
                     }
                 }
             }
@@ -427,13 +447,13 @@ namespace K13A.TSMP.Udon
             if (syncRigidbody && targetRigidbody != null)
             {
                 if (_continuousHasRigidbodyVelocity)
-                    targetRigidbody.velocity = Vector3.Lerp(targetRigidbody.velocity, _continuousRigidbodyVelocity, step);
+                    RigidbodyLinearVelocity = Vector3.Lerp(RigidbodyLinearVelocity, _continuousRigidbodyVelocity, step);
                 if (_continuousHasRigidbodyAngularVelocity)
                     targetRigidbody.angularVelocity = Vector3.Lerp(targetRigidbody.angularVelocity, _continuousRigidbodyAngularVelocity, step);
             }
         }
 
-        private byte ComputeFlags()
+        private byte ComputeFlags(bool sendVelocity)
         {
             byte flags = FlagHasPosition | FlagHasRotation | FlagHasScale;
 
@@ -446,7 +466,7 @@ namespace K13A.TSMP.Udon
             if (compressionMode == CompressionMode.Full)
                 flags |= FlagScaleQuantized;
 
-            if (syncRigidbody && targetRigidbody != null)
+            if (sendVelocity)
             {
                 flags |= FlagHasRigidbodyVelocity;
                 flags |= FlagHasRigidbodyAngularVelocity;
@@ -469,6 +489,17 @@ namespace K13A.TSMP.Udon
             if ((flags & FlagHasRigidbodyAngularVelocity) != 0)
                 len += 12;
             return len;
+        }
+
+        private Vector3 RigidbodyLinearVelocity
+        {
+#if UNITY_6000_0_OR_NEWER
+            get => targetRigidbody.linearVelocity;
+            set => targetRigidbody.linearVelocity = value;
+#else
+            get => targetRigidbody.velocity;
+            set => targetRigidbody.velocity = value;
+#endif
         }
 
         private void ResolveRigidbody()
