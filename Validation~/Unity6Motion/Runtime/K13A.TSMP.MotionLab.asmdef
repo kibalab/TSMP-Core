@@ -1,0 +1,10 @@
+{
+  "name": "K13A.TSMP.MotionLab",
+  "references": ["K13A.TSMP.Core", "UdonSharp.Runtime", "VRC.SDKBase", "VRC.SDK3", "VRC.Udon", "VRC.Udon.Serialization.OdinSerializer"],
+  "autoReferenced": true,
+  "defineConstraints": ["UNITY_6000_0_OR_NEWER", "TSMP_VRC_MOTION_SDK"],
+  "versionDefines": [
+    { "name": "com.vrchat.worlds", "expression": "3.11.0-beta.2", "define": "TSMP_VRC_MOTION_SDK" },
+    { "name": "com.vrchat.worlds", "expression": "3.11.0-beta.3", "define": "TSMP_VRC_DETACH_TRANSFORM" }
+  ]
+}

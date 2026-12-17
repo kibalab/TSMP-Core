@@ -1,0 +1,8 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5136146375e9a0a498a72a0091b40cc1, type: 3}
+  m_Name: K13A.TSMP.MotionLab
+  sourceAssembly: {fileID: 5897886265953266890, guid: 19bd4244670849e3bbc43abf24daa5d3, type: 3}
