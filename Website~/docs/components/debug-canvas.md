@@ -1,14 +1,21 @@
 ---
-title: TSMPDebugCanvas
+help:
+  tsmp.debug: what-to-assign
+  tsmp.transsync: reading-common-states
 ---
 
 # TSMPDebugCanvas
 
+:::choice platform required
+::case unity
+`TSMPDebugCanvas` displays TSMP status in Play mode.
+::case vrchat
 Use `TSMPDebugCanvas` to see TSMP status inside Play mode or an uploaded VRChat world.
 
 This is important because Inspector fields are not visible in-game. When a stream fails in VRChat, the debug canvas is usually the fastest way to identify which stage failed.
+:::
 
-## What to assign
+## What to assign {#what-to-assign}
 
 - `Encoder`: the sender `TSMPEncoder`, if this canvas should show TX data.
 - `Decoder`: the receiver `TSMPDecoder`, if this canvas should show RX data.
@@ -16,7 +23,13 @@ This is important because Inspector fields are not visible in-game. When a strea
 
 You can show encoder, decoder, or both.
 
-## TX fields
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPDebugCanvas
+target: inspector.debug
+:::
+
+## TX fields {#tx-fields}
 
 | Field | Meaning |
 | --- | --- |
@@ -29,7 +42,7 @@ You can show encoder, decoder, or both.
 | `codec` | Selected codec ID. |
 | `size` | Output frame size. |
 
-## RX fields
+## RX fields {#rx-fields}
 
 | Field | Meaning |
 | --- | --- |
@@ -45,7 +58,7 @@ You can show encoder, decoder, or both.
 | `dupFrame` | Duplicate frames skipped by the decoder. |
 | `dupRpc` | Duplicate RPC calls skipped by the decoder. |
 
-## Reading common states
+## Reading common states {#reading-common-states}
 
 | Display | Likely meaning |
 | --- | --- |
@@ -57,7 +70,13 @@ You can show encoder, decoder, or both.
 | `loss` is high | The transport path is dropping or repeating frames. |
 | `rpc` increases on TX but not RX | RPC frames are being lost or decoder bindings do not match. |
 
-## How to use it while debugging
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPTransSyncDebugCanvas
+target: inspector.transsync
+:::
+
+## How to use it while debugging {#how-to-use-it-while-debugging}
 
 1. Confirm TX frame increases.
 2. Confirm TX payload is greater than zero.

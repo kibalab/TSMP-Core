@@ -1,7 +1,3 @@
----
-title: TransSync
----
-
 # TransSync
 
 Namespace: `K13A.TSMP`
@@ -15,7 +11,7 @@ public int syncedValue;
 
 The field must be discoverable by `TSMPSetup`. After adding or removing a `[TransSync]` field, run `Apply Setup`.
 
-## Properties
+## Properties {#properties}
 
 | Property | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -31,7 +27,7 @@ Use a clear, stable key such as `transform.packed`, `animator.bytes`, or `counte
 
 `SendOnChange` is the field author's default. A user can override it for this component in the Inspector with [Send Mode](../components/network-behaviour.md#send-mode): `Default` uses the attribute, `On Change` treats it as `true`, and `Always` treats it as `false`. This does not override `MinSendInterval` or the other properties.
 
-### `Key`
+### `Key` {#key}
 
 The hash includes the component's fully qualified C# type name and the key. Different field names on the same component type can therefore share an identity, but the same key on different component types does not produce the same hash.
 
@@ -48,7 +44,7 @@ public class ChatChannel : TSMPNetworkBehaviour
 
 Use the same component type and matching Network ID on both ends. Keep the key stable, and regenerate bindings after changing it.
 
-### `Direction`
+### `Direction` {#direction}
 
 `Direction` decides which side of the generated binding table can use the field.
 
@@ -60,7 +56,7 @@ Use the same component type and matching Network ID on both ends. Keep the key s
 
 For a loopback test such as `instance A encoder -> stream -> instance A decoder`, prefer `SendOnly` on the input field and `ReceiveOnly` on a separate output field. If one `SendReceive` field is used for both, delayed frames can overwrite the current local value with older received data.
 
-### `Priority`, `SendOnChange`, and `MinSendInterval`
+### `Priority`, `SendOnChange`, and `MinSendInterval` {#priority-sendonchange-and-minsendinterval}
 
 These options schedule automatic variable writes in both ordinary Unity and Udon. They do not change the receiver's interpolation or apply to manual Writer calls and RPCs. The following examples assume the component's Send Mode is `Default`.
 
@@ -80,7 +76,7 @@ public float meter;
 - Snapshots and interval clocks advance only after successful output. Serialization failures, failed codec writes and deferred fields do not consume their send state.
 - When no field is due and no RPC is queued, no new frame is written. The existing output texture remains displayed, without a no-data error.
 
-#### Refresh and video loss
+#### Refresh and video loss {#refresh-and-video-loss}
 
 The encoder's **Trans Sync Refresh Interval** (`transSyncRefreshInterval`) defaults to **1 second**. It resends unchanged values so a lost final update or a newly connected receiver can recover. A field's `MinSendInterval` still applies; a 2-second minimum is never bypassed by a 1-second refresh.
 
@@ -88,7 +84,7 @@ Set refresh to `0` for strict change-only sending on fields whose effective `Sen
 
 To request every-encode sending for a whole component without editing its script, select **Send Mode: Always**. For a single field with Send Mode `Default`, use `SendOnChange = false, MinSendInterval = 0`. In both cases, encoder frequency, minimum intervals, priority and capacity still limit actual sending. Use an RPC for events that must not be coalesced as state.
 
-### `SentEvent`
+### `SentEvent` {#sentevent}
 
 `SentEvent` is an optional `string` property (default `null`). Set it to the name of a public, parameterless `void` method on the same component. The encoder calls it only after a frame containing this automatic TransSync field has been written successfully. Deferred fields, unchanged fields and failed outputs do not trigger it. The default adds no event calls.
 
@@ -102,7 +98,7 @@ public byte[] packedBytes;
 
 The built-in VRChat avatar synchronizer uses this event to commit root-pose and player keepalive records. Capturing a pose or failing to fit it into a frame no longer consumes that state.
 
-### `EnabledBy`
+### `EnabledBy` {#enabledby}
 
 `EnabledBy` is best for setup-time optional fields:
 
@@ -115,7 +111,7 @@ public Vector3 velocity;
 
 When `Apply Setup` runs, TSMP checks `includeVelocity`. If it is false, the field is not added to the generated binding table. For uploaded Udon worlds, treat this as a binding-generation option, not as a high-frequency runtime toggle. If you need to change what data is sent every frame, keep the binding present and encode that choice inside a packed `byte[]`.
 
-## NetworkSyncDirection
+## NetworkSyncDirection {#networksyncdirection}
 
 | Value | Meaning |
 | --- | --- |
@@ -125,7 +121,7 @@ When `Apply Setup` runs, TSMP checks `includeVelocity`. If it is false, the fiel
 
 Direction is resolved during setup. Re-run setup after changing it.
 
-## Supported value types
+## Supported value types {#supported-value-types}
 
 - `bool`
 - `int`
@@ -145,13 +141,20 @@ Direction is resolved during setup. Re-run setup after changing it.
 
 For high-frequency data, prefer packed `byte[]` fields.
 
-## Binding rebuilds
+## Binding rebuilds {#binding-rebuilds}
 
-`Key`, `Direction`, value type, `EnabledBy`, `Priority`, `SendOnChange`, and `MinSendInterval` affect generated bindings. After changing any of them, run `Apply Setup` on `TSMPSetup`. In uploaded VRChat worlds, TSMP uses those generated tables instead of runtime reflection.
+`Key`, `Direction`, value type, `EnabledBy`, `Priority`, `SendOnChange`, and `MinSendInterval` affect generated bindings. After changing any of them, run `Apply Setup` on `TSMPSetup`.
+
+:::choice platform required
+::case unity
+In Unity the setup step discovers the synchronized fields through reflection.
+::case vrchat
+In uploaded VRChat worlds, TSMP uses those generated tables instead of runtime reflection.
+:::
 
 Changing only the component's `sendMode` does not require a binding rebuild. It is read at runtime without changing the generated attribute settings.
 
-## Payload advice
+## Payload advice {#payload-advice}
 
 Each separate field has message overhead. A few scalar fields are fine, but repeated high-frequency values should be packed.
 

@@ -1,0 +1,113 @@
+schema: 1
+id: tsmp
+title: TSMP
+docsLabel:
+  en: Documentation
+  ko: 문서
+  ja: ドキュメント
+url: https://kibalab.github.io/TSMP-Core/
+logo: logo.svg
+accent: "#146d70"
+locale: en
+locales:
+  en:
+    label: English
+    prefix: ""
+  ko:
+    label: 한국어
+    prefix: ko
+  ja:
+    label: 日本語
+    prefix: ja
+edition: main
+editions:
+  main:
+    label: main
+    prefix: ""
+    storageId: current
+  1.2.0-beta.1:
+    label: v1.2.0-beta.1
+    prefix: v1.2.0-beta.1
+  1.1.0:
+    label: v1.1.0
+    prefix: v1.1.0
+  1.0.0:
+    label: v1.0.0
+    prefix: v1.0.0
+  0.3.0-beta.3:
+    label: v0.3.0-beta.3
+    prefix: v0.3.0-beta.3
+  0.3.0-beta.2:
+    label: v0.3.0-beta.2
+    prefix: v0.3.0-beta.2
+  0.3.0-beta.1:
+    label: v0.3.0-beta.1
+    prefix: v0.3.0-beta.1
+  0.2.0:
+    label: v0.2.0
+    prefix: v0.2.0
+  0.2.0-beta.1:
+    label: v0.2.0-beta.1
+    prefix: v0.2.0-beta.1
+  0.1.0:
+    label: v0.1.0
+    prefix: v0.1.0
+  0.0.3-beta.4:
+    label: v0.0.3-beta.4
+    prefix: v0.0.3-beta.4
+  0.0.3-beta.3:
+    label: v0.0.3-beta.3
+    prefix: v0.0.3-beta.3
+  0.0.3-beta.2:
+    label: v0.0.3-beta.2
+    prefix: v0.0.3-beta.2
+  0.0.3-beta.1:
+    label: v0.0.3-beta.1
+    prefix: v0.0.3-beta.1
+  0.0.2:
+    label: v0.0.2
+    prefix: v0.0.2
+  0.0.1:
+    label: v0.0.1
+    prefix: v0.0.1
+components:
+  unity-inspector:
+    manifest: components/fields.yml
+    permissions:
+      - source
+areas:
+  - home: index
+    label: Guide
+    labels:
+      ko: 가이드
+      ja: ガイド
+  - home: developer/index
+    label: Developer
+    labels:
+      ko: 개발자
+      ja: 開発者
+    folders:
+      - developer
+  - home: scripting-api/index
+    label: Scripting API
+    folders:
+      - scripting-api
+redirects:
+  docs/intro: intro
+  quickstart: getting-started/quickstart
+axes:
+  platform:
+    label: Runtime
+    labels:
+      ko: 실행 환경
+      ja: 実行環境
+    scope: site
+    default: vrchat
+    options:
+      unity:
+        label: Native Unity
+        labels:
+          ko: 네이티브 Unity
+          ja: ネイティブ Unity
+      vrchat:
+        label: VRChat Udon

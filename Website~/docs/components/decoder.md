@@ -1,10 +1,11 @@
 ---
-title: TSMPDecoder
+help:
+  tsmp.decoder: how-to-use-it
 ---
 
 # TSMPDecoder
 
-## Combined byte output
+## Combined byte output {#combined-byte-output}
 
 `useCombinedByteOutput` defaults to `true`. In the predicted path, compatible codec shaders write the 56-byte decoded header and payload directly into the private RGBA8 readback target, removing the separate packing pass and intermediate payload write. The immutable source snapshot, header CRC validation, exact-length prediction check and same-snapshot fallback are unchanged. This does not change the wire datagram or guarantee a delivery rate.
 
@@ -14,7 +15,7 @@ Use `TSMPDecoder` on the receiver side. It reads a TSMP input texture and applie
 
 Most decode problems are caused by the input texture not containing an unmodified TSMP image. Confirm the texture path before changing receiver components.
 
-## What you need
+## What you need {#what-you-need}
 
 - An input texture that contains the encoded TSMP frame.
 - A compatible Luma4 handler.
@@ -22,7 +23,7 @@ Most decode problems are caused by the input texture not containing an unmodifie
 - You need matching network behaviours and bindings on the receiver only to apply values or dispatch RPCs to scene objects.
 - `TSMPSetup` applied after references are assigned.
 
-## How to use it
+## How to use it {#how-to-use-it}
 
 1. Assign the input texture.
 2. Use the same Luma4 path as the sender.
@@ -33,7 +34,13 @@ Most decode problems are caused by the input texture not containing an unmodifie
 
 For shaders, choose a **Shader Channel** in the decoder and follow [Read TSMP data in a material](../guides/shader-receive.md). Leave the channel **Off** for CPU-only receivers.
 
-## Frame window
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPDecoder
+target: inspector.decoder
+:::
+
+## Frame window {#frame-window}
 
 In the decoder's **Decode** section, keep **Filter Frames** enabled for live reception. **Window Size** defaults to **256** frames and is adjustable on the receiver; the sender needs no matching setting.
 
@@ -41,11 +48,11 @@ The decoder normally ignores repeated or older frame numbers. It also recognizes
 
 This does not identify sessions: an old zero can look like a restart, and missing frame zero can prevent restart detection. Disable the filter for intentional seeking through recorded frames, understanding that old values may then be applied. See [exact ordering rules and limitations](../scripting-api/decoder.md#frame-window).
 
-## Fixed receiver bindings
+## Fixed receiver bindings {#fixed-receiver-bindings}
 
 Leave **Validate Binding Cache On Receive** enabled if your scene changes bindings at runtime. For a fixed show rig, disabling it skips repeated table scans, not packet or target activity checks. Call `_InvalidateBindingCache()` after modifying a binding in place.
 
-## What valid decode looks like
+## What valid decode looks like {#what-valid-decode-looks-like}
 
 In `TSMPDebugCanvas`, a working decoder should show:
 
@@ -58,7 +65,7 @@ In `TSMPDebugCanvas`, a working decoder should show:
 
 If the frame is valid but objects do not move, check network IDs, receive interpolation, and whether receiver objects are active.
 
-## Decode order
+## Decode order {#decode-order}
 
 The first frame and the fallback path work in stages:
 
@@ -73,13 +80,13 @@ After a valid frame, **Use Predicted Readback** is enabled by default. The decod
 
 No extra material assignment is required. You can disable the optimization under **Diagnostics > Advanced Decode** for comparison. Manual layout and safety modes retain sequential decoding. CRC failures discard the frame even when speculative GPU decoding has already run. This improves processing opportunities, not guaranteed delivery or a fixed receive frame rate.
 
-## Overlapping readbacks
+## Overlapping readbacks {#overlapping-readbacks}
 
 **Overlap Readbacks** is enabled by default under **Diagnostics > Advanced Decode**. The decoder can retain two images, starting the next capture while the first is waiting on the GPU. Results are applied in capture order. If both slots are occupied, it skips a new capture instead of extending a queue. Disable this option to compare with single-slot operation; no sender change is needed.
 
 This can reduce missing frames when a readback takes longer than one update, but uses more memory and can increase application latency and GPU/CPU load. Each snapshot needs about 3.52 MiB at 640x360 or 31.64 MiB at 1920x1080; two allocated slots double that storage, excluding byte buffers. It cannot recover frames that never reached the input texture. **Pending Frames** shows occupied slots and **Skipped Busy Captures** counts attempts rejected at capacity, not unique lost frames.
 
-## Receive interpolation
+## Receive interpolation {#receive-interpolation}
 
 Each `TSMPNetworkBehaviour` has a receive mode:
 
@@ -91,7 +98,7 @@ Each `TSMPNetworkBehaviour` has a receive mode:
 
 Use `None` when a component should send data but not apply incoming data on that object.
 
-## CRC failures
+## CRC failures {#crc-failures}
 
 If the decoder logs a CRC mismatch, the frame was damaged before decode. Check scaling, filtering, compression, and Luma4 setting mismatch first.
 
@@ -103,7 +110,7 @@ Typical causes:
 - The header area is cropped.
 - Sender and receiver use incompatible texture layout settings.
 
-## Common fixes
+## Common fixes {#common-fixes}
 
 | Symptom | Try this |
 | --- | --- |

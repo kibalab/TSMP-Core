@@ -1,14 +1,10 @@
----
-title: TSMPSetup API
----
-
 # `TSMPSetup`
 
 `TSMPSetup` configures a scene so encoder, decoder, codec handlers, bindings, render textures, and materials agree with each other.
 
 Most users interact with it through the inspector. Scripts and editor tools can call its public methods to refresh the same configuration.
 
-## Main references
+## Main references {#main-references}
 
 | Field | Purpose |
 | --- | --- |
@@ -20,7 +16,7 @@ Most users interact with it through the inspector. Scripts and editor tools can 
 | `encoderOutput` | Output render texture assigned to the encoder. |
 | `payloadByteTexture` | Byte texture assigned to the decoder. |
 
-## Frame settings
+## Frame settings {#frame-settings}
 
 | Field | Purpose |
 | --- | --- |
@@ -31,7 +27,7 @@ Most users interact with it through the inspector. Scripts and editor tools can 
 
 When output and source textures are assigned, TSMPSetup can derive sizes from those textures instead of requiring repeated manual fields.
 
-## Codec discovery
+## Codec discovery {#codec-discovery}
 
 | Field | Purpose |
 | --- | --- |
@@ -42,7 +38,7 @@ When output and source textures are assigned, TSMPSetup can derive sizes from th
 
 The Codec tab can show package metadata such as package name, author, and description when the codec package exposes a catalog.
 
-## Render texture setup
+## Render texture setup {#render-texture-setup}
 
 | Field | Purpose |
 | --- | --- |
@@ -52,7 +48,7 @@ The Codec tab can show package metadata such as package name, author, and descri
 | `roundByteTextureWidthToPowerOfTwo` | Makes byte texture width power-of-two friendly. |
 | `byteTextureSafetyPixels` | Adds extra pixels to avoid edge overflow. |
 
-## `ApplyNow()`
+## `ApplyNow()` {#applynow}
 
 ```csharp
 public void ApplyNow()
@@ -68,7 +64,7 @@ Run it after:
 - Changing output or source textures.
 - Changing package imports.
 
-## `EncodeEncoderNow()`
+## `EncodeEncoderNow()` {#encodeencodernow}
 
 ```csharp
 public void EncodeEncoderNow()
@@ -76,7 +72,7 @@ public void EncodeEncoderNow()
 
 Calls `EncodeNow()` on the configured encoder. This is mainly a debug action for editor-time frame preview.
 
-## `RefreshInstalledCodecs()`
+## `RefreshInstalledCodecs()` {#refreshinstalledcodecs}
 
 ```csharp
 public void RefreshInstalledCodecs()
@@ -84,7 +80,7 @@ public void RefreshInstalledCodecs()
 
 Scans installed codec catalogs and updates the codec list. Use it after importing or removing codec packages.
 
-## Setup prefab
+## Setup prefab {#setup-prefab}
 
 For a normal scene, start from:
 

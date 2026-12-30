@@ -1,14 +1,10 @@
----
-title: Frame Format
----
-
 # Frame format
 
 TSMP writes one binary frame into the encoded texture. The codec decides how bytes become pixels; the frame format decides what those bytes mean.
 
 You usually do not need to edit the frame format. Understanding the layout helps when debugging CRC errors, payload capacity, message count, or custom codec work.
 
-## Whole frame
+## Whole frame {#whole-frame}
 
 ```text
 +----------------------+-------------------------------+----------------------+
@@ -22,7 +18,7 @@ You usually do not need to edit the frame format. Understanding the layout helps
 - Any remaining texture capacity is ignored by the decoder.
 - Unused texture area should be cleared or ignored so old data cannot be mistaken for current payload.
 
-## Frame header
+## Frame header {#frame-header}
 
 ```text
 byte 0                                                        byte 55
@@ -54,7 +50,7 @@ Important header fields:
 
 The CRC is calculated over bytes `0..51` while the CRC field is zero. If the receiver calculates a different CRC, it discards the frame and logs a warning.
 
-## Frame body
+## Frame body {#frame-body}
 
 For normal synchronization, the payload type is a TSMP network frame.
 
@@ -88,7 +84,7 @@ Message bodies are either:
 - Variable state: values from `TransSync` fields.
 - RPC call: a method hash plus encoded arguments queued by `SendTransRPC`.
 
-## Variable state body
+## Variable state body {#variable-state-body}
 
 Variable state messages contain one or more field values for one network behaviour.
 
@@ -108,7 +104,7 @@ Each value stores:
 
 Empty variable state messages are not written. If a behaviour has no enabled fields for the current frame, the encoder rolls that message back.
 
-## RPC body
+## RPC body {#rpc-body}
 
 RPC messages contain:
 
@@ -118,7 +114,7 @@ RPC messages contain:
 
 RPC-only frames are valid. This allows a scene to send a short event even when no variable state changed that frame.
 
-## What to check when debugging
+## What to check when debugging {#what-to-check-when-debugging}
 
 - If the frame index changes, the sender is producing frames.
 - If payload size is zero, no synchronized data was written.
@@ -126,7 +122,7 @@ RPC-only frames are valid. This allows a scene to send a short event even when n
 - If message count is lower than expected, setup bindings or payload capacity need attention.
 - If TX has RPC messages but RX does not, check frame loss and duplicate-frame handling.
 
-## Compatibility notes
+## Compatibility notes {#compatibility-notes}
 
 The header size remains fixed at 56 bytes. Reserved bytes are kept for future compatibility and should be written as zero by current encoders.
 

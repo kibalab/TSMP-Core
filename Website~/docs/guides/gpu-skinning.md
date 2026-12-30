@@ -1,10 +1,8 @@
----
-title: GPU skinning for a humanoid receiver
----
+# GPU skinning for a humanoid receiver
 
 Use this for a **visual copy** of a performer in a world. The sender uses the regular `TSMPNetworkHumanoidPoseSync`; the receiver renders a baked MeshRenderer from the [shader channel](./shader-receive.md). It does not move scene bones, colliders or attachments. Keep the CPU receiver when other components need those transforms.
 
-## Bake the receiver
+## Bake the receiver {#bake-the-receiver}
 
 1. Enable a **Shader Channel** on the receiving decoder. The decoder and codec must already receive valid frames.
 2. In Edit Mode, place the receiver's valid Humanoid Animator in its rest pose. Select a child SkinnedMeshRenderer. Its model must have **Read/Write Enabled**, exposed bone transforms and at most four weights per vertex. All weighted bones must be at or below Hips. Use positive uniform scale on the Animator and its parents, and on the transforms between the Animator and Hips.
@@ -14,13 +12,13 @@ Use this for a **visual copy** of a performer in a world. The sender uses the re
 
 The generated asset contains the mesh, rig data, palettes and materials. The default opaque Built-in shader copies the albedo texture, tiling/offset and tint, **not** the full source shader. Re-bake after changing rig hierarchy, weights or rest pose. Use Edit → Undo immediately to restore the scene objects and original renderer assignments. The baked asset remains in the Project.
 
-## What is animated?
+## What is animated? {#what-is-animated}
 
 The two GPU passes decode the current v4 `humanoid.pose` field and build per-bone matrices; the material deforms positions, normals and tangents. There are no per-bone Udon writes or skinning readbacks. The decoder still performs its normal frame validation and readback. The two palette textures update each render frame, per baked mesh; this is not a measured frame-time guarantee.
 
 Selected humanoid rotations are applied discretely. Unselected and non-humanoid joints keep their baked local transforms. An omitted pose field retains the last received pose; an unavailable channel or an unsupported pose packet leaves the skeleton at rest. Expressions are independent. The shader does not drive the VRChat player pool, simulate physics or perform CPU receive interpolation.
 
-## Stream facial expressions
+## Stream facial expressions {#stream-facial-expressions}
 
 1. On the sending face renderer, configure `TSMPNetworkBlendShapesSync` and select only the keys to transmit (for example, Blink and MouthOpen).
 2. In **Bake Humanoid GPU Skin**, assign that component to **BlendShape Sender**. If the sender is in another project, use a sender prefab with the same mesh and selection, and verify **BlendShape Network ID** against the live sender. The pose and expression IDs can differ; both fields must arrive on the selected decoder channel.
@@ -30,7 +28,7 @@ Weights are discrete integers from 0 to 100. The shader applies the receiver's s
 
 In a mixed bake, this animates only the generated MeshRenderer. To animate the retained triangles as well, keep a native expression receiver or animation on the original SkinnedMeshRenderer. The native network receiver matches by **index**, not by name.
 
-## Exclude bones from outgoing poses
+## Exclude bones from outgoing poses {#exclude-bones-from-outgoing-poses}
 
 On the sender's `TSMPNetworkHumanoidPoseSync`, add roots below Hips to **Excluded Send Bone Roots**. Each root and its descendants are omitted from outgoing poses. For example, choose HairRoot instead of Head to keep head tracking. This works without physics or GPU skinning. The receiver needs no matching list: its rig map still decides which incoming bones to apply. Each omitted mapped rotation saves 6 bytes per pose; unmapped helpers were never sent.
 
@@ -40,7 +38,7 @@ If those bones must follow streamed anchors, drive their actual ancestors and th
 
 Each side of a split bake keeps only material slots with triangles, in their original order. Extra layers on the original last submesh stay on the side(s) that contain those triangles. If an animation or script changes materials by slot index, update its indices for the baked renderer. Restore the original material list as well as the mesh before re-baking. Existing bakes are not modified automatically.
 
-## Custom materials
+## Custom materials {#custom-materials}
 
 Use the generated skin palette on your material's `_TSMPSkinPalette` 2D property, disable batching, and apply skinning in every pass that draws geometry (including shadows). UV3 and UV4 on the **baked copy** contain bone indices and weights. Call the helper before transforming vertices to clip space:
 

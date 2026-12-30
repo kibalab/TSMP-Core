@@ -75,13 +75,6 @@ Assets/PackageMakerWindowData.asset*
 /Packages/com.vrchat.core.vpm-resolver/
 /Packages/com.kibalab.tsmp.core/Samples/TSMPExample/Temp/
 
-# Docusaurus
-/Website~/node_modules/
-/Website~/build/
-/Website~/.docusaurus/
-/Website~/.cache-loader/
-/Website~/docusaurus-dev*.log
-
 # Local environment
 .env
 .env.*

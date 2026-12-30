@@ -1,14 +1,10 @@
----
-title: Troubleshooting
----
-
 # Troubleshooting
 
 Work from the sender outward: encoder, texture transport, decoder, then receiver objects.
 
 Do not start by changing every component. TSMP gives you enough diagnostics to identify the failing stage.
 
-## Quick diagnosis order
+## Quick diagnosis order {#quick-diagnosis-order}
 
 1. TX frame index increases.
 2. TX payload bytes are greater than zero.
@@ -20,7 +16,7 @@ Do not start by changing every component. TSMP gives you enough diagnostics to i
 
 Stop at the first failed step and debug there.
 
-## Output is a flat gray texture
+## Output is a flat gray texture {#output-is-a-flat-gray-texture}
 
 Likely causes:
 
@@ -32,7 +28,7 @@ Likely causes:
 
 Check that encoder frame index increases and payload bytes are greater than zero.
 
-## Output changes, but receiver does not move
+## Output changes, but receiver does not move {#output-changes-but-receiver-does-not-move}
 
 Check:
 
@@ -45,7 +41,7 @@ Check:
 
 If RX message count is zero, debug the encoder and transport. If RX message count is non-zero, debug receiver bindings and active state.
 
-## CRC mismatch
+## CRC mismatch {#crc-mismatch}
 
 The received pixels do not match the written header. Check:
 
@@ -58,7 +54,7 @@ The received pixels do not match the written header. Check:
 
 CRC mismatch means the frame is discarded before payload processing. Receiver objects cannot update from that frame.
 
-## Payload buffer is full
+## Payload buffer is full {#payload-buffer-is-full}
 
 The frame cannot fit all selected data.
 
@@ -72,7 +68,7 @@ Fix in this order:
 
 If this appears only when another player joins, check avatar pose sync and per-player payload growth.
 
-## RPC calls are missed
+## RPC calls are missed {#rpc-calls-are-missed}
 
 Short events can be lost if the video path drops the frames carrying them.
 
@@ -86,7 +82,7 @@ Check:
 
 For loopback tests, use `TSMPNetworkGameObjectToggle` first.
 
-## Avatar movement is choppy
+## Avatar movement is choppy {#avatar-movement-is-choppy}
 
 Check:
 
@@ -99,7 +95,7 @@ Check:
 
 If root motion moves but limbs lag or freeze, the pose payload is usually too large, selected bones are incomplete, or the receiver is skipping frames.
 
-## Luma4 does not appear
+## Luma4 does not appear {#luma4-does-not-appear}
 
 Verify:
 
@@ -110,14 +106,23 @@ Verify:
 
 After fixing package import, click `Refresh Codecs` and `Apply Setup`.
 
-## UdonSharp compile fails
+## Script compilation fails {#udonsharp-compile-fails}
 
+:::choice platform required
+::case unity
+If you removed the SDK, check Scripting Define Symbols for leftover `UDONSHARP` or `COMPILER_UDONSHARP` entries.
+::case vrchat
 Compile all UdonSharp programs after large script or assembly changes. If Unity reports stale Udon fields, let Unity finish C# compilation, then compile UdonSharp again.
 
 If errors mention unsupported Udon APIs, check whether the script uses a Unity API that is available in C# but not exposed to Udon.
+:::
 
-## A value updates in editor but not in VRChat
+## Values update only in the editor {#a-value-updates-in-editor-but-not-in-vrchat}
 
+:::choice platform required
+::case unity
+Check that the receiver is active in the built scene. If managed stripping is enabled, preserve the TransSync fields and RPC methods accessed through reflection.
+::case vrchat
 Check:
 
 - The script belongs to a UdonSharp assembly when required.
@@ -125,3 +130,4 @@ Check:
 - The field type is supported by TSMP and UdonSharp.
 - The receiver component is active in the uploaded world.
 - The runtime path does not depend on editor-only APIs.
+:::

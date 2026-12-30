@@ -1,5 +1,8 @@
 ---
-title: TSMPCodec
+help:
+  tsmp.codec-rgb16: shipped-codec-examples-and-compatibility
+  tsmp.codec-rgb20: shipped-codec-examples-and-compatibility
+  tsmp.codec-color256: shipped-codec-examples-and-compatibility
 ---
 
 # TSMPCodec
@@ -10,7 +13,7 @@ Base type for codec handlers.
 
 A codec handler tells the encoder how to write payload bytes into pixels and tells the decoder which material/options should be used to recover payload bytes.
 
-## Public fields
+## Public fields {#public-fields}
 
 | Field | Type | Use |
 | --- | --- | --- |
@@ -27,7 +30,7 @@ A codec handler tells the encoder how to write payload bytes into pixels and tel
 
 Runtime encoder query result fields are public for Udon event bridge use. They are assigned by `OnTSMPEncoderQuery()` and `OnTSMPEncoderWritePayload()`.
 
-## Runtime encode methods
+## Runtime encode methods {#runtime-encode-methods}
 
 | Method | Use |
 | --- | --- |
@@ -39,9 +42,14 @@ Runtime encoder query result fields are public for Udon event bridge use. They a
 | `WriteEncoderPayload(...)` | Write payload bytes into encoder pixels. |
 | `ApplyDecodeOptions()` | Apply decoder state from header/options. |
 
+:::choice platform required
+::case unity
+The native encoder invokes the codec methods directly.
+::case vrchat
 These methods must be UdonSharp-compatible if the codec should run inside VRChat.
+:::
 
-## Helper methods
+## Helper methods {#helper-methods}
 
 | Method | Use |
 | --- | --- |
@@ -52,7 +60,7 @@ These methods must be UdonSharp-compatible if the codec should run inside VRChat
 | `WriteEncoderColorBlockAtIndex(...)` | Fill one encoded block with a color. |
 | `ReadEncoderBits(...)` | Read arbitrary bits from payload bytes. |
 
-## Editor/native methods
+## Editor/native methods {#editornative-methods}
 
 Available outside `COMPILER_UDONSHARP`:
 
@@ -73,7 +81,7 @@ Available outside `COMPILER_UDONSHARP`:
 
 Since Core 1.2.0-beta.1, these inherited public `bool` fields are opt-in capability declarations, not per-frame requests or transport-format flags. Both default to `false`. Enable them on a codec prefab only after validating its implementation. They are independent of each other and of `SupportsGpuLuma4Encoding`.
 
-### `supportsNativeBlockRaster`
+### `supportsNativeBlockRaster` {#supportsnativeblockraster}
 
 The ordinary Unity (non-Udon) encoder first attempts the GPU Luma4 writer if `SupportsGpuLuma4Encoding` is true. If that path is not used, the CPU writer uses a compact staging texture only when `useBlockSymbolTexture` and `supportsNativeBlockRaster` are true, `blockSize > 1`, and both configured dimensions are exactly divisible by `blockSize`.
 
@@ -97,7 +105,7 @@ Opt in only if both calls produce identical output after point expansion: each s
 
 The base `TryWriteFrameBuffered` delegates to `TryWriteFrame`, so an existing writer can opt in without a buffered override if it meets the same contract. If the writer returns `false`, Core reports the error and aborts the attempt; it does not retry at full resolution or switch codecs. Full resolution is a selection fallback, not error recovery.
 
-### Native buffer ownership
+### Native buffer ownership {#native-buffer-ownership}
 
 `texture` and the `ref Color32[] pixels` slot belong to the encoder during normal encoding. `pixels` may be null, have a different length, or contain data from an earlier frame or another codec. Allocate or replace it only when necessary, return the replacement through `ref`, and initialize every output texel (including unused regions) on every successful write. Do not retain it in codec state, share it between independent encoders, destroy the texture, make it non-readable, or use the references asynchronously. Treat `headerBytes` and `payloadBytes` as read-only borrowed inputs; do not mutate or retain them. Upload the completed image before returning `true` (for example, `SetPixels32` and `Apply(false, false)`). `FrameRaster.EnsureClearedPixels` reuses an exact-length array and clears it to neutral RGBA (128, 128, 128, 255); use it if that background matches your format.
 
@@ -123,7 +131,7 @@ public override bool TryWriteFrameBuffered(Texture2D texture, int blockSize,
 #endif
 ```
 
-### `supportsNativeEncoderOptionBytes`
+### `supportsNativeEncoderOptionBytes` {#supportsnativeencoderoptionbytes}
 
 When false, the native header builder uses `GetCodecOptionBytes()` as before. When true, Core bypasses that override and calls `GetEncoderCodecOptionByteCount()` and `GetEncoderCodecOptionByte(index)` instead. It clamps the count to 0–5, returns null for zero, and clamps each value to 0–255. A private scratch array on the codec instance is allocated for a nonzero count when absent or of a different length; otherwise it is reused. All active entries are refreshed on every native header build. Zero count does not require releasing the previous array. The header writer synchronously copies the option values and computes the CRC; the scratch reference is not part of the public API.
 
@@ -175,7 +183,7 @@ public override byte[] GetCodecOptionBytes()
 #endif
 ```
 
-### Prefab serialization and UdonSharp
+### Prefab serialization and UdonSharp {#prefab-serialization-and-udonsharp}
 
 Both fields must exist under the same names and types in the C# proxy and the UdonSharp program. Do not wrap the serialized fields in `#if !COMPILER_UDONSHARP` or `#if !UDONSHARP`, redeclare them in subclasses, or mark them nonserialized. Core hides `supportsNativeBlockRaster` when `UDONSHARP` is defined and always hides `supportsNativeEncoderOptionBytes` in the Inspector; hiding does not remove serialized fields. The private `_nativeEncoderOptions` array is `[System.NonSerialized]` and compiled only outside both symbols; do not expose or duplicate it in a codec.
 
@@ -186,9 +194,14 @@ supportsNativeBlockRaster: 1
 supportsNativeEncoderOptionBytes: 1
 ```
 
+:::choice platform required
+::case unity
+The native encoder selects the raster and option paths independently for each codec.
+::case vrchat
 The Udon encoder does not read either native flag. Its block texture path is selected by `useBlockSymbolTexture` and a non-null `blockExpandMaterial`; it passes original dimensions/block size and `encoderPixelsAreBlocks` to `WriteEncoderPayload`. Write into the provided array in place and use `payloadByteCount`, not backing array length. The prepared bridge does not copy a replacement pixel array back. Header options already come from per-attempt query getters (with the existing scalar-field bridge fallback). Changing either native flag does not change Udon raster or option behavior.
+:::
 
-### Shipped codec examples and compatibility
+### Shipped codec examples and compatibility {#shipped-codec-examples-and-compatibility}
 
 | Codec package | Block raster | Option reuse | Implementation |
 | --- | --- | --- | --- |
@@ -201,7 +214,25 @@ These are shipped prefab settings, not a guarantee for every configuration. RGB1
 
 Before enabling either flag, compare full-resolution and point-expanded compact output including unused areas; independently recover header/CRC and payload; test empty, shrinking and maximal payloads, non-divisible dimensions, block size 1, resize, codec switches, two independent encoder buffers, changes to option values/counts and both flags off. Verify legacy-only writers, GPU success/fallback, native writer failure and Udon compilation/serialization separately. The beta release notes report successful native and ClientSim frame tests but a remaining SDK Editor Odin exception during a separate prefab save/forced reimport test; opt-in or successful compilation does not guarantee all Editor serialization issues are resolved.
 
-## Udon event bridge
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPCodecRGB16
+target: inspector.codec-rgb16
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPCodecRGB20
+target: inspector.codec-rgb20
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPCodecColor256
+target: inspector.codec-color256
+:::
+
+## Udon event bridge {#udon-event-bridge}
 
 `TSMPCodec` exposes public event methods used by the encoder:
 

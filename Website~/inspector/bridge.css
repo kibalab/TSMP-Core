@@ -1,0 +1,12 @@
+iframe.tsmp-lab {
+  display: block;
+  width: 100%;
+  height: min(var(--lab-height, 380px), 75vh);
+  border: 0;
+  margin: 1.25rem 0;
+}
+iframe.tsmp-lab[aria-busy=true] { opacity:0; animation:show-inspector 0s 6s forwards }
+@keyframes show-inspector { to {opacity:1} }
+iframe.tsmp-lab[data-kind^=codec-] { --lab-height: 300px; }
+iframe.tsmp-lab:is([data-kind=controller],[data-kind=sync-cube],[data-kind=humanoid]) { --lab-height: 580px; }
+@media print { iframe.tsmp-lab { display:none } }

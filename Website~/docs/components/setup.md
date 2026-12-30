@@ -1,5 +1,6 @@
 ---
-title: TSMPSetup
+help:
+  tsmp.setup: tabs
 ---
 
 # TSMPSetup
@@ -8,7 +9,7 @@ Use `TSMPSetup` to prepare a scene for TSMP.
 
 It connects the encoder, decoder, codec, render textures, network IDs, and generated binding data. The same controller prefab and inspector work with or without the VRChat SDK.
 
-## When you need it
+## When you need it {#when-you-need-it}
 
 Scene instances prepare themselves automatically after import and when the hierarchy or setup settings change. Preparation also runs before saving the scene, entering Play mode, and building. You do not need a conversion menu or a separate SDK-free setup step.
 
@@ -22,28 +23,47 @@ Automatic preparation handles changes such as:
 - Changing manual network IDs.
 - Moving TSMP components into or out of prefabs.
 
-If the encoded texture changes but receiver objects do not move, check the Bindings tab and the decoder source. `Apply Setup` is available as an optional manual refresh, not a required step after every edit.
+If the encoded texture changes but receiver objects do not move, check the generated bindings and the decoder source. `Apply Setup` is available as an optional manual refresh, not a required step after every edit.
 
-## Common workflow
+## Common workflow {#common-workflow}
 
+:::choice platform required
+::case unity
 1. Drag `TSMPController.prefab` into the scene.
-2. Assign texture and scene references in the Reference tab.
+2. Assign the encoder, decoder and source texture in **Setup**, and the render textures in **Output**.
 3. Confirm Luma4 is selected in the Codec tab.
 4. Add TSMP sync components to objects.
-5. Check that the expected objects appear in the Bindings tab.
+5. Check the synchronized objects under **Debug → Network IDs**.
+6. Enter Play mode.
+7. Watch `TSMPDebugCanvas` while moving or interacting with synced objects.
+::case vrchat
+1. Drag `TSMPController.prefab` into the scene.
+2. Assign the encoder, decoder and source texture in **Setup**, and the render textures in **Output**.
+3. Confirm Luma4 is selected in the Codec tab.
+4. Add TSMP sync components to objects.
+5. Check the synchronized objects under **Debug → Network IDs**.
 6. Enter Play mode or test in VRChat.
 7. Watch `TSMPDebugCanvas` while moving or interacting with synced objects.
+:::
 
-## Tabs
+## Tabs {#tabs}
 
 | Tab | Use it for |
 | --- | --- |
-| Reference | Assign encoder, decoder, textures, render textures, and shared scene references. |
+| Setup | Encoder, decoder and input texture references. |
 | Codec | Select the Luma4 handler, view codec package metadata, and refresh codec discovery. |
-| Bindings | Review synchronized behaviours, generated bindings, and network IDs. |
-| Debug | Run manual encode actions and inspect setup diagnostics. |
+| Frame | Frame dimensions, block size, sample size and vertical flip. |
+| Output | Encoder output, payload byte texture and resizing. |
+| Auto | Automatic setup, editor encoding and material configuration. |
+| Debug | **Network IDs**, Capacity, layout and manual encoding. |
 
-## What to assign first
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPSetup
+target: inspector.setup
+:::
+
+## What to assign first {#what-to-assign-first}
 
 The prefab supplies encoder, decoder, codec, and work-texture references automatically. Check or replace these fields for your scene:
 
@@ -62,7 +82,7 @@ The default controller uses its encoder output as the decoder source for a local
 
 Package render textures and materials are templates. Each controller gets editable copies in `Assets/TSMPGenerated`; keep these generated assets with the scene in version control. Duplicating a controller gives it separate work textures. User-assigned textures outside the package are retained.
 
-## Apply Setup
+## Apply Setup {#apply-setup}
 
 Automatic preparation and the optional `Apply Setup` button update the same runtime data:
 
@@ -74,9 +94,9 @@ Automatic preparation and the optional `Apply Setup` button update the same runt
 - Configures codec decode materials.
 - Creates runtime codec instances when needed.
 
-After applying, check the Bindings tab. If a component you expected to sync is not listed, the encoder will not send it.
+After applying, verify the synchronized components, their network IDs and the generated bindings. The encoder skips components missing from its binding table.
 
-## Safe defaults
+## Safe defaults {#safe-defaults}
 
 Start with:
 
@@ -89,7 +109,7 @@ Start with:
 
 Lock down manual IDs and custom references only after the basic stream works.
 
-## Common setup mistakes
+## Common setup mistakes {#common-setup-mistakes}
 
 | Symptom | Likely setup issue |
 | --- | --- |

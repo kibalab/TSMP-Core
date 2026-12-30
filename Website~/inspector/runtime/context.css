@@ -1,0 +1,31 @@
+/* The editor's Win32 GenericMenu uses the same menu font and background as
+   ordinary IMGUI dropdowns, even when the inspector skin is dark. */
+.wi-context[data-style=system] {
+  text-align:left;cursor:default;user-select:none;font-kerning:none;
+  max-inline-size:100vw;max-block-size:100dvh;
+}
+.wi-context .wi-context-item {
+  display:flex;position:relative;align-items:flex-start;
+  box-sizing:border-box;height:22px;line-height:20px;white-space:pre;
+  gap:20px;padding:0 35px;font-weight:400;
+}
+.wi-context .wi-context-title {overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.wi-context .wi-context-key {margin-left:auto}
+.wi-context .wi-context-glyph {display:inline-block;pointer-events:none}
+.wi-context[data-style=system] .wi-context-item[aria-disabled=true] {
+  opacity:1;color:#9f9f9f;
+}
+.wi-context .wi-rule {
+  box-sizing:border-box;height:9px;border:0;margin:0 6px;padding:0;
+  background:linear-gradient(#d7d7d7,#d7d7d7) center/100% 1px no-repeat;
+}
+.wi-context-item[aria-haspopup]::after {
+  content:'';position:absolute;right:15px;top:8px;
+  box-sizing:border-box;width:6px;height:6px;
+  border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);
+}
+.wi-context-item[aria-checked=true]::before {
+  content:'';position:absolute;left:10px;top:8px;
+  box-sizing:border-box;width:8px;height:4px;
+  border:solid currentColor;border-width:0 0 1px 1px;transform:rotate(-45deg);
+}

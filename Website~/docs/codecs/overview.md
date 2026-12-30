@@ -1,5 +1,6 @@
 ---
-title: Codecs
+help:
+  tsmp.codec-luma4: luma4
 ---
 
 # Codecs
@@ -8,7 +9,7 @@ Codecs decide how TSMP data is represented as pixels.
 
 For normal users, this page is intentionally simple: start with Luma4, make the scene work, then tune texture transport if needed.
 
-## Luma4
+## Luma4 {#luma4}
 
 Luma4 is the default codec included with TSMP. Use it first unless you have a specific reason to change the texture transport path.
 
@@ -19,7 +20,13 @@ Luma4 is a good starting point because:
 - It avoids extra package decisions while you are validating the scene.
 - It is expected by the user-facing setup guides.
 
-## Selecting Luma4
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPCodecLuma4
+target: inspector.codec-luma4
+:::
+
+## Selecting Luma4 {#selecting-luma4}
 
 1. Open `TSMPSetup`.
 2. Go to the Codec tab.
@@ -28,7 +35,7 @@ Luma4 is a good starting point because:
 
 Sender and receiver must use compatible Luma4 settings. If the sender writes with one codec and the receiver decodes with another, the header or payload may appear damaged.
 
-## If the decoded frame fails
+## If the decoded frame fails {#if-the-decoded-frame-fails}
 
 Before changing advanced settings, check:
 

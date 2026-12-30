@@ -1,12 +1,8 @@
----
-title: Scene Checklist
----
-
 # Scene checklist
 
 Use this checklist before testing in VRChat, recording an OBS loopback, or sharing a sample scene with someone else.
 
-## Controller
+## Controller {#controller}
 
 - `TSMPController.prefab` is in the scene, or the scene has equivalent `TSMPSetup`, `TSMPEncoder`, `TSMPDecoder`, and Luma4 codec objects.
 - `TSMPSetup` has the intended encoder and decoder assigned.
@@ -14,7 +10,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 - `Apply Setup` has been clicked after the latest changes.
 - Codec runtime instances are under the expected controller object and are not duplicated.
 
-## Textures
+## Textures {#textures}
 
 - Encoder output is a valid `RenderTexture`.
 - Decoder input points to the captured TSMP texture, not an unrelated preview texture.
@@ -23,7 +19,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 - The encoded texture is not scaled, blurred, color-corrected, post-processed, or compressed before decode.
 - Filter mode is point where possible, mipmaps are off, and anti-aliasing is not applied to data textures.
 
-## Network components
+## Network components {#network-components}
 
 - Objects that should send data have a TSMP sync component.
 - The GameObject and component are enabled.
@@ -33,7 +29,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 - For `TSMPNetworkBlendShapesSync`, only the blend shapes you actually need are selected.
 - For humanoid sync, the selected bones include the animated body parts you expect to see.
 
-## Capacity
+## Capacity {#capacity}
 
 - Encoder payload bytes are below usable payload bytes.
 - Full avatar pose sync is used only when necessary.
@@ -41,7 +37,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 - Rigidbody sync is enabled for physics-driven transform objects.
 - Adding a second player or another synced object does not push payload usage to capacity.
 
-## Runtime check
+## Runtime check {#runtime-check}
 
 - Encoder frame index increases.
 - Decoder frame index follows after transport delay.
@@ -51,7 +47,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 - RX message counts are not stuck at zero.
 - Last error is empty or clearly understood.
 
-## Before blaming the decoder
+## Before blaming the decoder {#before-blaming-the-decoder}
 
 Most TSMP issues come from setup or transport, not the final apply step. Check the stages separately:
 

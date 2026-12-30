@@ -1,0 +1,205 @@
+/* Inline material inspectors use a two-line asset header, followed by
+   MaterialEditor controls. Values are in Unity logical points at 100%. */
+.wi-inspector .wi-component[data-type="UnityEngine.Material"] {padding:0}
+.wi-inspector .wi-component .wi-heading.wi-material {
+  height:56px; padding:3px 0 0; align-items:flex-start; font-weight:400;
+  background:var(--wi-heading);
+}
+.wi-inspector .wi-component:has(.wi-material) {margin-top:-1px}
+.wi-inspector .wi-heading.wi-material:has(.wi-fold[aria-expanded]) {border-bottom-color:var(--wi-separator)}
+.wi-inspector .wi-material .wi-fold {height:51px;width:51px}
+.wi-inspector .wi-material .wi-fold .wi-symbol {margin:3px 0 0 -1px}
+[data-theme=light] .wi-inspector .wi-material .wi-fold .wi-symbol {background-color:var(--wi-shader-popup,#dfdfdf)}
+.wi-inspector .wi-material .wi-fold::before {margin-bottom:4px}
+.wi-inspector .wi-material .wi-fold+.wi-component-name {
+  font-size:13px; color:color-mix(in srgb,var(--wi-ink) 72%,var(--wi-bg));padding-left:5px;
+  -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;
+}
+.wi-inspector .wi-material>.wi-symbol,.wi-inspector .wi-material .wi-more {width:16px}
+.wi-inspector .wi-material .wi-shader {
+  grid-template-columns:47px minmax(0,1fr) 46px 44px;
+}
+.wi-inspector .wi-shader-options {
+  border:1px solid var(--wi-border);border-radius:3px;background:var(--resource-popup) right 2px center/12px no-repeat var(--wi-button);
+}
+.wi-shader-options:before {content:'';display:block;width:12px;height:8px;margin:0 0 0 8px;
+  background:repeating-linear-gradient(var(--wi-ink) 0 1px,transparent 1px 3px)}
+.wi-inspector .wi-shader-edit,.wi-inspector .wi-shader-options {
+  background-color:var(--wi-shader-popup,var(--wi-button));height:18px;
+  border-color:var(--wi-shader-edge,var(--wi-border));border-bottom-color:var(--wi-button-bottom)
+}
+.wi-inspector .wi-shader-edit {background-color:var(--wi-shader-edit,var(--wi-button))}
+.wi-inspector .im-gui[data-material] {
+  --left:33px; --split:clamp(110px,calc(var(--panel-split,41.5cqi) + 15px),58cqi);
+  padding:7px 0 7px;
+}
+.wi-inspector .im-gui[data-material] .im-caption {padding-left:1px}
+/* Core RP MaterialHeaderScopeList uses the boxed material margins. */
+.wi-inspector .im-gui[data-material]:has(>.im-fold[data-style=material-section]) {
+  --left:36px;--split:clamp(110px,calc(var(--panel-split,41.5cqi) + 18px),58cqi);
+}
+.wi-inspector .im-gui[data-material]:has(>.im-fold[data-style=material-section]) .im-field {margin-right:7px}
+.wi-inspector [data-material] .im-fold[data-style=material-section] {
+  background:color-mix(in srgb,var(--wi-bg) 90%,black);border-top:1px solid var(--wi-border);
+  height:18px;min-height:18px;margin:0 0 2px;padding:0 0 0 17px;
+}
+.wi-inspector [data-material] .im-fold[data-style=material-section]:has(+.im-material-inline) {margin-bottom:1px}
+.wi-inspector [data-material] .im-fold[data-style=material-section] .im-button {
+  margin:0;padding:0;gap:2px;font-weight:600;height:17px;position:relative;flex:1;
+}
+.wi-inspector [data-material] .im-fold[data-style=material-section] .wi-symbol {
+  width:16px;height:16px;margin-right:23px;background-size:16px;
+}
+.wi-inspector [data-material] .im-fold[data-style=material-section] .im-button::before {content:'';position:absolute;left:0;top:2px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-select,
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check:not([data-style]) {margin-bottom:4px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check {transform:none}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-slider+.im-select {margin-top:2px;margin-bottom:2px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-space {height:8px!important}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-material-inline+.im-check {margin-top:0}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-vector+.im-space {margin-top:4px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check+.im-slider {position:relative;top:-2px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check[data-style=property]+.im-slider {top:0}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-slider+.im-check[data-style=material] {position:relative;top:-1px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check[data-style=material]+.im-check {margin-top:2px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check[data-style=property]:has(+.im-slider) {margin-bottom:4px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-check[data-style=material]:has(+.im-material-inline) {position:relative;top:1px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-field .im-caption {text-overflow:clip}
+.wi-inspector [data-material] .im-header {height:18px;min-height:18px;margin-top:0;font-weight:600}
+.wi-inspector [data-material] .im-header.im-decorator {height:24px;padding-top:11px}
+.wi-inspector [data-material] .im-header .im-message {height:18px;line-height:18px}
+.wi-inspector [data-material] .im-check[data-style=material] {min-height:20px}
+.wi-inspector [data-material] .im-vector .im-slot[style*="--axes: 2"] {
+  margin-left:-2px;grid-template-columns:15px minmax(0,1fr) 15px minmax(0,1fr)
+}
+.wi-inspector [data-material] .im-vector .im-slot[style*="--axes: 2"] .im-axis {padding-left:0}
+.wi-inspector [data-material] .im-vector .im-slot[style*="--axes: 2"] input:not(:last-child) {width:calc(100% - 5px)}
+.wi-inspector [data-material] .im-slider .im-scalar {width:50px}
+.wi-inspector [data-material] .im-slider .im-range {margin-left:-2px}
+.wi-inspector [data-material] .im-fold[data-style=material-section]~.im-slider .im-range {margin-left:0}
+.wi-inspector [data-material=default] .im-slider .im-scalar {width:64px;flex-basis:64px}
+.wi-inspector [data-material=default] .im-slider .im-range {margin-left:0}
+.wi-inspector [data-material] .im-material-queue+.im-check .im-slot,
+.wi-inspector [data-material] .im-check[data-style=material] .im-slot {transform:translateY(1px)}
+.wi-inspector [data-material] .im-material-inline>.im-texture {position:relative;top:2px}
+.wi-inspector [data-material] .im-material-inline+:is(.im-check,.im-vector) {margin-top:1px}
+.wi-inspector [data-material] .im-material-inline+.im-slider {margin-top:0;position:relative;top:1px}
+.wi-inspector [data-material] .im-material-inline+.im-slider+.im-select {position:relative;top:1px}
+.wi-inspector [data-material] .im-header:has(+.im-material-queue) {position:relative;top:-1px}
+.wi-inspector [data-material] .im-material-inline+.im-check .im-caption {transform:translateY(1px)}
+.wi-inspector [data-material] .im-header+.im-check:not([data-style=material]),
+.wi-inspector [data-material]:not(:has(.im-fold[data-style=material-section])) .im-check:not([data-style=material])+.im-check:not([data-style=material]) {transform:translateY(1px)}
+.wi-inspector [data-material] .im-material-queue,
+.wi-inspector [data-material] .im-material-queue~.im-check {position:relative;top:-1px}
+.wi-inspector [data-material] .im-vector+.im-select {position:relative;top:2px}
+.wi-inspector [data-material] .im-select:first-child:has(+.im-header) {position:relative;top:2px}
+.wi-inspector [data-material] .im-color .im-slot {gap:0;min-width:0;position:relative}
+.wi-inspector [data-material] .im-color-picker {
+  border-radius:0;border-color:var(--wi-color-edge,var(--wi-border));border-right:0;
+  background:linear-gradient(to right,white var(--alpha),black var(--alpha));width:100%;cursor:pointer;
+}
+.wi-inspector [data-material] .im-color-picker::-webkit-color-swatch-wrapper{padding-bottom:3px}
+.wi-inspector [data-material] .im-color-tools {
+  flex:none;width:19px;height:18px;cursor:crosshair;border:1px solid var(--wi-color-edge,var(--wi-border));border-left:0;
+  border-radius:0 3px 3px 0;background:var(--wi-input);position:relative;
+}
+.has-eyedropper .wi-inspector [data-material] .im-color-tools {
+  background:var(--resource-eyedropper) center/14px 14px no-repeat var(--wi-bg);
+}
+.has-eyedropper .im-color-tools:before,.has-eyedropper .im-color-tools:after {display:none}
+.im-color-tools:before {content:'';position:absolute;left:4px;top:6px;width:9px;height:3px;
+  border:1px solid var(--wi-ink);transform:rotate(-45deg);border-radius:0 2px 2px 0}
+.im-color-tools:after {content:'';position:absolute;right:3px;top:4px;width:6px;height:4px;
+  background-color:var(--wi-ink);transform:rotate(-45deg)}
+/* Keep the alpha input keyboard-accessible. A double-click on the alpha strip opens it. */
+.wi-inspector [data-material] .im-color .im-axis {display:none}
+.wi-inspector [data-material] .im-color .im-scalar {
+  position:absolute;right:19px;bottom:1px;width:calc(100% - 19px);height:3px;opacity:0;cursor:ew-resize
+}
+.wi-inspector [data-material] .im-color .im-scalar:focus {width:60px;height:18px;bottom:0;opacity:1;z-index:1}
+.wi-inspector [data-material] .im-color[data-hdr] .im-slot::after {
+  content:"HDR";position:absolute;left:0;right:19px;text-align:center;top:0;pointer-events:none;font-size:10px;color:#aaa;text-shadow:0 0 2px #000;
+}
+.wi-inspector [data-material] .im-color[data-hdr] .im-color-picker::-webkit-color-swatch-wrapper{padding-bottom:0}
+.wi-inspector [data-material] .im-color.im-disabled .im-color-tools {opacity:.5;pointer-events:none}
+.wi-inspector [data-material] .im-color.im-disabled[data-hdr] .im-slot::after {opacity:.35}
+.wi-inspector [data-material] .im-material-inline {
+  display:grid;grid-template-columns:var(--split) minmax(0,1fr);
+  align-items:center;min-height:20px;margin-bottom:2px;
+}
+.wi-inspector [data-material] .im-material-inline>.im-field {
+  display:block;margin:0 4px 0 -2px;min-width:0;
+}
+.wi-inspector [data-material] .im-material-inline>.im-field>.im-caption {display:none}
+.wi-inspector [data-material] .im-material-inline>.im-field>.im-slot {width:100%}
+.wi-inspector [data-material] .im-material-inline .im-slider .im-range {margin-left:0}
+.wi-inspector [data-material] .im-material-inline>.im-field:has(+.im-field) {grid-column:2}
+.wi-inspector [data-material] .im-material-inline>.im-field+.im-field {grid-column:2}
+.wi-inspector [data-material] .im-texture {
+  min-width:0; display:flex;align-items:center; gap:13px;margin-bottom:0; height:18px;
+}
+.im-tex-pick {display:block;position:relative;flex:none;background:color-mix(in srgb,var(--wi-bg) 96%,white);
+  border:1px solid var(--wi-border);box-shadow:inset 0 1px 2px #0005}
+.im-tex-select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1}
+.im-tex-pick:focus-within,.im-tex-pick:hover {outline:1px solid var(--wi-focus)}
+.im-texture[data-style=mini] .im-tex-pick {height:16px;width:16px;margin-left:1px;top:-1px;
+  border:0;border-top:1px solid #0003;box-shadow:inset 1px 1px 2px #0002,inset -1px -1px #fff1}
+.im-texture[data-style=mini] .im-tex-pick::after {
+  content:"";position:absolute;left:19px;top:3px;width:11px;height:11px;background:var(--resource-pick) center/9px no-repeat;
+}
+.im-texture[data-style=mini] .im-tex-name {display:none}
+.im-texture.im-assigned .im-tex-pick {background-color:#777;background-size:contain}
+/* A single GUIStyle sprite contains the texture well and the inline picker.
+   Stretch only the central texels, preserving the native edges at 1x. */
+.has-texture-mini .im-texture[data-style=mini]:not(.im-assigned) .im-tex-pick {
+  background:none;border:none;box-shadow:none;
+  border-image:var(--resource-texture-mini) 4 18 4 4 fill / 4px 18px 4px 4px / 1px 15px 1px 1px stretch;
+}
+.has-texture-mini .im-texture[data-style=mini]:not(.im-assigned) .im-tex-pick::after {display:none}
+.has-texture-thumb .im-texture[data-style=large]:not(.im-assigned) .im-tex-pick {
+  box-shadow:none;background:none;border:1px solid transparent;
+  border-image:var(--resource-texture-thumb) 4 fill / 4px / 1px stretch;
+}
+.im-texture .im-tex-pick .im-tex-name[hidden] {display:none}
+.im-texture[data-style=mini] .im-tex-select {width:32px}
+.wi-inspector [data-material] .im-material-texture {position:relative;min-height:72px;display:block}
+.wi-inspector [data-material] .im-texture[data-style=large] {
+  display:block; padding-top:1px;height:28px; margin-right:70px;
+}
+.im-texture[data-style=large] .im-tex-pick {
+  position:absolute;right:4px;top:0;width:64px;height:64px; text-align:center;background-color:var(--wi-input);
+}
+.im-texture[data-style=large] .im-tex-line,.im-texture[data-style=large] .im-tex-button {display:block}
+.im-texture[data-style=large] .im-tex-name {
+  display:block;font-size:10px;line-height:12px;white-space:pre-wrap;padding:1px 3px 0;
+  color:color-mix(in srgb,var(--wi-ink) 62%,var(--wi-bg));overflow-wrap:anywhere;max-height:48px;overflow:hidden;
+}
+.im-texture[data-style=large] .im-tex-button {
+  position:absolute;bottom:0;right:0;
+  font-size:10px;line-height:11px;height:11px;width:35px;background:var(--wi-heading);color:color-mix(in srgb,var(--wi-ink) 62%,var(--wi-bg));
+}
+[data-theme=light] .im-texture[data-style=large] .im-tex-button {
+  background-image:var(--glyph-run,none),linear-gradient(#fafafa,#cbcbcb);
+  box-shadow:0 0 0 1px #666;
+}
+.wi-inspector [data-material] .im-material-texture .im-vector {
+  --split:calc(var(--inset) + 66px);margin-right:70px;
+}
+.wi-inspector [data-material] .im-material-texture .im-vector:last-child {margin-bottom:0}
+.wi-inspector [data-material] .im-material-queue {
+  display:grid;grid-template-columns:minmax(0,1fr) 68px;align-items:center;min-height:20px;margin-bottom:2px;
+}
+.wi-inspector [data-material] .im-material-queue>.im-row {margin-bottom:0}
+.wi-inspector [data-material] .im-material-queue>.im-select {grid-template-columns:1fr minmax(56px,98px);margin-right:3px}
+.wi-inspector [data-material] .im-material-queue>.im-number {display:block;margin-left:0}
+.wi-inspector [data-material] .im-material-queue>.im-number .im-caption {display:none}
+.wi-inspector [data-material=default]>.im-field:not(.im-slider) {grid-template-columns:minmax(0,1fr) minmax(64px,auto)}
+.wi-inspector [data-material=default]>.im-field:not(.im-slider)>.im-slot {width:65px}
+.wi-inspector [data-material=default]>.im-vector {display:block;min-height:38px}
+.wi-inspector [data-material=default]>.im-vector>.im-slot {width:100%!important}
+@container wi-panel (width < 420px) {
+  .wi-inspector .im-gui[data-material] {--left:14px;--offset:9px;--split:47cqi}
+  .wi-inspector .wi-material .wi-shader {grid-template-columns:40px minmax(0,1fr) 40px 28px;gap:2px}
+  .wi-inspector .im-material-texture .im-vector {--split:calc(var(--inset) + 46px)}
+  .wi-inspector [data-material] .im-material-queue>.im-select {grid-template-columns:1fr minmax(80px,33%)}
+}

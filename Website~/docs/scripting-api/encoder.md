@@ -1,14 +1,10 @@
----
-title: TSMPEncoder API
----
-
 # `TSMPEncoder`
 
 `TSMPEncoder` builds a TSMP frame from synchronized behaviours, queued RPC calls, and the selected codec. It writes the result to one output `RenderTexture`.
 
 Use this page when you need to drive encoding from code, inspect frame counters, or send a TSMP RPC.
 
-## Component fields
+## Component fields {#component-fields}
 
 | Field | Purpose |
 | --- | --- |
@@ -26,19 +22,26 @@ Use this page when you need to drive encoding from code, inspect frame counters,
 
 `TSMPSetup` normally fills binding and codec fields. Manual editing is useful only for custom tools or test scenes.
 
-## Diagnostics
+## Diagnostics {#diagnostics}
 
-### Luma4 GPU encoding
+### Luma4 GPU encoding {#luma4-gpu-encoding}
 
 Luma4 uploads the header and payload as raw RGBA bytes, generates a small symbol texture on the GPU, then expands blocks into `output`. The palette, nibble order, header CRC and packet layout are unchanged. Every symbol image is redrawn, so shrinking payloads leave no old blocks.
 
 The material is assigned automatically during Editor/build preparation, or loaded from Resources in ordinary Unity. No manual setup step is required. `useGpuLuma4` is a hidden advanced opt-out; `lastFrameUsedGpuLuma4` reports the path used by the last written frame. Missing resources, unsupported native shaders or ineligible layouts retain CPU encoding. The fast path requires dimensions divisible by block size, at least 38 blocks across and sufficient header/payload/end-marker space.
 
-Native codec plugins opt in with `SupportsGpuLuma4Encoding`; the default is false. Udon uses this path only for the built-in Luma4 symbol mode. Other codec payload writers are unchanged. GPU resources belong to the encoder and are released on disable/destruction. Use `output` as the published image; the hidden `outputTexture` is CPU staging and is not refreshed by GPU encoding.
+:::choice platform required
+::case unity
+Native codec plugins opt in with `SupportsGpuLuma4Encoding`; the default is false.
+::case vrchat
+Udon uses this path only for the built-in Luma4 symbol mode.
+:::
+
+Other codec payload writers are unchanged. GPU resources belong to the encoder and are released on disable/destruction. Use `output` as the published image; the hidden `outputTexture` is CPU staging and is not refreshed by GPU encoding.
 
 Small payloads remain eligible: the tested 0/32/256-byte workloads reduced CPU time as well as large payloads. The extra GPU pass is a CPU/GPU tradeoff, not a claim of lower GPU time on every device. Desktop D3D11 was measured; profile other deployment hardware before relying on these timings.
 
-### Frame counters
+### Frame counters {#frame-counters}
 
 | Member | Meaning |
 | --- | --- |
@@ -54,7 +57,7 @@ Small payloads remain eligible: the tested 0/32/256-byte workloads reduced CPU t
 | `lastEncodeStage` | Short text identifier for the last encode stage. |
 | `LastError` / `lastError` | Last encoder error. Runtime builds also log important failures. |
 
-## `EncodeNow()`
+## `EncodeNow()` {#encodenow}
 
 ```csharp
 public void EncodeNow()
@@ -72,7 +75,7 @@ Typical uses:
 
 Scheduling can skip an attempt when all fields are unchanged or waiting for their minimum interval. This is not an error and does not increment the frame index. `ResetFrameIndex()` also clears send snapshots so the next attempt sends initial state.
 
-## `ResetFrameIndex()`
+## `ResetFrameIndex()` {#resetframeindex}
 
 ```csharp
 public void ResetFrameIndex()
@@ -80,8 +83,10 @@ public void ResetFrameIndex()
 
 Resets the frame counter used in the header and diagnostics. This is useful for a clean capture or a reproducible test.
 
-## `QueueRpc()` and `QueueRpcHash()`
+## `QueueRpc()` and `QueueRpcHash()` {#queuerpc-and-queuerpchash}
 
+:::choice platform required
+::case unity
 ```csharp
 public bool QueueRpc(ushort networkId, string rpcName, params object[] arguments)
 public bool QueueRpcHash(ushort networkId, uint rpcHash, params object[] arguments)
@@ -94,8 +99,11 @@ Arguments should use primitive TSMP value types. For high-frequency or complex d
 These lower-level methods are available in ordinary Unity without UdonSharp. `true` means the RPC was accepted into the queue, not delivered. Unsupported or null arguments, more than 255 arguments, and messages exceeding the protocol or configured frame capacity return `false`; check `lastError` for the reason.
 
 If changed arguments or a smaller codec/output capacity make a queued RPC unsendable, the encoder discards that event, records a diagnostic and continues with later RPCs and variables. Warning logs follow the encoder's debug settings. A missing output/codec, an unusable frame capacity, or a codec write failure does not consume an otherwise valid event.
+::case vrchat
+Use `SendTransRPC` on the sending `TSMPNetworkBehaviour` for Udon events.
+:::
 
-## `QueueTransRpc()`
+## `QueueTransRpc()` {#queuetransrpc}
 
 ```csharp
 public bool QueueTransRpc(int networkId, uint rpcHash, string methodName)
@@ -109,7 +117,7 @@ The repeat budget decreases only after successful local output of a frame contai
 
 This is repeated transmission, not an acknowledged delivery guarantee. An event can still be lost if every frame carrying it is dropped. The Decoder suppresses repeats using Stream ID, Network ID, method hash and event ID, retaining the most recent 32 distinct events. Independent senders sharing a Decoder should use distinct `streamId` values. Restarting a sender with the same Stream ID and reused event IDs can still collide with that cache.
 
-## Raw variable writer API
+## Raw variable writer API {#raw-variable-writer-api}
 
 These members are intended for advanced tools and generated code:
 
@@ -143,7 +151,7 @@ else
 
 For normal components, `[TransSync]` is simpler and less error-prone.
 
-## Runtime rules
+## Runtime rules {#runtime-rules}
 
 - The encoder should not know optional codec packages by type. It talks to the selected `TSMPCodec`.
 - The output texture should be large enough for the selected codec and payload size.

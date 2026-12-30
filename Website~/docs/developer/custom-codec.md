@@ -1,7 +1,3 @@
----
-title: Custom Codec
----
-
 # Custom codec
 
 Create a codec when the default Luma4 texture representation does not match your transport needs.
@@ -16,7 +12,7 @@ The decoder uses the codec to recover the same bytes.
 
 For a full shader-level walkthrough, see [Codec implementation guide](./codec-implementation.md).
 
-## Core shader includes
+## Core shader includes {#core-shader-includes}
 
 Custom decode shaders normally use two Core cginc files:
 
@@ -27,7 +23,7 @@ Custom decode shaders normally use two Core cginc files:
 
 Include `TSMPDecodeCommon.cginc` first when your shader needs the shared `v2f`, `_MainTex`, `_BlockSize`, `_SampleSize`, `_StartBlock`, `_ByteCount`, `_ActiveWidthBlocks`, `_SourceWidth`, `_SourceHeight`, `_OutputWidth`, `_OutputHeight`, or `_FlipY` contract. Include `TSMPDecodeByteOutput.cginc` after implementing the byte recovery function for your codec.
 
-## Package shape
+## Package shape {#package-shape}
 
 Recommended package layout:
 
@@ -50,9 +46,14 @@ The package should depend on:
 
 This is the minimum Core version for the preparation API. See the [version and installation contract](./codec-implementation.md). Existing codecs not using the new API may keep their tested minimum version.
 
+:::choice platform required
+::case unity
+UPM resolves the Core version declared in `dependencies`.
+::case vrchat
 Use VPM dependency metadata too if the package is intended for VRChat users.
+:::
 
-## Runtime class
+## Runtime class {#runtime-class}
 
 Create a component that extends `TSMPCodec`.
 
@@ -105,7 +106,7 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 This skeleton is intentionally incomplete. A real codec must write payload bytes and provide matching decode shader/material behaviour.
 
-## Required encoder methods
+## Required encoder methods {#required-encoder-methods}
 
 | Method | Requirement |
 | --- | --- |
@@ -118,7 +119,7 @@ For UdonSharp compatibility, keep logic simple and avoid unsupported C# construc
 
 Pick a stable symbol mode value for your package and avoid collisions with other installed codecs. The core encoder and decoder pass this value through the frame header; your codec package owns its meaning.
 
-## Codec options
+## Codec options {#codec-options}
 
 A codec can expose up to five option bytes in the frame header.
 
@@ -133,7 +134,7 @@ The decoder receives these bytes through `codecOptionBytes` before `ApplyDecodeO
 
 Use option bytes only for values needed to decode the frame. Do not use them for editor-only display data.
 
-## Decoder materials
+## Decoder materials {#decoder-materials}
 
 For native/editor decode support, override these inside the non-Udon path:
 
@@ -150,7 +151,7 @@ For runtime decode, `ApplyDecodeOptions()` should set fields such as:
 - `payloadBlockCount`
 - any codec-specific state required by the shader
 
-## Native editor writing
+## Native editor writing {#native-editor-writing}
 
 If the codec should write frames in editor/native C# paths, implement:
 
@@ -165,7 +166,7 @@ public override bool TryWriteFrame(
 
 Keep this method inside `#if !COMPILER_UDONSHARP` if it uses APIs unavailable to UdonSharp.
 
-## Registration
+## Registration {#registration}
 
 To appear in `TSMPSetup`:
 
@@ -178,7 +179,7 @@ To appear in `TSMPSetup`:
 
 The encoder should not reference your codec class directly. It should discover and call it through the `TSMPCodec` API.
 
-## Validation checklist
+## Validation checklist {#validation-checklist}
 
 - Encoder payload capacity is correct.
 - Header and payload regions do not overlap.
@@ -187,6 +188,6 @@ The encoder should not reference your codec class directly. It should discover a
 - Decoder rejects corrupted headers.
 - The codec works in Unity Play mode and UdonSharp runtime.
 
-## When to write a custom codec
+## When to write a custom codec {#when-to-write-a-custom-codec}
 
 Write a custom codec only when the default Luma4 path cannot satisfy the transport requirements. If the problem is setup, capacity, or OBS filtering, a new codec will not fix it.

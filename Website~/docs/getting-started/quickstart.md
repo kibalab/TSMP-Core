@@ -1,5 +1,7 @@
 ---
-title: Quickstart
+help:
+  tsmp.controller: 1-add-the-controller-prefab
+  tsmp.sync-cube: 3-pick-data-to-synchronize
 ---
 
 # Quickstart
@@ -8,7 +10,7 @@ This quickstart creates a basic TSMP sender and receiver setup.
 
 The goal is not to tune performance yet. The first goal is to prove that a TSMP frame can be encoded, transported, decoded, and applied to a visible object.
 
-## 1. Add the controller prefab
+## 1. Add the controller prefab {#1-add-the-controller-prefab}
 
 In both ordinary Unity and VRChat, drag this prefab into the scene:
 
@@ -20,7 +22,13 @@ Setup automatically prepares the encoder, decoder, and installed codecs. No conv
 
 Keep the prefab together while learning TSMP. Splitting sender and receiver objects is easier after a loopback test works.
 
-## 2. Assign textures
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPController
+target: inspector.controller
+:::
+
+## 2. Assign textures {#2-assign-textures}
 
 Assign the textures used by your transport path:
 
@@ -34,7 +42,7 @@ For local testing, the output may be routed through Spout, OBS, a camera capture
 
 The sender output and receiver input do not have to be the same texture. In a real transport, they should normally be different textures connected by the capture path.
 
-## 3. Pick data to synchronize
+## 3. Pick data to synchronize {#3-pick-data-to-synchronize}
 
 Add TSMP network components to the objects you want to send:
 
@@ -50,13 +58,24 @@ Add TSMP network components to the objects you want to send:
 
 Only enabled components on active GameObjects participate. Disable a component or GameObject to stop it from sending and applying TSMP data.
 
-## 4. Check the setup
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: Sync Cube
+target: inspector.sync-cube
+:::
+
+## 4. Check the setup {#4-check-the-setup}
 
 Select `TSMPSetup` and confirm the selected codec and input/output references. Component, codec, and binding changes are prepared automatically, including before Play Mode and builds. The existing `Apply Setup` button is an optional manual refresh, not a required setup step.
 
-## 5. Test the stream
+## 5. Test the stream {#5-test-the-stream}
 
-Enter Play mode or test in VRChat.
+:::choice platform required
+::case unity
+Enter Play mode.
+::case vrchat
+Test in a VRChat world.
+:::
 
 Expected signs of a working stream:
 
@@ -69,17 +88,20 @@ Expected signs of a working stream:
 
 For a capture loopback, see [OBS and Spout loopback](../guides/obs-spout-loopback.md).
 
-## Recommended first test
+## Recommended first test {#recommended-first-test}
 
+:::choice platform required
+::case unity
+In ordinary Unity, start with `TSMPNetworkTransformSync` and drive its target from an animation or script. A UI button or script can call `SendTransRPC` for the RPC test; Unity does not generate VRChat Interact events.
+::case vrchat
 Use `TSMPNetworkGameObjectToggle` first.
-
-This Interact test is for VRChat. In ordinary Unity, start with `TSMPNetworkTransformSync` and drive its target from an animation or script. A UI button or script can call `SendTransRPC` for the RPC test; Unity does not generate VRChat Interact events.
 
 With `RPCTarget.All`, Interact should toggle the object immediately on the sender. After the stream delay, the decoded RPC should toggle it again. This proves that short event messages survive the path.
 
 After that works, add `TSMPNetworkTransformSync`. Then add higher-bandwidth components such as humanoid pose or VRChat avatar pose.
+:::
 
-## If nothing moves
+## If nothing moves {#if-nothing-moves}
 
 Check these in order:
 

@@ -1,7 +1,3 @@
----
-title: Scripting API Overview
----
-
 # Scripting API overview
 
 This section is a reference for public TSMP scripting APIs.
@@ -16,14 +12,14 @@ Use it when writing:
 
 For tutorial-style explanations, read the Developer section first. This section focuses on names, fields, methods, and usage rules.
 
-## Main namespaces
+## Main namespaces {#main-namespaces}
 
 | Namespace | Contents |
 | --- | --- |
 | `K13A.TSMP` | Core runtime, protocol, setup, encoder, decoder, codec base classes. |
 | `K13A.TSMP.Udon` | Network behaviour base class and built-in sync components. |
 
-## Common imports
+## Common imports {#common-imports}
 
 ```csharp
 using K13A.TSMP;
@@ -31,7 +27,7 @@ using K13A.TSMP.Udon;
 using UnityEngine;
 ```
 
-## API categories
+## API categories {#api-categories}
 
 | Page | Use it for |
 | --- | --- |
@@ -49,10 +45,10 @@ using UnityEngine;
 | `TSMPDecodeByteOutput.cginc` | Shader include contract for writing decoded bytes to an RGBA byte texture. |
 | `Protocol API` | Frame headers, network frame helpers, binary helpers, hashes, CRC. |
 
-## Search tips
+## Search tips {#search-tips}
 
 Use the search box for exact identifiers such as `SendTransRPC`, `TransSync`, `FrameHeader`, `NetworkValueType`, `codecId`, or `payloadBytes`. API pages repeat important names in headings and tables so they can be found from either the component name or the member name.
 
-## UdonSharp note
+## UdonSharp note {#udonsharp-note}
 
 Some APIs exist to let the same code run in Unity C# and UdonSharp. If an API is marked as a bridge or runtime path, keep UdonSharp compiler limits in mind.

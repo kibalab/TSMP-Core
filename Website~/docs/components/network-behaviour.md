@@ -1,5 +1,6 @@
 ---
-title: TSMPNetworkBehaviour
+help:
+  tsmp.network: network-id
 ---
 
 # TSMPNetworkBehaviour
@@ -8,7 +9,7 @@ title: TSMPNetworkBehaviour
 
 Most users interact with the ready-made TSMP network components listed in [Sync components](./sync-components.md). You only need to understand the shared settings that appear on each component.
 
-## Network ID
+## Network ID {#network-id}
 
 Each synchronized component has a network ID. Sender and receiver use this ID to match messages to objects.
 
@@ -23,7 +24,13 @@ Rules:
 
 Treat manual IDs as an advanced option. The Inspector locks the field by default to prevent accidental changes.
 
-## Send Mode
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkIdentity
+target: inspector.network
+:::
+
+## Send Mode {#send-mode}
 
 Choose **Send Mode** on the **sending component**, directly below Network ID. You do not need to edit its script or change the Encoder's refresh interval for every other component.
 
@@ -39,7 +46,7 @@ The setting affects all automatic `[TransSync]` fields on this component, not ot
 
 Changing Send Mode takes effect on the next eligible encode without `Apply Setup`. It works in ordinary Unity and UdonSharp. The receiving component's **Receive Interpolation** setting remains independent.
 
-## Receive interpolation
+## Receive interpolation {#receive-interpolation}
 
 Set receive interpolation per component:
 
@@ -53,7 +60,7 @@ Set receive interpolation per component:
 
 In `None` mode, incoming TransSync values do not overwrite fields or the contents of previously received arrays. The decoder also leaves `lastVariableHash` unchanged and does not call `OnTSMPVariableReceived`. Switching back to `Discrete` or `Continuous` allows subsequent values to be received again. This setting does not disable RPC reception.
 
-## Active state
+## Active state {#active-state}
 
 TSMP uses component and GameObject active state as the main on/off switch.
 
@@ -63,7 +70,7 @@ TSMP uses component and GameObject active state as the main on/off switch.
 
 Temporary runtime enable/disable state is respected during encode and receive. Permanent scene structure changes should be followed by `Apply Setup`.
 
-## Sending an RPC
+## Sending an RPC {#sending-an-rpc}
 
 Use `SendTransRPC` from a `TSMPNetworkBehaviour`:
 
@@ -81,7 +88,7 @@ Targets:
 
 For a minimal example, use `TSMPNetworkGameObjectToggle`.
 
-## When receiver objects do not update
+## When receiver objects do not update {#when-receiver-objects-do-not-update}
 
 Check:
 

@@ -1,5 +1,13 @@
 ---
-title: Sync Components
+help:
+  tsmp.transform: transform-sync
+  tsmp.humanoid: humanoid-pose-sync
+  tsmp.avatar: vrchat-avatar-pose-sync
+  tsmp.avatar-rig: vrchat-avatar-pose-sync
+  tsmp.blendshapes: blend-shape-sync
+  tsmp.animator: animator-sync
+  tsmp.timeline: timeline-sync
+  tsmp.toggle: gameobject-toggle
 ---
 
 # Sync components
@@ -8,7 +16,7 @@ Add these components to the objects you want TSMP to send.
 
 After adding, removing, or moving any of these components, run `Apply Setup`.
 
-## Transform sync
+## Transform sync {#transform-sync}
 
 Use `TSMPNetworkTransformSync` for GameObject position, rotation, scale, and optional Rigidbody movement.
 
@@ -32,7 +40,13 @@ Enable Rigidbody sync when physics drives the object. This helps avoid jitter on
 
 Turn it off on a receiver to keep its local velocity and angular velocity. Transform position, rotation and scale still synchronize. This applies to both Discrete and Continuous reception. Disabling the option clears pending velocity interpolation targets; re-enabling it waits for another received packet for velocity updates. Mass, gravity and kinematic settings are local settings, not transmitted by this component.
 
-## Humanoid pose sync
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkTransformSync
+target: inspector.transform
+:::
+
+## Humanoid pose sync {#humanoid-pose-sync}
 
 For a fixed stage rig with **Auto Resolve Bones**, enable **Cache Fixed Receive Rig** to reuse bone parents. Call `InvalidateReceiveRig()` after reparenting bones or editing the bone ID array in place. Leave caching off for a changing rig.
 
@@ -57,9 +71,20 @@ If root movement looks correct but limbs feel stiff or delayed, verify:
 - Payload capacity is not being exceeded.
 - The transport is not dropping frames.
 
-## VRChat avatar pose sync
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkHumanoidPoseSync
+target: inspector.humanoid
+:::
 
+## VRChat avatar pose sync {#vrchat-avatar-pose-sync}
+
+:::choice platform required
+::case unity
+A receiver can play pose packets on an avatar rig without the VRChat player APIs. Capturing live player poses requires the SDK.
+::case vrchat
 Use `TSMPNetworkVrchatAvatarPoseSync` when you want to mirror live VRChat player pose data.
+:::
 
 Use full mode when you want the receiver rig to follow the full humanoid pose without depending on an external IK package. Use a smaller tracking-point setup only when your receiving avatar rig has an IK solution.
 
@@ -67,7 +92,19 @@ This component can spawn or reuse avatar instances from a pool. Assign the avata
 
 Full mode needs more payload capacity than transform or blend shape sync. Watch `payload` and `loss` in `TSMPDebugCanvas` while testing with multiple players.
 
-## Blend shape sync
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkVrchatAvatarPoseSync
+target: inspector.avatar
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkVrchatAvatarPoseRig
+target: inspector.avatar-rig
+:::
+
+## Blend shape sync {#blend-shape-sync}
 
 Use `TSMPNetworkBlendShapesSync` for facial expressions or mesh shape keys.
 
@@ -77,7 +114,13 @@ Select the blend shapes you actually need. Sending every blend shape can quickly
 
 The receiver also uses its selected blend shape list as a whitelist. If a received key is not selected on the receiver, it is ignored.
 
-## Animator sync
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkBlendShapesSync
+target: inspector.blendshapes
+:::
+
+## Animator sync {#animator-sync}
 
 Use `TSMPNetworkAnimatorSync` for selected Animator parameters or layer state that should follow the sender.
 
@@ -89,7 +132,13 @@ Good candidates:
 
 Avoid sending parameters that do not affect visible output.
 
-## Timeline sync
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkAnimatorSync
+target: inspector.animator
+:::
+
+## Timeline sync {#timeline-sync}
 
 Use `TSMPNetworkTimelineSync` for `PlayableDirector` or Timeline playback state.
 
@@ -105,16 +154,38 @@ Assign a `PlayableDirector` with a Timeline asset on both sides. If the field is
 
 The first packet and every playback-state change apply the received position exactly, regardless of the threshold. Paused positions also apply immediately. Repeated Stop packets do not recreate the Director graph. A Director in Manual update mode remains manual: TSMP corrects received positions but does not supply a playback clock. Continuous correction does not remove video-stream latency or synchronize individual Timeline signals.
 
+:::choice platform required
+::case unity
 In ordinary Unity, the component reads the Director's actual playback state. Seeking while paused does not start playback, and sampling twice at the same time does not pause it.
-
+::case vrchat
 In VRChat, control the sender through `TSMPNetworkTimelineSync.Play()`, `Pause()`, `Resume()` and `Stop()`, rather than calling these methods on the Director directly. Udon does not expose the Director's playback-state getter or PlayableGraph. The component therefore tracks these commands, using `playOnAwake` as the initial state. Direct external controls and automatic end-of-timeline state changes cannot be observed reliably; send the appropriate `Stop()` or `Pause()` command when your sequence ends. Timeline time is still read from the Director.
+:::
 
 See [Timeline controls in the Scripting API](../scripting-api/network-components.md#timeline-controls).
 
-## GameObject toggle
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkTimelineSync
+target: inspector.timeline
+:::
 
+## GameObject toggle {#gameobject-toggle}
+
+:::choice platform required
+::case unity
 Use `TSMPNetworkGameObjectToggle` as a simple interactable object that toggles through TSMP RPC.
+
+Call `Interact()` from a button or script.
+::case vrchat
+Use `TSMPNetworkGameObjectToggle` as a simple interactable object that toggles through TSMP RPC.
+:::
 
 For loopback tests with `RPCTarget.All`, the local toggle happens immediately and the decoded toggle should happen again after the stream delay.
 
 This is the recommended first functional test because it uses very little payload and makes delayed RPC behaviour easy to see.
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkGameObjectToggle
+target: inspector.toggle
+:::

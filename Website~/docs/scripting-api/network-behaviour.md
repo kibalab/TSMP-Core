@@ -1,7 +1,3 @@
----
-title: TSMPNetworkBehaviour
----
-
 # TSMPNetworkBehaviour
 
 Namespace: `K13A.TSMP.Udon`
@@ -10,7 +6,7 @@ Base type for TSMP-synchronized behaviours.
 
 Use this when a component should participate in TSMP message routing. It provides a network ID, receive interpolation policy, lifecycle hooks, and `SendTransRPC`.
 
-## Fields
+## Fields {#fields}
 
 | Field | Type | Use |
 | --- | --- | --- |
@@ -27,7 +23,7 @@ Use this when a component should participate in TSMP message routing. It provide
 
 Do not assign `transRpcEncoder` manually in normal scenes. Let `TSMPSetup` assign it.
 
-## SendMode
+## SendMode {#sendmode}
 
 Namespace: `K13A.TSMP.Udon`. Inspector label: **Send Mode**.
 
@@ -45,7 +41,7 @@ Changes are read during encoding, without rebuilding bindings. The existing fiel
 
 This override does not modify attribute metadata, priority, direction, capture logic, RPC behavior or manual Writer calls. `OnChange` retains the Encoder's periodic refresh. `Always` remains subject to minimum intervals and payload capacity. See [Send Mode](../components/network-behaviour.md#send-mode) for usage examples.
 
-## ReceiveInterpolationMode
+## ReceiveInterpolationMode {#receiveinterpolationmode}
 
 | Value | Meaning |
 | --- | --- |
@@ -55,7 +51,7 @@ This override does not modify attribute metadata, priority, direction, capture l
 
 Built-in components decide how to use `Continuous`. Custom components should check `receiveInterpolation` before applying received data.
 
-## Lifecycle methods
+## Lifecycle methods {#lifecycle-methods}
 
 | Method | Called when |
 | --- | --- |
@@ -83,7 +79,7 @@ public override void OnTSMPVariableReceived()
 }
 ```
 
-## Utility methods
+## Utility methods {#utility-methods}
 
 | Method | Use |
 | --- | --- |
@@ -91,7 +87,7 @@ public override void OnTSMPVariableReceived()
 | `GetReceiveInterpolationStep()` | Returns a clamped `0..1` interpolation step. |
 | `SendTransRPC(string methodName, RPCTarget target)` | Queue an RPC event through TSMP. |
 
-## RPCTarget
+## RPCTarget {#rpctarget}
 
 | Value | Behaviour |
 | --- | --- |
@@ -101,7 +97,7 @@ public override void OnTSMPVariableReceived()
 
 `SendTransRPC` hashes the method name and queues it through the assigned encoder. The receiving side dispatches by method name after decode.
 
-## Example RPC
+## Example RPC {#example-rpc}
 
 ```csharp
 public override void Interact()

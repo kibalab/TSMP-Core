@@ -1,12 +1,8 @@
----
-title: Network Frame API
----
-
 # Network frame API
 
 The TSMP network payload is a compact message stream inside the frame payload. It contains variable state messages and RPC messages.
 
-## Network frame structure
+## Network frame structure {#network-frame-structure}
 
 | Part | Purpose |
 | --- | --- |
@@ -17,7 +13,7 @@ The TSMP network payload is a compact message stream inside the frame payload. I
 
 Empty variable messages should not be written. If a component has no enabled fields, the builder rolls back the message.
 
-## Variable state messages
+## Variable state messages {#variable-state-messages}
 
 A variable state message identifies a target behaviour by `networkId`, then contains field entries:
 
@@ -30,7 +26,7 @@ A variable state message identifies a target behaviour by `networkId`, then cont
 
 The decoder applies the value only when a binding matches the network ID, variable hash, direction, and target field.
 
-## RPC messages
+## RPC messages {#rpc-messages}
 
 An RPC message identifies a target behaviour by `networkId` and a method by hash. `TSMPNetworkBehaviour.SendTransRPC()` is the normal entry point.
 
@@ -40,10 +36,10 @@ An RPC message identifies a target behaviour by `networkId` and a method by hash
 | `RPCTarget.Remote` | Queue for receivers only. |
 | `RPCTarget.All` | Execute locally and queue for receivers. |
 
-## Value types
+## Value types {#value-types}
 
 Supported synchronized values include primitive numeric types, `bool`, `Vector2`, `Vector3`, `Quaternion`, `string`, `byte[]`, and supported arrays. Use `byte[]` for dense high-frequency data.
 
-## Binary helper use
+## Binary helper use {#binary-helper-use}
 
 Protocol helpers read and write little-endian values. For custom packed payloads, keep a version byte at offset zero so receivers can handle future changes safely.

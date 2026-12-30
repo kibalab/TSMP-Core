@@ -1,12 +1,8 @@
----
-title: Codec Validation
----
-
 # Codec validation
 
 Validate a custom codec before using it in a world. A codec can compile and still fail after camera capture, scaling, readback, or package import.
 
-## Basic checks
+## Basic checks {#basic-checks}
 
 | Check | Expected result |
 | --- | --- |
@@ -16,7 +12,7 @@ Validate a custom codec before using it in a world. A codec can compile and stil
 | Decode one frame | Header CRC passes and payload bytes recover. |
 | Switch codec away and back | No stale pixel blocks remain. |
 
-## Byte round-trip test
+## Byte round-trip test {#byte-round-trip-test}
 
 Use a deterministic payload:
 
@@ -28,7 +24,7 @@ Use a deterministic payload:
 
 After decoding, compare every byte up to `PayloadSize`.
 
-## Header and layout test
+## Header and layout test {#header-and-layout-test}
 
 Confirm the codec respects:
 
@@ -41,28 +37,41 @@ Confirm the codec respects:
 
 The decoder should never need to guess the payload size from visible pixels.
 
-## Capture path test
+## Capture path test {#capture-path-test}
 
 Test through the real path users will use:
 
+:::choice platform required
+::case unity
+- In-editor loopback.
+- OBS/Spout or equivalent if the world uses it.
+- The intended frame size.
+- The intended frame rate.
+::case vrchat
 - In-editor loopback.
 - VRChat runtime capture.
 - OBS/Spout or equivalent if the world uses it.
 - The intended frame size.
 - The intended frame rate.
+:::
 
 Watch `TSMPDebugCanvas` for bitrate, loss, frame index, codec ID, and decoder errors.
 
-## UdonSharp test
+## Runtime test {#runtime-test}
 
+:::choice platform required
+::case unity
+Test the codec in Play mode. The decoded bytes must match the input after the full texture path.
+::case vrchat
 When the codec has UdonSharp runtime code:
 
 - Compile all UdonSharp programs.
 - Test in Play mode.
 - Test in an uploaded VRChat world when the feature depends on client runtime APIs.
 - Avoid generic methods, unsupported APIs, and complex expressions that can trigger UdonSharp binder failures.
+:::
 
-## Failure patterns
+## Failure patterns {#failure-patterns}
 
 | Symptom | Likely cause |
 | --- | --- |

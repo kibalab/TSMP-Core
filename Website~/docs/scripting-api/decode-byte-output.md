@@ -1,10 +1,6 @@
----
-title: TSMPDecodeByteOutput.cginc
----
-
 # `TSMPDecodeByteOutput.cginc`
 
-## Optional combined header output
+## Optional combined header output {#optional-combined-header-output}
 
 To eliminate the decoder's separate packing pass, include `TSMPDecodeCommon.cginc` and add both hidden shader properties below. Their defaults preserve ordinary byte output. Only advertise these properties if the fragment implements prefix handling.
 
@@ -27,7 +23,7 @@ Include path:
 #include "Packages/com.kibalab.tsmp.core/Runtime/Codecs/Common/Shaders/cgincs/TSMPDecodeByteOutput.cginc"
 ```
 
-## Required inputs
+## Required inputs {#required-inputs}
 
 The include expects these symbols to exist in the shader before it is included or before the fragment runs.
 
@@ -41,7 +37,7 @@ The include expects these symbols to exist in the shader before it is included o
 
 `_OutputWidth`, `_OutputHeight`, and `_ByteCount` are usually assigned by the decoder or codec material setup.
 
-## `DecodeByte(int byteIndex)` contract
+## `DecodeByte(int byteIndex)` contract {#decodebyteint-byteindex-contract}
 
 By default the include calls:
 
@@ -59,7 +55,7 @@ Rules:
 - Values outside `0..255` should be clamped or avoided by the codec.
 - The function should not rely on filtered sampling for exact byte values.
 
-## Custom byte function name
+## Custom byte function name {#custom-byte-function-name}
 
 Define `TSMP_DECODE_BYTE_FUNC` before including the file to use a different function name.
 
@@ -75,7 +71,7 @@ int MyCodecDecodeByte(int byteIndex)
 
 The replacement function must have the same call shape: one `int` index in, one byte-like `int` out.
 
-## Output layout
+## Output layout {#output-layout}
 
 Each output pixel stores four bytes:
 
@@ -100,7 +96,7 @@ float4(b0 / 255.0, b1 / 255.0, b2 / 255.0, b3 / 255.0)
 
 If `baseByte >= _ByteCount`, the fragment returns black transparent zero.
 
-## `TSMPDecodeByteOutputFragment(v2f i)`
+## `TSMPDecodeByteOutputFragment(v2f i)` {#tsmpdecodebyteoutputfragmentv2f-i}
 
 ```hlsl
 float4 TSMPDecodeByteOutputFragment(v2f i)
@@ -116,7 +112,7 @@ Main helper function exported by the include. It:
 
 Use this function when your shader already has its own `frag` entry point.
 
-## Default `frag(v2f i)`
+## Default `frag(v2f i)` {#default-fragv2f-i}
 
 Unless suppressed, the include defines:
 
@@ -129,7 +125,7 @@ float4 frag(v2f i) : SV_Target
 
 This is convenient for a simple decode material where the pass only writes the byte output texture.
 
-## `TSMP_SUPPRESS_DEFAULT_FRAG`
+## `TSMP_SUPPRESS_DEFAULT_FRAG` {#tsmp-suppress-default-frag}
 
 Define `TSMP_SUPPRESS_DEFAULT_FRAG` before including the file if you want to provide your own fragment function.
 
@@ -145,7 +141,7 @@ float4 frag(v2f i) : SV_Target
 
 This is useful when the pass needs extra debug output, conditional logic, or a different entry point name.
 
-## Minimal shader pass example
+## Minimal shader pass example {#minimal-shader-pass-example}
 
 ```hlsl
 struct v2f
@@ -168,7 +164,7 @@ int DecodeByte(int byteIndex)
 
 This example writes a predictable byte pattern into the output texture. A real codec should decode from the TSMP source frame instead.
 
-## Common mistakes
+## Common mistakes {#common-mistakes}
 
 | Symptom | Likely cause |
 | --- | --- |

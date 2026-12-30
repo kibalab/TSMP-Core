@@ -1,0 +1,22 @@
+{
+  "com.kibalab.tsmp.core": {
+    "commit": "84c75621b61620901997663b974fa7098abc2694",
+    "tag": "refs/tags/v0.0.3-beta.1"
+  },
+  "com.kibalab.tsmp.codec.luma4": {
+    "commit": "b706e3d03796ae78d81dbbb263903506c2588d99",
+    "tag": "refs/tags/v0.0.3-beta.1"
+  },
+  "com.kibalab.tsmp.codec.color256": {
+    "commit": "9bf6fa12f0e1cb902f5db8a9904f34d45b92719e",
+    "tag": "refs/tags/v0.0.3-beta.1"
+  },
+  "com.kibalab.tsmp.codec.rgb16": {
+    "commit": "b527fbc3c2fa0dd75bfebab78c5c431401a04299",
+    "tag": "refs/tags/v0.0.3-beta.1"
+  },
+  "com.kibalab.tsmp.codec.rgb20": {
+    "commit": "5e2b902dc313149a99a8010370c3dfffd51ae19b",
+    "tag": "refs/tags/v0.0.3-beta.1"
+  }
+}

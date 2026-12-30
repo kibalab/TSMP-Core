@@ -1,12 +1,8 @@
----
-title: Codec Package Definition
----
-
 # Codec package definition
 
 A custom codec package should be installable on its own and discovered by `TSMPSetup` after import. Core should not reference the codec's concrete C# classes.
 
-## Package identity
+## Package identity {#package-identity}
 
 Use a package name under:
 
@@ -35,9 +31,14 @@ Package metadata should be user-facing:
 }
 ```
 
-Use VPM dependencies for VRChat Creator Companion installs and Unity dependencies for UPM-style installs when the distribution channel supports them.
+:::choice platform required
+::case unity
+For UPM installation, declare the Unity package dependencies in `dependencies`.
+::case vrchat
+For VRChat Creator Companion, declare the VPM dependencies in `vpmDependencies`.
+:::
 
-## Recommended package contents
+## Recommended package contents {#recommended-package-contents}
 
 | Path | Contents |
 | --- | --- |
@@ -49,14 +50,14 @@ Use VPM dependencies for VRChat Creator Companion installs and Unity dependencie
 | `CHANGELOG.md` | Version changes. |
 | `LICENSE.md` | License text. |
 
-## Assembly rules
+## Assembly rules {#assembly-rules}
 
 - Runtime assembly should depend on `K13A.TSMP.Core`.
 - Editor assembly should depend on runtime assembly and Unity editor assemblies.
 - UdonSharp-compatible scripts should be in assemblies that UdonSharp can compile.
 - Avoid references from Core to optional codec assemblies.
 
-## Catalog rule
+## Catalog rule {#catalog-rule}
 
 Add a `TSMPCodecCatalog` asset or prefab reference that lists codec prefabs. Setup uses it to populate the Codec tab.
 
@@ -66,6 +67,6 @@ The codec prefab should include:
 - Encode/decode materials.
 - Any codec-specific settings with clear inspector names.
 
-## Versioning rule
+## Versioning rule {#versioning-rule}
 
 Changing byte layout, shader symbol mapping, or `codecId` compatibility is a breaking codec change. Use semantic versioning and explain migration in the changelog.

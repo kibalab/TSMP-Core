@@ -1,10 +1,6 @@
----
-title: TSMPDecoder API
----
-
 # `TSMPDecoder`
 
-## Combined byte output
+## Combined byte output {#combined-byte-output}
 
 `useCombinedByteOutput` defaults to `true`. In the predicted path, compatible codec shaders write the 56-byte decoded header and payload directly into the private RGBA8 readback target, removing the separate packing pass and intermediate payload write. The immutable source snapshot, header CRC validation, exact-length prediction check and same-snapshot fallback are unchanged. This does not change the wire datagram or guarantee a delivery rate.
 
@@ -14,7 +10,7 @@ Shaders opt in by implementing both `_TSMPHeaderTex` and `_TSMPHeaderPixels`. Ex
 
 Use this page when wiring a custom receiver, reading diagnostics, or debugging why a frame was ignored.
 
-## Component fields
+## Component fields {#component-fields}
 
 | Field | Purpose |
 | --- | --- |
@@ -35,7 +31,7 @@ Use this page when wiring a custom receiver, reading diagnostics, or debugging w
 
 `TSMPSetup` normally assigns `sourceTexture`, byte textures, codec handlers, and binding arrays.
 
-## Header validation
+## Header validation {#header-validation}
 
 The decoder rejects a frame before applying payload messages when:
 
@@ -47,7 +43,7 @@ The decoder rejects a frame before applying payload messages when:
 
 CRC failures are logged as warnings. This helps identify capture corruption without applying bad data.
 
-## `DecodeNow()`
+## `DecodeNow()` {#decodenow}
 
 ```csharp
 public void DecodeNow()
@@ -79,15 +75,33 @@ Each slot's internal readback buffer contains header bytes `0..55`, then the pre
 
 ## Input snapshot {#input-snapshot}
 
-No additional Inspector reference or mode is required. Each slot owns a same-size RenderTexture and reuses it between operations. Recognized RGBA/BGRA 8-bit inputs use `ARGB32` with matching linear/sRGB interpretation; RGBA half-float inputs use linear `ARGBHalf`. Float32 and unknown inputs retain linear `ARGBFloat`. Native Unity inspects the graphics format. Udon can inspect RenderTexture format and sRGB state, but other input types conservatively retain Float32. Format changes recreate idle storage. Allocation failures reject the decode and report `lastError`; the decoder never falls back to a changing source image.
+No additional Inspector reference or mode is required. Each slot owns a same-size RenderTexture and reuses it between operations. Recognized RGBA/BGRA 8-bit inputs use `ARGB32` with matching linear/sRGB interpretation; RGBA half-float inputs use linear `ARGBHalf`. Float32 and unknown inputs retain linear `ARGBFloat`.
+
+:::choice platform required
+::case unity
+Native Unity inspects the graphics format.
+::case vrchat
+Udon can inspect RenderTexture format and sRGB state, but other input types conservatively retain Float32.
+:::
+
+Format changes recreate idle storage. Allocation failures reject the decode and report `lastError`; the decoder never falls back to a changing source image.
 
 Snapshot texel storage per allocated slot is `width * height * bytesPerPixel`, with 4, 8 or 16 bytes for the formats above. Two 8-bit snapshots use about 7.03 MiB at 1280x720 or 63.28 MiB at 3840x2160, 75% less than two Float32 snapshots. These figures exclude other textures and driver overhead. Each accepted attempt still copies the full input once, even if CRC or duplicate checks later reject it. No CPU readback is added. Measure GPU copy cost on deployment hardware.
 
 Changing or destroying `sourceTexture` after capture affects the next operation, not the current image. Disabling cancels all occupied slots, including callbacks delivered after re-enable; a cancelled slot cannot be reused until its request completes. Header, LUT preparation and payload use the same snapshot in both native and Udon paths. Custom codecs must treat the supplied image as read-only and must not retain it as a permanent frame copy. Application is not transactional.
 
-## Bounded readback overlap
+## Bounded readback overlap {#bounded-readback-overlap}
 
-`overlapReadbacks` is in Diagnostics > Advanced Decode. Two independently owned slots retain snapshots, prediction metadata, readback buffers and fallback state. Callbacks are routed by request identity in Udon and by separate callbacks in native Unity, not by assumed completion order. Results are processed in capture order: a younger completed result waits for the older slot, including any same-snapshot fallback. The existing frame-order filter and RPC deduplication still run during application. A failed or cancelled head is retired without applying its payload, allowing the next result to proceed.
+`overlapReadbacks` is in Diagnostics > Advanced Decode. Two independently owned slots retain snapshots, prediction metadata, readback buffers and fallback state.
+
+:::choice platform required
+::case unity
+Native Unity uses separate callbacks for the two slots. Completion order does not identify the request.
+::case vrchat
+Udon identifies each callback by its request object, independently of completion order.
+:::
+
+Results are processed in capture order: a younger completed result waits for the older slot, including any same-snapshot fallback. The existing frame-order filter and RPC deduplication still run during application. A failed or cancelled head is retired without applying its payload, allowing the next result to proceed.
 
 `readbackInFlight` means at least one captured frame remains pending, including a ready result waiting for its predecessor. `pendingDecodeCount` is 0..2. `skippedBusyDecodeCount` counts capture attempts rejected at the configured capacity, not unique lost video frames, and is reset by `ResetDecodeDiagnostics()`.
 
@@ -109,11 +123,11 @@ For `W=256`: `100 -> 101 -> 100` skips the final 100; `255 -> 0` skips zero; `25
 
 This is deliberately a heuristic without a session ID. A delayed old zero can trigger a false restart; a restart that loses frame zero or occurs before one window has elapsed is not recognized by this exception. After an accepted reset, sufficiently high old frames can again appear newer. Changing streams accepts the candidate and replaces the baseline after successful application; no history of retired streams is retained. RPC event deduplication is unchanged and is not cleared by this heuristic. Disabling `skipDuplicateFrames` bypasses both ordering checks and the restart rule, useful for intentional recorded-video seeking but allowing old variable values to be applied.
 
-### Datagram compatibility
+### Datagram compatibility {#datagram-compatibility}
 
 The datagram and protocol version are **unchanged**. The header is still 56 bytes and the payload format is unchanged. `StreamId` occupies bytes `20..23` (UInt32 little-endian), `FrameIndex` bytes `24..27` (UInt32 little-endian), and `TimestampMs` bytes `28..31` (UInt32 little-endian, not used by this rule). Reserved bytes `44..49` remain zero. Header CRC32 remains at `52..55` over bytes `0..51`. Neither the window size nor a session ID is transmitted. See the [frame layout](../concepts/protocol.md) for the remaining fields. Existing senders require no change; the receiver's frame-admission policy changes.
 
-## `ResetDecodeDiagnostics()`
+## `ResetDecodeDiagnostics()` {#resetdecodediagnostics}
 
 ```csharp
 public void ResetDecodeDiagnostics()
@@ -121,7 +135,7 @@ public void ResetDecodeDiagnostics()
 
 Resets the error-log budget, predicted-readback/fallback/combined-output counters and busy-capture counter. It does not cancel pending slots or reset the existing frame/RPC counters or the last-applied stream/frame used by the ordering rules.
 
-## Diagnostics
+## Diagnostics {#diagnostics}
 
 | Member | Meaning |
 | --- | --- |
@@ -135,7 +149,7 @@ Resets the error-log budget, predicted-readback/fallback/combined-output counter
 | `lastFrameIndex` | Frame index read from the header. |
 | `lastPayloadBytes` | Payload byte count used by the decoder. |
 
-## Binding application
+## Binding application {#binding-application}
 
 The decoder uses binding arrays generated by `TSMPSetup`. Each binding maps:
 
@@ -148,13 +162,13 @@ The decoder uses binding arrays generated by `TSMPSetup`. Each binding maps:
 
 When a variable message arrives, the decoder only applies it to matching bindings. When an RPC message arrives, the decoder dispatches it to the matching `TSMPNetworkBehaviour`.
 
-## Runtime rules
+## Runtime rules {#runtime-rules}
 
 - A frame with a valid header but unknown codec ID is ignored.
 - `ReceiveInterpolation.None` on a target behaviour means received values are ignored for that behaviour.
 - RPC calls are event-like. Use repeat frames on the encoder if the transport drops frames.
 - Decoder logs important runtime failures because inspector fields are not visible in uploaded worlds.
 
-## Reading received data in a shader
+## Reading received data in a shader {#reading-received-data-in-a-shader}
 
 See [Read TSMP data in a material](../guides/shader-receive.md) for setup and a working ShaderLab example. The [TSMP.cginc reference](./shader-receive.md) covers the HLSL calls, byte layout of a view, missing fields and cache limits.
