@@ -52,12 +52,12 @@ const local=join(homedir(),'Projects/Toramaki/native/target/release',process.pla
 // A local source build can change without a version bump. Use the verified
 // release when present, while allowing an explicit CLI for CI or local tests.
 const win=process.platform==='win32';
-const release=join(site,'.tools/tora-0.14.0',win?'tora.exe':'tora');
-const expectedHash=win?'f5093e69d6befda1896e81bd8d0541c472f6353c6d4b458079809f10a1600d41':'47699afd9bbd22de8c1388569de4fcb6c1caa86821c1e7d2a3f12f0b1e5101cc';
+const release=join(site,'.tools/tora-0.15.0',win?'tora.exe':'tora');
+const expectedHash=win?'c2903718c018832a42a7f988ed86803e32edacd0f4fdb9a801b68efc3e352bb8':'3640fa6f89f65a74b782538a2b916fb5728308e9734202985407b61b7b59bfa0';
 const cli=process.env.TORA_BIN || (existsSync(release)?release:existsSync(local)?local:'tora');
-if(cli===release)assert.equal(createHash('sha256').update(readFileSync(release)).digest('hex'),expectedHash,'Tora 0.14.0 binary mismatch');
+if(cli===release)assert.equal(createHash('sha256').update(readFileSync(release)).digest('hex'),expectedHash,'Tora 0.15.0 binary mismatch');
 const run=(args,stdio='inherit')=>execFileSync(cli,args,{stdio,encoding:'utf8'});
-assert.match(run(['--version'],'pipe'),/\b0\.14\.0\b/);
+assert.match(run(['--version'],'pipe'),/\b0\.15\.0\b/);
 const args=['.'];
 if(command!=='help' && process.env.TORA_URL)args.push('--url',process.env.TORA_URL);
 if(command==='check'){

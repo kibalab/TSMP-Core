@@ -40,12 +40,12 @@ jobs:
           cache: npm
           cache-dependency-path: Website~/package-lock.json
 
-      - name: Install Tora CLI 0.14.0
+      - name: Install Tora CLI 0.15.0
         run: |
           mkdir -p .tools
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 -o tora.zip https://tora.kiba.red/downloads/Tora-Server-0.14.0-x64.zip
-          echo '381e23bb34e0272eede3396cab68c09cf027c73cd9a7143f8549a2faf98936d8  tora.zip' | sha256sum --check
+          curl -fsSL --retry 3 -o tora.zip https://tora.kiba.red/downloads/Tora-Server-0.15.0-x64.zip
+          echo '173751f6727c44d21de303410ef4eb6fba42e1e31b41e45c11d354e0606bd909  tora.zip' | sha256sum --check
           unzip -p tora.zip tora > "$TORA_BIN"
           chmod +x "$TORA_BIN"
           "$TORA_BIN" --version
@@ -66,7 +66,7 @@ jobs:
           cd Website~/build
           {
             echo 'manifest<<CHECKSUMS'
-            sha256sum index.html ko/index.html ja/index.html ko/components/setup/index.html brand/tsmp-logo.svg packages/index.json
+            sha256sum index.html ko/index.html ja/index.html ko/components/setup/index.html brand/tsmp-logo.svg assets/tora-license.txt packages/index.json
             echo 'CHECKSUMS'
           } >> "$GITHUB_OUTPUT"
 

@@ -4,7 +4,7 @@ The English manual lives in `docs/`. Korean and Japanese use `translations/ko/` 
 
 ## Local preview
 
-Use Node 22, Chrome and Tora CLI 0.14.0. Set `TORA_BIN` to select an executable. Otherwise the build looks for the [official release](https://tora.kiba.red/downloads/Tora-Server-0.14.0-x64.zip) under `.tools/tora-0.14.0/`, then `~/Projects/Toramaki/native/target/release/`, then PATH. The project-local executable is checked against the Windows or Linux release digest.
+Use Node 22, Chrome and Tora CLI 0.15.0. Set `TORA_BIN` to select an executable. Otherwise the build looks for the [official release](https://tora.kiba.red/downloads/Tora-Server-0.15.0-x64.zip) under `.tools/tora-0.15.0/`, then `~/Projects/Toramaki/native/target/release/`, then PATH. The project-local executable is checked against the Windows or Linux release digest.
 
 ```sh
 npm ci
@@ -58,6 +58,6 @@ Pass `-Versions '1.1.0','1.0.0'` to regenerate selected archives. Rebuild both o
 
 ## Production
 
-The [Pages workflow](../.github/workflows/deploy-docs.yml) runs on pushes to `main` affecting the manual, the Core package, the packaging script or the workflow itself. It installs the verified Linux CLI, checks both builds and runs the Chrome tests before deploying. The job compares the three live home pages, the Korean Setup page, the logo and the package index against the uploaded build. The offline manual is available as the `TSMP-offline` workflow artifact.
+The [Pages workflow](../.github/workflows/deploy-docs.yml) runs on pushes to `main` affecting the manual, the Core package, the packaging script or the workflow itself. It installs the verified Linux CLI, checks both builds and runs the Chrome tests before deploying. The job compares the three live home pages, the Korean Setup page, the logo, the Tora license file and the package index against the uploaded build. The offline manual is available as the `TSMP-offline` workflow artifact.
 
 To redeploy the current site, run **Deploy TSMP documentation** from Actions on `main`. To roll back a documentation change, revert it on `main` and let the workflow deploy the revert. Publishing the manual does not create a release tag or publish to VPM.
