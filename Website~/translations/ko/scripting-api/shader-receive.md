@@ -9,6 +9,8 @@
 
 ## 타입별 필드 조회 {#typed-fields}
 
+타입 16은 [압축 필드 조회](field-compression.md#shader)를 사용하고 원본으로 전환된 값은 기존 함수로 읽습니다.
+
 `TSMPTryGetX(channel, networkId, hash, out value)`로 조회합니다. 채널을 생략하면 채널 0입니다. 키가 없거나 전송 타입·길이가 맞지 않으면 `false`와 0으로 초기화된 결과를 반환합니다. 수신한 값이 `false`, 0 또는 빈 컬렉션이면 **성공**입니다. Quaternion은 송신한 XYZW 순서 그대로이며 정규화하지 않습니다.
 
 | 송신 타입 | 함수 접미사 `X` | HLSL 출력 |

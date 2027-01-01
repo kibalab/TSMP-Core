@@ -63,6 +63,7 @@
       pages:
         - scripting-api/network-behaviour
         - scripting-api/transsync
+        - scripting-api/field-compression
         - scripting-api/network-components
     - title: Codec API
       pages:

@@ -32,6 +32,8 @@ target: inspector.network
 
 ## Send Mode {#send-mode}
 
+圧縮できるフィールドや専用パケットがある場合に [Compression](../scripting-api/field-compression.md) が表示されます。
+
 **送信側のコンポーネント**で、Network ID のすぐ下にある **Send Mode** を選びます。スクリプトを編集したり、他のコンポーネントにも影響するエンコーダーの再送間隔を変えたりする必要はありません。
 
 | モード | 送信する内容 |

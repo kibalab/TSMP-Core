@@ -38,6 +38,8 @@ RPC message는 `networkId`로 target behaviour를, hash로 method를 식별합�
 
 ## Value types {#value-types}
 
+타입 16은 [압축 변수 형식](field-compression.md#wire)입니다. RPC 인자로는 사용할 수 없습니다.
+
 Supported synchronized values에는 primitive numeric types, `bool`, `Vector2`, `Vector3`, `Quaternion`, `string`, `byte[]`, supported arrays가 포함됩니다. Dense high-frequency data에는 `byte[]`를 사용하세요.
 
 ## Binary helper use {#binary-helper-use}

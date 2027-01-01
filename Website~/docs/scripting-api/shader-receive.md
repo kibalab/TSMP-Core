@@ -9,6 +9,8 @@ Use this include in a **consumer** shader targeting 3.5 or higher. It reads data
 
 ## Typed fields {#typed-fields}
 
+Use [compressed field views](field-compression.md#shader) for type 16 and the regular getter for standard fallback.
+
 Call `TSMPTryGetX(channel, networkId, hash, out value)` or omit `channel` for channel 0. A missing key, wrong wire type or invalid size returns `false` and a zero-initialized output. A received `false`, zero or empty collection is **successful**. Numeric reads preserve the transmitted values; quaternions are in XYZW order and are not normalized.
 
 | Sender type | Getter suffix `X` | HLSL output |

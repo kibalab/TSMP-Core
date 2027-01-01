@@ -9,6 +9,8 @@
 
 ## 型付きフィールド {#typed-fields}
 
+型 16 は[圧縮フィールドの取得](field-compression.md#shader)、標準形式は通常の関数で読み取ります。
+
 `TSMPTryGetX(channel, networkId, hash, out value)` で取得します。チャンネルを省略すると 0 です。キーがない、通信型またはサイズが異なる場合は `false` とゼロ初期化された出力を返します。受信値が `false`、ゼロまたは空の配列でも取得は**成功**です。Quaternion は正規化せず XYZW の順で返します。
 
 | 送信側の型 | 関数の接尾辞 `X` | HLSL 出力 |
