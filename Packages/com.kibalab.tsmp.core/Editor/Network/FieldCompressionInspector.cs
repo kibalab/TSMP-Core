@@ -20,12 +20,20 @@ namespace K13A.TSMP.Editor
                 _cache = TransSyncMetadata.GetOrCreate(null, owner.targetObject.GetType());
                 _fields = _cache.Fields.Where(f => f.Compression != null).ToArray();
             }
-            if (_fields.Length == 0) return;
+            bool packed = owner.targetObject is TSMPNetworkHumanoidPoseSync ||
+                          owner.targetObject is TSMPNetworkBlendShapesSync;
 #if UDONSHARP
+            if (!packed && _fields.Length == 0) return;
             using (new EditorGUI.DisabledScope(true))
                 EditorGUILayout.TextField("Compression", "Standard (Udon CPU)");
             EditorGUILayout.HelpBox("Managed compression profiles run in Unity without UdonSharp. Use a shader channel for GPU reception.", MessageType.Info);
 #else
+            string title = _fields.Length == 0 ? "Compression" : "Packet Compression";
+            if (owner.targetObject is TSMPNetworkHumanoidPoseSync)
+                CompressionInspector.Draw<TSMPPoseCompression>(owner, title);
+            else if (packed || owner.targetObject is TSMPNetworkTransformArraySync)
+                CompressionInspector.Draw<TSMPArrayCompression>(owner, title);
+            if (_fields.Length == 0) return;
             var settings = owner.FindProperty("fieldCompression");
             DrawChoice(owner, settings, null);
             _expanded = EditorGUILayout.Foldout(_expanded, $"Field Compression ({_fields.Length})", true);
@@ -34,22 +42,47 @@ namespace K13A.TSMP.Editor
             {
                 foreach (var field in _fields)
                 {
-                    var item = Find(settings, field.Key, false);
+                    var item = owner.isEditingMultipleObjects ? null : Find(settings, field.Key, false);
                     DrawChoice(owner, item, field);
                     if (owner.isEditingMultipleObjects) continue;
                     var target = (TSMPNetworkBehaviour)owner.targetObject;
                     var profile = target.fieldCompression.Resolve(field.Key, _cache.PreferredCompression, out _);
                     if (profile && !profile.Supports(field.ValueType))
                         EditorGUILayout.HelpBox($"{profile.name} does not support {field.ValueType}.", MessageType.Warning);
-                    if (!profile || item == null) continue;
-                    EditorGUILayout.PropertyField(item.FindPropertyRelative("fallbackToStandard"));
-                    EditorGUILayout.PropertyField(item.FindPropertyRelative("maxBytes"), new GUIContent("Byte Limit", "Zero uses the field or provider limit."));
+                    if (!profile) continue;
+                    using (new EditorGUI.IndentLevelScope())
+                        DrawOptions(settings, field, item);
                 }
             }
 #endif
         }
 
 #if !UDONSHARP
+        private static void DrawOptions(SerializedProperty settings, TransSyncMetadata.Field field, SerializedProperty item)
+        {
+            var fallback = new GUIContent("Fallback to Standard", "Use the original value if compression fails or saves no bytes.");
+            var budget = new GUIContent("Byte Limit", "Includes the compression header. Zero uses the field limit.");
+            int maximum = field.Compression.MaxBytes;
+            if (maximum <= 0) maximum = ushort.MaxValue;
+            if (item != null)
+            {
+                EditorGUILayout.PropertyField(item.FindPropertyRelative("fallbackToStandard"), fallback);
+                var limit = item.FindPropertyRelative("maxBytes");
+                EditorGUI.BeginChangeCheck();
+                EditorGUILayout.PropertyField(limit, budget);
+                if (EditorGUI.EndChangeCheck()) limit.intValue = Mathf.Clamp(limit.intValue, 0, maximum);
+                return;
+            }
+
+            EditorGUI.BeginChangeCheck();
+            bool allow = EditorGUILayout.Toggle(fallback, true);
+            int bytes = EditorGUILayout.IntField(budget, 0);
+            if (!EditorGUI.EndChangeCheck()) return;
+            item = Find(settings, field.Key, true);
+            item.FindPropertyRelative("fallbackToStandard").boolValue = allow;
+            item.FindPropertyRelative("maxBytes").intValue = Mathf.Clamp(bytes, 0, maximum);
+        }
+
         private static SerializedProperty Find(SerializedProperty settings, string key, bool create)
         {
             if (key == null) return settings;
@@ -63,6 +96,8 @@ namespace K13A.TSMP.Editor
             int index = fields.arraySize++;
             var item = fields.GetArrayElementAtIndex(index);
             item.FindPropertyRelative("key").stringValue = key;
+            item.FindPropertyRelative("mode").enumValueIndex = (int)FieldCompressionMode.Default;
+            item.FindPropertyRelative("profile").objectReferenceValue = null;
             item.FindPropertyRelative("fallbackToStandard").boolValue = true;
             item.FindPropertyRelative("maxBytes").intValue = 0;
             return item;

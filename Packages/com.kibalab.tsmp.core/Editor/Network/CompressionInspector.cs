@@ -9,14 +9,14 @@ namespace K13A.TSMP.Editor
 {
     internal static class CompressionInspector
     {
-        public static void Draw<T>(SerializedObject owner) where T : TSMPCompressionProfile
+        public static void Draw<T>(SerializedObject owner, string title) where T : TSMPCompressionProfile
         {
             var field = owner.FindProperty("compression");
             var profile = field.objectReferenceValue as T;
             var rect = EditorGUILayout.GetControlRect();
-            var label = EditorGUI.BeginProperty(rect, new GUIContent("Compression"), field);
+            var label = EditorGUI.BeginProperty(rect, new GUIContent(title), field);
             rect = EditorGUI.PrefixLabel(rect, label);
-            string name = field.hasMultipleDifferentValues ? "-" : profile ? profile.name : "Default";
+            string name = field.hasMultipleDifferentValues ? "-" : profile ? profile.name : "None";
             string tooltip = profile ? AssetDatabase.GetAssetPath(profile) : "Standard TSMP packet";
             if (EditorGUI.DropdownButton(rect, new GUIContent(name, tooltip), FocusType.Keyboard))
                 ShowMenu(owner.targetObjects, profile);
@@ -48,7 +48,7 @@ namespace K13A.TSMP.Editor
         private static void ShowMenu<T>(Object[] targets, T current) where T : TSMPCompressionProfile
         {
             var menu = new GenericMenu();
-            menu.AddItem(new GUIContent("Default"), !current, () => Assign(targets, null));
+            menu.AddItem(new GUIContent("None"), !current, () => Assign(targets, null));
             var profiles = AssetDatabase.FindAssets("t:" + typeof(T).Name)
                 .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<T>)
                 .Where(a => a != null).OrderBy(a => a.name, StringComparer.Ordinal).ToArray();

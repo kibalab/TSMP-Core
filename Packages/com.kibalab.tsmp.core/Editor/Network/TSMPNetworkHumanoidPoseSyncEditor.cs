@@ -113,9 +113,6 @@ namespace K13A.TSMP.Editor
             DrawProperty("animator");
             DrawProperty("autoResolveBones");
             DrawProperty("rootSyncSpace");
-#if !UDONSHARP
-            CompressionInspector.Draw<TSMPPoseCompression>(serializedObject);
-#endif
             InspectorUI.SectionLabel("Outgoing Pose");
             DrawProperty(nameof(TSMPNetworkHumanoidPoseSync.excludedSendBoneRoots));
             serializedObject.ApplyModifiedProperties();
