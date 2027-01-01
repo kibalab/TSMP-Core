@@ -433,6 +433,39 @@ namespace K13A.TSMP.Udon
             if (!ValidateRootMotionPosition(count, rootTailBytes))
                 return;
 
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            lastCompressionError = null;
+#endif
+            ApplyValidatedPose(version, flags, count, applyCount, sparse);
+        }
+
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        private bool TryApplyCompressedPose()
+        {
+            if (!IsTSMPActive() || !compression) return false;
+            PrepareReceiveRig();
+            if (!animator || !_rootMotionTarget) return false;
+            if (_receiver == null || !_receiver.Matches(compression, rootSyncSpace))
+            {
+                _receiver?.Dispose();
+                _receiver = new PoseStream(compression, rootSyncSpace, _activeBoneIds, _activeBoneTargets, _activeBoneCount, true);
+            }
+            bool valid = _receiver.Decode(poseBytes);
+            lastCompressionError = _receiver.Error;
+            if (!valid) return false;
+            var layout = _receiver.Layout;
+            System.Array.Clear(_validatedReceivedBoneIds, 0, _validatedReceivedBoneIds.Length);
+            for (int i = 0; i < layout.Count; i++)
+                _validatedReceivedBoneIds[(int)layout[i]] = true;
+            byte flags = PoseFlagLocalRotations | PoseFlagHasRootMotionPosition;
+            if (layout.RootSpace == HumanoidRootSyncSpace.World) flags |= PoseFlagRootMotionWorldSpace;
+            ApplyValidatedPose(CompressionPacket.Marker, flags, layout.Count, layout.Count, false);
+            return true;
+        }
+#endif
+
+        private void ApplyValidatedPose(byte version, byte flags, int count, int applyCount, bool sparse)
+        {
             if (_hasContinuousBoneTargets)
             {
                 for (int i = 0; i < _hasTargetBoneRotation.Length; i++)
@@ -443,10 +476,15 @@ namespace K13A.TSMP.Udon
             int cursor = PoseHeaderBytes;
             bool localRotations = (flags & PoseFlagLocalRotations) != 0;
             bool animatorRootSpaceRotations = (flags & PoseFlagAnimatorRootSpaceRotations) != 0;
+            bool animatorRelativeRoot = animatorRootSpaceRotations;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            bool compressed = version == CompressionPacket.Marker;
+            if (compressed) animatorRelativeRoot = true;
+#endif
             bool rootMotionWorldSpace = (flags & PoseFlagRootMotionWorldSpace) != 0;
             Transform animatorRoot = null;
             Quaternion animatorRootRotation = Quaternion.identity;
-            if (animatorRootSpaceRotations && animator != null)
+            if (animatorRelativeRoot && animator != null)
             {
                 animatorRoot = animator.transform;
                 animatorRootRotation = animatorRoot.rotation;
@@ -473,7 +511,12 @@ namespace K13A.TSMP.Udon
             {
                 if (sparse)
                     cursor = _selectedReceiveOffsets[i];
-                int rawBoneId = poseBytes[cursor];
+                int rawBoneId;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                if (compressed) rawBoneId = (int)_receiver.Layout[i];
+                else
+#endif
+                    rawBoneId = poseBytes[cursor];
                 Transform target = targetsById[rawBoneId];
                 if (target == null || !_hasBoneId[rawBoneId] || !_fingerAllowedById[rawBoneId])
                 {
@@ -487,7 +530,12 @@ namespace K13A.TSMP.Udon
                     continue;
                 }
 
-                Quaternion rotation = Binary.ReadPackedQuaternion12LE(poseBytes, cursor + 1);
+                Quaternion rotation;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                if (compressed) rotation = _receiver.Data.LocalRotations[i];
+                else
+#endif
+                    rotation = Binary.ReadPackedQuaternion12LE(poseBytes, cursor + 1);
                 cursor += PoseBoneBytes;
 
                 if (continuous)
@@ -519,18 +567,24 @@ namespace K13A.TSMP.Udon
 
             bool skipContinuousRootBoneRotation = false;
             cursor = PoseHeaderBytes + count * PoseBoneBytes;
-            if (version >= 2 && (flags & PoseFlagHasRootMotionPosition) != 0 && cursor + PoseRootMotionPositionBytes <= poseBytes.Length)
+            if (version >= 2 && (flags & PoseFlagHasRootMotionPosition) != 0)
             {
                 _continuousRootIsAnimatorRelative = false;
-                Vector3 rootPosition = Binary.ReadVector3Float32LE(poseBytes, cursor);
-                cursor += PoseRootMotionPositionBytes;
-
-                bool hasRootRotation = version >= 4 && cursor + PoseRootMotionRotationBytes <= poseBytes.Length;
+                Vector3 rootPosition;
+                bool hasRootRotation = version >= 4;
                 Quaternion rootRotation = Quaternion.identity;
-                if (hasRootRotation)
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                if (compressed)
                 {
-                    rootRotation = Binary.ReadPackedQuaternion12LE(poseBytes, cursor);
-                    cursor += PoseRootMotionRotationBytes;
+                    rootPosition = _receiver.Data.RootPosition;
+                    rootRotation = _receiver.Data.RootRotation;
+                }
+                else
+#endif
+                {
+                    rootPosition = Binary.ReadVector3Float32LE(poseBytes, cursor);
+                    if (hasRootRotation)
+                        rootRotation = Binary.ReadPackedQuaternion12LE(poseBytes, cursor + PoseRootMotionPositionBytes);
                 }
 
                 Transform target = _rootMotionTarget != null ? _rootMotionTarget : ResolveRootMotionTarget();
@@ -557,7 +611,7 @@ namespace K13A.TSMP.Udon
                             target.rotation = rootRotation;
                     }
                 }
-                else if (target != null && animatorRootSpaceRotations && animatorRoot != null)
+                else if (target != null && animatorRelativeRoot && animatorRoot != null)
                 {
                     appliedAny = true;
                     Vector3 rootOffset = animatorRoot.rotation * rootPosition;
@@ -628,7 +682,16 @@ namespace K13A.TSMP.Udon
             if (receiveInterpolation == ReceiveInterpolationMode.None)
                 return;
 
-            ApplyPose();
+            if (poseBytes != null && poseBytes.Length > 0 && poseBytes[0] == CompressionPacket.Marker)
+            {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                if (!TryApplyCompressedPose()) return;
+#else
+                return;
+#endif
+            }
+            else
+                ApplyPose();
             OnTSMPVariableChanged(lastVariableHash);
         }
 
