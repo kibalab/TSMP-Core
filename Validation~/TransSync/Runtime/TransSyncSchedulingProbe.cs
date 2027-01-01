@@ -14,6 +14,7 @@ public sealed class TransSyncSchedulingProbe : TSMPNetworkBehaviour
     public bool prefixEnabled;
     public int used;
     [TransSync("prefix", EnabledBy = nameof(prefixEnabled), LengthBy = nameof(used))]
+    [Compressable(Capacity = 1024)]
     public byte[] prefix = new byte[1024];
     public bool textEnabled;
     public int captures;
