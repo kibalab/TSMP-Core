@@ -109,8 +109,13 @@ namespace K13A.TSMP
                     }
                     if (!TransSyncSendScheduler.IsDue(entry.Sent, entry.LastSent, now, entry.Field.Sync.MinSendInterval))
                         continue;
-                    object value = entry.Field.FieldInfo.GetValue(entry.Target);
-                    int length = NetworkValueEntryWriter.WriteVariableValue(_scratch, 0, entry.Field.VariableHash, (int)entry.Field.ValueType, value);
+                    int length = NetworkValueEntryWriter.WriteField(_scratch, 0, entry.Target, entry.Field);
+                    if (length == 0)
+                    {
+                        entry.Sent = false;
+                        DeferredCount++;
+                        continue;
+                    }
                     if (length < 0)
                     {
                         error = "Failed to serialize TransSync field '" + entry.Field.FieldInfo.Name + "'.";

@@ -28,6 +28,8 @@ public static class TransSyncSchedulingValidation
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Test("First send, unchanged suppression, scalar and in-place array changes", Changes);
+        Test("Byte prefixes determine capacity, snapshots and failed-field recovery", Prefix);
+        Test("Extension envelope validates marker, version, provider, length and pose layout", Compression);
         Test("Minimum interval coalesces latest value and SendOnChange=false polls", Intervals);
         Test("Refresh obeys minimum interval, zero disables refresh", Refresh);
         Test("Component send modes override only change filtering and switch live", ComponentModes);
@@ -115,6 +117,55 @@ public static class TransSyncSchedulingValidation
             Check(s.Probe.captures == 7, "BeforeEncode did not run exactly once per attempt");
         }
     }
+    private static void Compression()
+    {
+        const uint format = 0x90807060u;
+        byte[] packet = new byte[7];
+        Check(!CompressionPacket.TryWriteHeader(new byte[6], format), "Missing body");
+        Check(!CompressionPacket.TryWriteHeader(packet, 0), "Reserved format");
+        Check(CompressionPacket.TryWriteHeader(packet, format), "Write failed");
+        Check(packet.SequenceEqual(new byte[] { 128, 1, 96, 112, 128, 144, 0 }), "Wire order");
+        Check(CompressionPacket.Matches(packet, 7, format), "Wrong marker");
+        Check(!CompressionPacket.Matches(packet, 6, format) && !CompressionPacket.Matches(packet, 8, format), "Length check");
+        Check(!CompressionPacket.Matches(packet, 7, format + 1), "Wrong provider accepted");
+        packet[1]++;
+        Check(!CompressionPacket.Matches(packet, 7, format), "Wrong version accepted");
+        var ids = new[] { HumanBodyBones.Head, HumanBodyBones.Neck };
+        var layout = new PoseLayout(ids, HumanoidRootSyncSpace.Local);
+        ids[1] = HumanBodyBones.Head;
+        Check(layout[1] == HumanBodyBones.Neck, "Mutable layout");
+        try { new PoseLayout(ids, HumanoidRootSyncSpace.Local); }
+        catch (ArgumentException) { return; }
+        throw new InvalidOperationException("Duplicate bones accepted");
+    }
+
+    private static void Prefix()
+    {
+        using (var s = new Sender())
+        {
+            var probe = s.Probe;
+            probe.prefixEnabled = true;
+            probe.used = 4;
+            probe.prefix[3] = 9;
+            uint key = Hash("prefix");
+            Check(s.Send(0, capacity: 29)[key].SequenceEqual(new byte[] { 0, 0, 0, 9 }), "Prefix did not fit exactly");
+            probe.prefix[4] = 7;
+            Check(s.Send(.01).Count == 0, "Trailing bytes triggered a send");
+            probe.used = 5;
+            Check(s.Send(.02, capacity: 29).Count == 0, "Length change exceeded capacity");
+            Check(s.Send(.03)[key].Length == 5, "Deferred prefix missing");
+            probe.used = -1;
+            probe.highEnabled = true;
+            Check(s.Send(.04).Keys.Single() == Hash("high"), "Failed prefix blocked a good field");
+            probe.used = probe.prefix.Length + 1;
+            Check(!s.Send(.05).ContainsKey(key), "Invalid prefix was sent");
+            probe.used = 5;
+            Check(s.Send(.06)[key][4] == 7, "Recovery did not retry a previously sent value");
+            probe.used = 0;
+            Check(s.Send(.07)[key].Length == 0, "Empty prefix missing");
+        }
+    }
+
     private static void Intervals()
     {
         using (var s = new Sender())
@@ -304,7 +355,9 @@ public static class TransSyncSchedulingValidation
         using (var s = new Sender())
         {
             s.Probe.highEnabled = s.Probe.pacedEnabled = true;
+            s.Probe.prefixEnabled = true;
             TransSyncBindingSnapshot snapshot = TransSyncBindingSnapshotBuilder.Build(false);
+            Check(snapshot.LengthFields[Array.IndexOf(snapshot.FieldNames, "prefix")] == "used", "Snapshot lost LengthBy");
             int high = Array.IndexOf(snapshot.FieldNames, "high");
             int paced = Array.IndexOf(snapshot.FieldNames, "paced");
             Check(high >= 0 && paced >= 0 && snapshot.Priorities[high] == 100 && !snapshot.SendOnChange[high]
@@ -320,6 +373,7 @@ public static class TransSyncSchedulingValidation
             method.Invoke(null, new object[] { encoder, s.Sources.ToArray(), 0 });
             high = Array.IndexOf(encoder.bindingFieldNames, "high");
             paced = Array.IndexOf(encoder.bindingFieldNames, "paced");
+            Check(encoder.bindingLengthFields[Array.IndexOf(encoder.bindingFieldNames, "prefix")] == "used", "Editor lost LengthBy");
             Check(encoder.bindingPriorities[high] == 100 && !encoder.bindingSendOnChange[high] && encoder.bindingMinSendIntervals[paced] == .25f, "Editor builder lost scheduling metadata");
             Object.DestroyImmediate(owner);
         }
@@ -497,6 +551,7 @@ public static class TransSyncSchedulingValidation
         var metadata = TransSyncMetadata.GetOrCreate(null, typeof(TransSyncSchedulingProbe)).Fields;
         encoder.Set("bindingValueTypes", fields.Select(name => (byte)metadata.Single(f => f.FieldInfo.Name == name).ValueType).ToArray());
         encoder.Set("bindingFieldNames", fields);
+        encoder.Set("bindingLengthFields", fields.Select(name => metadata.Single(f => f.FieldInfo.Name == name).Sync.LengthBy ?? "").ToArray());
         encoder.Set("bindingDirections", new int[fields.Length]);
         encoder.Set("bindingPriorities", priorities);
         encoder.Set("bindingSendOnChange", changes);
@@ -527,6 +582,24 @@ public static class TransSyncSchedulingValidation
         encoder.Set("transSyncRefreshInterval", 0f);
         encoder.Set("codecId", 0);
         encoder.Call("_onEnable");
+        ConfigureVm(encoder, source, new[] { "prefix", "low" }, new int[2], new[] { true, false }, new float[2]);
+        source.Set("used", 2);
+        source.Set("prefix", new byte[] { 4, 2, 0 });
+        Check(EncodeVm(encoder)[Hash("prefix")].SequenceEqual(new byte[] { 4, 2 }), "VM prefix");
+        source.Get<byte[]>("prefix")[2] = 9;
+        Check(EncodeVm(encoder).Keys.Single() == Hash("low"), "VM prefix suffix changed");
+        source.Set("used", 4);
+        Check(EncodeVm(encoder).Keys.Single() == Hash("low"), "VM invalid prefix");
+        encoder.Set("bindingLengthFields", new[] { "bytes", "" });
+        Check(EncodeVm(encoder).Keys.Single() == Hash("low"), "VM invalid length type");
+        encoder.Set("bindingLengthFields", new[] { "used", "" });
+        source.Set("used", 2);
+        Check(EncodeVm(encoder)[Hash("prefix")].Length == 2, "VM prefix retry");
+        source.Set("used", 0);
+        Check(EncodeVm(encoder)[Hash("prefix")].Length == 0, "VM empty prefix");
+        Check(source.Get<int>("captures") == 6, "VM prefix capture count");
+        source.Set("captures", 0);
+        Results.Add("PASS Udon byte prefixes, length changes, invalid count and retry");
         ConfigureVm(encoder, source, new[] { "changed", "bytes", "text" }, new[] { 0, 0, 0 }, new[] { true, true, true }, new float[3]);
         Check(EncodeVm(encoder).Count == 3, "Udon initial fields missing");
         Check(EncodeVm(encoder).Count == 0, "Udon unchanged fields resent");

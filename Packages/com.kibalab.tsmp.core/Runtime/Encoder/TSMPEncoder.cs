@@ -96,6 +96,7 @@ namespace K13A.TSMP
         [HideInInspector] public bool[] bindingSendOnChange;
         [HideInInspector] public float[] bindingMinSendIntervals;
         [HideInInspector] public string[] bindingSentEvents;
+        [HideInInspector] public string[] bindingLengthFields;
         [HideInInspector] public int deferredVariableCount;
         private bool _isEncoding;
 
@@ -1094,7 +1095,20 @@ namespace K13A.TSMP
                         continue;
                     int sendMode = SendBeforeEncodeOnce(target);
                     object value = GetProgramVariable(target, bindingFieldNames[index]);
-                    int length = NetworkValueEntryWriter.WriteVariableValue(_sendScratch, 0, bindingVariableHashes[index], _sendTypes[index], value);
+                    string lengthField = bindingLengthFields != null && index < bindingLengthFields.Length
+                        ? bindingLengthFields[index] : string.Empty;
+                    int length;
+                    if (string.IsNullOrEmpty(lengthField))
+                        length = NetworkValueEntryWriter.WriteVariableValue(_sendScratch, 0, bindingVariableHashes[index], _sendTypes[index], value);
+                    else
+                        length = NetworkValueEntryWriter.WriteVariableBytes(_sendScratch, 0, bindingVariableHashes[index],
+                            value, GetProgramVariable(target, lengthField));
+                    if (length == 0)
+                    {
+                        _sendCompleted[index] = false;
+                        deferredVariableCount++;
+                        continue;
+                    }
                     if (length < 0)
                         return Fail("Failed to serialize TransSync field '" + bindingFieldNames[index] + "'.");
                     if (!TransSyncSendScheduler.ShouldSend(_sendCompleted[index], _sendLastTimes[index], _sendTime,

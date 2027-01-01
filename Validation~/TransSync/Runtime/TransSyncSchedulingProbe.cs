@@ -10,6 +10,10 @@ public sealed class TransSyncSchedulingProbe : TSMPNetworkBehaviour
     public bool pacedEnabled;
     public bool pollEnabled;
     public bool bytesEnabled;
+    public bool prefixEnabled;
+    public int used;
+    [TransSync("prefix", EnabledBy = nameof(prefixEnabled), LengthBy = nameof(used))]
+    public byte[] prefix = new byte[1024];
     public bool textEnabled;
     public int captures;
 #if !UDONSHARP && !COMPILER_UDONSHARP
