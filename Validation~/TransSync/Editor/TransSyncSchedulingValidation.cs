@@ -46,6 +46,7 @@ public static class TransSyncSchedulingValidation
         Test("Snapshot and editor binding generation preserve all scheduling options", Metadata);
 #if !UDONSHARP
         Test("Compression overrides survive multi-edit, Undo and prefab serialization", CompressionInspector);
+        Test("Independent compressor, retry, prefix, bounds, settings and invalid packets", CompressedFields);
         Test("Native BeforeEncode manual writes remain independent of automatic scheduling", ManualWrites);
 #endif
         Finish();
@@ -92,12 +93,60 @@ public static class TransSyncSchedulingValidation
         }
         public void Dispose()
         {
+            State.Reset();
             foreach (var source in Sources) if (source != null) Object.DestroyImmediate(source.gameObject);
         }
     }
 
     private static uint Hash(string key) => StableHash.VariableHash(typeof(TransSyncSchedulingProbe), key, key);
 #if !UDONSHARP
+    private static void CompressedFields()
+    {
+        using var sender = new Sender();
+        using var receiver = new DecoderFieldCompression();
+        var probe = sender.Probe;
+        var profile = CompressionProviders.FindDefault<TSMPFieldCompression>("test.repeated-byte");
+        Check(profile != null, "discovery");
+        probe.bytesEnabled = probe.prefixEnabled = probe.highEnabled = true;
+        probe.used = 20;
+        probe.prefix[20] = 1;
+        probe.bytes = Enumerable.Repeat((byte)37, 55).ToArray();
+        var option = new FieldCompressionOverride { key = "bytes" };
+        var settings = probe.fieldCompression;
+        settings.mode = FieldCompressionMode.Profile;
+        settings.profile = profile;
+        settings.fields = new[] { option };
+        uint id = Hash("bytes");
+        var first = sender.Send(0, false);
+        Check(first[Hash("prefix")].Length == 9 && first[Hash("prefix")][7] == 20, "prefix length");
+        var packet = sender.Send(.1)[id];
+        Check(packet.SequenceEqual(first[id]) && packet.Length == 9 && sender.Send(.2).Count == 1, "retry and changed");
+        bool Read(out object value) => receiver.TryRead(probe, 0, "bytes", id, packet, 0, packet.Length, out value);
+        Check(Read(out object restored) && ((byte[])restored).SequenceEqual(probe.bytes), "roundtrip");
+        packet[7] = 0;
+        Check(!Read(out _) && ((byte[])restored)[0] == 37, "broken body");
+        packet[7] = 55;
+        packet[3] ^= 1;
+        Check(!Read(out _), "format");
+        packet[3] ^= 1;
+        option.mode = FieldCompressionMode.None;
+        Check(!Read(out _) && sender.Send(.3)[id].Length == 55, "none");
+        option.mode = FieldCompressionMode.Default;
+        option.maxBytes = 8;
+        Check(!Read(out _) && sender.Send(.4).Count == 1 && sender.State.DeferredCount == 1, "field limit");
+        option.maxBytes = 0;
+        probe.bytes[0]++;
+        option.fallbackToStandard = false;
+        Check(sender.Send(.5).Count == 1, "strict");
+        option.fallbackToStandard = true;
+        Check(sender.Send(.6)[id].SequenceEqual(probe.bytes), "fallback");
+        probe.bytes = new byte[4];
+        Check(sender.Send(.7)[id].Length == 4, "expansion");
+        profile.Invalidate();
+        probe.bytes = new byte[35];
+        Check(sender.Send(.8)[id].Length == 9 && Read(out _), "revision");
+    }
+
     private static void CompressionInspector()
     {
         var a = Create("First");

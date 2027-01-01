@@ -37,7 +37,11 @@ namespace K13A.TSMP
             Vector3[][] vector3ValueArrays,
             Quaternion[][] quaternionValueArrays,
             string[][] stringValueArrays,
-            out int rejectedValueTypeCount)
+            out int rejectedValueTypeCount
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            , DecoderFieldCompression compression = null
+#endif
+            )
         {
             rejectedValueTypeCount = 0;
 
@@ -68,6 +72,25 @@ namespace K13A.TSMP
                         out bindingIndex,
                         out fieldName))
                     continue;
+
+                if (valueType == NetworkFrameProtocol.ValueTypeCompressed)
+                {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                    if (compression == null || !DecoderVariableDispatcher.IsTargetActive(targets, bindingIndex))
+                        continue;
+                    if (!CompressionPacket.TryReadFieldHeader(payloadBytes, valueOffset, valueLength, out int sourceType, out _) ||
+                        !BindingTable.IsExpectedValueType(bindingValueTypes, bindingIndex, sourceType) ||
+                        !compression.TryRead(targets[bindingIndex], bindingIndex, fieldName, variableHash,
+                            payloadBytes, valueOffset, valueLength, out object restored))
+                    {
+                        rejectedValueTypeCount++;
+                        continue;
+                    }
+                    if (DecoderVariableDispatcher.Apply(targets, bindingIndex, fieldName, variableHash, restored))
+                        appliedCount++;
+#endif
+                    continue;
+                }
 
                 if (!BindingTable.IsExpectedValueType(bindingValueTypes, bindingIndex, valueType))
                 {

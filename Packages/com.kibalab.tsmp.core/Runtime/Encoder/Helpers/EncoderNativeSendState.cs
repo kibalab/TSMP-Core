@@ -16,6 +16,9 @@ namespace K13A.TSMP
             public double LastSent;
             public int PendingOffset;
             public int PendingLength;
+#if !UDONSHARP
+            public FieldCompressionBinding Compression;
+#endif
         }
 
         private readonly List<Entry> _entries = new List<Entry>();
@@ -28,9 +31,17 @@ namespace K13A.TSMP
 
         public void Reset()
         {
-            _entries.Clear();
+            Trim(0);
             _order = null;
             _rotation = 0;
+        }
+
+        private void Trim(int index)
+        {
+#if !UDONSHARP
+            for (int i = index; i < _entries.Count; i++) _entries[i].Compression?.Dispose();
+#endif
+            _entries.RemoveRange(index, _entries.Count - index);
         }
 
         private void Prepare(List<TSMPNetworkBehaviour> behaviours, Dictionary<System.Type, TransSyncMetadata.Cache> cache, bool capture)
@@ -54,7 +65,13 @@ namespace K13A.TSMP
                         Entry entry = index < _entries.Count ? _entries[index] : null;
                         if (entry == null || entry.Target != target || entry.Field != field || entry.NetworkId != networkId)
                         {
-                            entry = new Entry { Target = target, Field = field, NetworkId = networkId };
+                            var next = new Entry { Target = target, Field = field, NetworkId = networkId };
+#if !UDONSHARP
+                            entry?.Compression?.Dispose();
+                            if (field.Compression != null)
+                                next.Compression = new FieldCompressionBinding(target, field, metadata.PreferredCompression);
+#endif
+                            entry = next;
                             if (index < _entries.Count)
                                 _entries[index] = entry;
                             else
@@ -68,7 +85,7 @@ namespace K13A.TSMP
             }
             if (index < _entries.Count)
             {
-                _entries.RemoveRange(index, _entries.Count - index);
+                Trim(index);
                 changed = true;
             }
             if (_order == null || changed)
@@ -109,7 +126,11 @@ namespace K13A.TSMP
                     }
                     if (!TransSyncSendScheduler.IsDue(entry.Sent, entry.LastSent, now, entry.Field.Sync.MinSendInterval))
                         continue;
-                    int length = NetworkValueEntryWriter.WriteField(_scratch, 0, entry.Target, entry.Field);
+                    int length =
+#if !UDONSHARP
+                        entry.Compression?.Write(_scratch) ??
+#endif
+                        NetworkValueEntryWriter.WriteField(_scratch, 0, entry.Target, entry.Field);
                     if (length == 0)
                     {
                         entry.Sent = false;

@@ -182,6 +182,7 @@ namespace K13A.TSMP
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.update -= EditorUpdate;
 #endif
+            _sendState.Reset();
             ReleaseResources();
         }
 
