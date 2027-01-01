@@ -58,7 +58,7 @@ If the encoded texture changes but receiver objects do not move, check the gener
 | Debug | **Network IDs**, Capacity, layout and manual encoding. |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSetup
 target: inspector.setup
 :::

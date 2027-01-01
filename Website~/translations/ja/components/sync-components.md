@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.transform: transform-sync
+  tsmp.transform-array: transform-array
   tsmp.humanoid: humanoid-pose-sync
   tsmp.avatar: vrchat-avatar-pose-sync
   tsmp.avatar-rig: vrchat-avatar-pose-sync
@@ -17,6 +18,8 @@ TSMP に送信するオブジェクトにこれらのコンポーネントを追
 これらのコンポーネントのいずれかを追加、削除、または移動した後、`Apply Setup` を実行します。
 
 ## 変換同期 {#transform-sync}
+
+この **Compression Mode** は単体の Transform 専用のパッキング設定です。[任意の圧縮プロファイル](../guides/compression.md)とは別です。
 
 ゲームオブジェクトの位置、回転、スケール、およびオプションの Rigidbody の移動には `TSMPNetworkTransformSync` を使用します。
 
@@ -46,7 +49,26 @@ component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
 
+## Transform 配列の同期 {#transform-array}
+
+同じローカル座標系で動く複数の小道具には `TSMPNetworkTransformArraySync` を使います。両側の **Targets** に同じ順番で登録します。各行はローカル位置・回転・スケールで、速度は含みません。空欄が1つでもあるとグループ全体が更新されません。
+
+:::choice platform required
+::case unity
+下で **Compression → ANDC Arrays** を選び、ベクトル範囲と回転の許容誤差を確認します。実際の再生時には **Encoded Bytes** を比較します。例は対象1つです。
+::case vrchat
+このコンポーネントは通常の Unity 専用です。下は Udon ではなく Unity 送信側の例です。Udon CPU で受け取る場合は各オブジェクトに Transform Sync を使ってください。
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkTransformArraySync
+target: inspector.transform-array
+:::
+
 ## ヒューマノイドのポーズ同期 {#humanoid-pose-sync}
+
+標準ポーズは **Compression → None** のままにします。通常の Unity で **ANDC Pose** を選んだら両側に同じモデルを設定し、モデルの全関節を含めます。**Root Sync Space**、親子構造と基準姿勢も合わせます。**Automatic Budget** をオフにするとポーズ全体に上限を設定できます。[プロファイルの設定](../guides/compression.md#choose)と [GPU ベイク](../guides/gpu-skinning.md)も参照してください。
 
 人型 Animator リグには `TSMPNetworkHumanoidPoseSync` を使用します。
 
@@ -105,6 +127,8 @@ target: inspector.avatar-rig
 :::
 
 ## ブレンドシェイプの同期 {#blend-shape-sync}
+
+通常の Unity の **Compression → ANDC Arrays** ではインデックスとウェイトをまとめます。**Scalar Range** をウェイトに合わせて 0～100 に設定します。受信時も選択したインデックスだけ適用します。標準 GPU BlendShape リーダーまたは Udon CPU では **None** のままにします。
 
 表情やメッシュ シェイプ キーには `TSMPNetworkBlendShapesSync` を使用します。
 

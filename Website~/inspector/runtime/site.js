@@ -23,7 +23,7 @@ function dimension(name, v, fallback, min, max) {
 }
 
 function start(data) {
-  const scene = createScene(data);
+  const scene = createScene(data, params.get('platform'));
   configureColors(data.skin?.colorPicker);
   const applySkin = installSkin(data.skin);
   const paintText=installText(data.skin,get('panel'));

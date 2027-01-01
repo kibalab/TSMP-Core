@@ -25,7 +25,7 @@ The logo follows the Core README banner in `.github/assets/tsmp-banner.png`. The
 
 ## Source history
 
-`scripts/original-refs.json` pins the original Docusaurus commits. `main` and `v1.2.0-beta.1` have different manuals and identical Core package sources. For a fresh import, use a Core checkout containing the pinned Git objects.
+`scripts/original-refs.json` pins the original Docusaurus commits, not the current inspector revision. For a fresh import, use a Core checkout containing the pinned Git objects.
 
 ```sh
 npm run import:original
@@ -37,7 +37,9 @@ Import writes a review copy under `.test-results/restored/` and leaves the worki
 
 ## Unity exports
 
-The web and offline builds load the custom editor code and scene data exported from Unity 2022.3.22f1. The examples do not run a live Unity or VRChat player. `inspector/targets.json` maps document blocks to GameObjects and components. `inspector/2022.3.22f1/` holds the current scene. Earlier scenes and the Git revisions of Core and each codec live in `inspector/archives/`. The current scene is shared with the matching beta. For Tora Reader, `npm run inspector:sync` derives a subset of serialized fields from these scenes.
+The web and offline builds load the custom editor code and scene data exported from Unity 2022.3.22f1. The examples do not run a live Unity or VRChat player. `inspector/targets.json` maps document blocks to GameObjects and components. `inspector/2022.3.22f1/` holds the current scene. Earlier scenes and the Git revisions of Core and each codec live in `inspector/archives/`. The pre-compression beta has its own snapshot. For Tora Reader, `npm run inspector:sync` derives a subset of serialized fields and profile choices.
+
+The current capture uses `StageLightSync.cs` and three sample profiles. Pass `-AndcRoot` and `-AdapterRoot` to `Run.ps1` for the local ANDC and TSMPCompression-ANDC checkouts. Profile fields, compatibility and field keys come from Unity. `inspector/runtime/compression.js` models the selection UI in place of Unity's asset database and save dialog, including the read-only Udon state. It does not run the compressor. Keep the example and provider listing in all three developer guides aligned with the probe and `Validation~/TransSync/Runtime/RepeatByteCompression.cs`.
 
 Existing exports are enough for a normal build. To refresh them, use PowerShell 7 on Windows, Unity 2022.3.22f1, the Unity Web Inspector checkout, the four sibling codec repositories with their release tags and a local Worlds SDK project for the early releases.
 

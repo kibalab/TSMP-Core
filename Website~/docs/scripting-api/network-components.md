@@ -14,9 +14,12 @@ TSMP includes several `TSMPNetworkBehaviour` components that cover common VRChat
 
 ## Component overview {#component-overview}
 
+Native Humanoid Pose, Blend Shapes and Transform Array expose `compression`, `packetByteLimit` (0 = automatic) and `fallbackToStandard`. See [packet and field profiles](../guides/compression.md#choose). Single Transform’s Compression Mode is unrelated.
+
 | Component | What it synchronizes |
 | --- | --- |
 | `TSMPNetworkTransformSync` | Transform position, rotation, scale, compression range, and optional Rigidbody state. |
+| `TSMPNetworkTransformArraySync` | Ordered local positions, rotations and scales. Native Unity only. |
 | `TSMPNetworkHumanoidPoseSync` | Selected humanoid bones plus root motion position. |
 | `TSMPNetworkBlendShapesSync` | Selected blendshape weights for one `SkinnedMeshRenderer`. |
 | `TSMPNetworkVrchatAvatarPoseSync` | VRChat player tracking pose for avatar-pool playback. |

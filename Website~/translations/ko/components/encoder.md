@@ -46,6 +46,8 @@ target: inspector.encoder
 
 ## Payload와 capacity {#payload-and-capacity}
 
+인코더에 전역 압축 스위치는 없습니다. 송신 컴포넌트나 필드에서 [압축](../guides/compression.md)을 선택합니다. 직렬화 크기가 줄면 한 프레임에 여유가 생기지만 표시되는 코덱 최대 용량이 늘어나지는 않습니다.
+
 Encoder는 프레임마다 하나의 payload를 만듭니다. Payload에는 다음이 들어갑니다.
 
 - `[TransSync]` field에서 나온 variable state messages.

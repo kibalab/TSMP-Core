@@ -4,16 +4,31 @@ const frames=[...document.querySelectorAll('iframe.tsmp-lab')];
 const local=location.protocol==='file:';
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const skin=()=>document.documentElement.dataset.theme || (dark.matches?'dark':'light');
+const runtime=document.querySelector('[data-group="platform"]');
+const platform=()=>runtime?.querySelector('[data-case="vrchat"]:not([hidden])')?'vrchat':'unity';
+const followsRuntime=frame=>['stage-lights','humanoid','blendshapes'].includes(frame.dataset.kind);
+function mount(frame){
+  const url=new URL(frame.dataset.src,location.href);
+  url.searchParams.set('theme',skin());
+  if(followsRuntime(frame))url.searchParams.set('platform',platform());
+  frame.src=url.href;
+}
 const viewport=new IntersectionObserver(entries=>{
   for(const {target:frame,isIntersecting} of entries){
     if(!isIntersecting)continue;
-    const url=new URL(frame.dataset.src,location.href);
-    url.searchParams.set('theme',skin());
-    frame.src=url.href;
+    mount(frame);
     viewport.unobserve(frame);
   }
 },{rootMargin:'140px 0px'});
 for(const frame of frames)viewport.observe(frame);
+if(runtime)new MutationObserver(()=>{
+  for(const frame of frames){
+    if(!followsRuntime(frame)||!frame.hasAttribute('src'))continue;
+    if(new URL(frame.src).searchParams.get('platform')===platform())continue;
+    frame.setAttribute('aria-busy','true');
+    mount(frame);
+  }
+}).observe(runtime,{attributes:true,subtree:true,attributeFilter:['hidden']});
 addEventListener('message',event=>{
   if(event.origin!==(local?'null':location.origin) || event.data?.kind!=='tsmp:height')return;
   const frame=frames.find(item=>item.contentWindow===event.source);

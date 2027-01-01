@@ -29,6 +29,8 @@ using UnityEngine;
 
 ## APIカテゴリー {#api-categories}
 
+[フィールド圧縮](field-compression.md)：`[Compressable]`、`[TSMPCompression]`、プロファイル選択、型16とシェーダーでの読み取り。
+
 | ページ | 用途: |
 | --- | --- |
 | `TSMPBehaviour` | 基本動作、Udon/Mono ブリッジメソッド、ロギングヘルパー。 |

@@ -29,7 +29,7 @@ Automatic fields honor [TransSync send scheduling](../scripting-api/transsync.md
 The output texture should visibly change when payload data changes. If it stays flat or only shows a static pattern, check setup references and payload diagnostics.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPEncoder
 target: inspector.encoder
 :::

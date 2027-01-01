@@ -63,6 +63,8 @@ https://vpm.kiba.red/
 
 ## コントローラーを配置する {#add-the-controller}
 
+まず標準形式で送受信を確認します。通常の Unity 送信側でフィールドを小さくしたい場合は[圧縮設定](../guides/compression.md#requirements)を参照してください。コントローラーと Luma4 だけでは圧縮プロバイダーは追加されません。
+
 通常の Unity と VRChat のどちらでも `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab` をシーンにドラッグします。変換メニューや手動の Apply Setup は不要です。Setup が必要なコンポーネントを作成し、インストール済みのコーデックを自動で検出します。
 
 共通サンプルは最初にローカルループバック用として Encoder 出力を Decoder 入力へ接続します。外部ストリームを受信するときは Decoder Source Texture を指定してください。SDK の有無で選択した入力やコーデックは変わりません。

@@ -21,7 +21,7 @@ Luma4 は、次の理由から出発点として適しています。
 - ユーザー向けセットアップ ガイドではこれが想定されています。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPCodecLuma4
 target: inspector.codec-luma4
 :::

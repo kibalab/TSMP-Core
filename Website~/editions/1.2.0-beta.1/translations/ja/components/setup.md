@@ -58,7 +58,7 @@ help:
 | Debug | **Network IDs**、容量、レイアウト、手動エンコード。 |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSetup
 target: inspector.setup
 :::

@@ -28,6 +28,8 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
 ## `[TransSync]` keys {#transsync-keys}
 
+Add `[Compressable(Capacity = 32)]` alongside `[TransSync("positions")]` to expose a `Vector3[]` without packing it. Changing its key also changes how [field overrides](compression.md#example) are found.
+
 ```csharp
 [TransSync("health.current")]
 public int health;

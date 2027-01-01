@@ -21,7 +21,7 @@ Luma4 is a good starting point because:
 - It is expected by the user-facing setup guides.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPCodecLuma4
 target: inspector.codec-luma4
 :::

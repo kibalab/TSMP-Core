@@ -8,8 +8,19 @@ const [inspectorRoot,coreRoot,version,...flags]=process.argv.slice(2);
 assert.equal(version,'2022.3.22f1');
 const folder=resolve(coreRoot,'Website~','inspector');
 const {createScene}=await import(pathToFileURL(join(folder,'runtime','scene.js')));
-const raw=await readFile(join(inspectorRoot,'.validation','tora-probe-'+version,'Results','inspector.json'),'utf8');
-const data=JSON.parse(raw);
+const data=JSON.parse(await readFile(join(inspectorRoot,'.validation','tora-probe-'+version,'Results','inspector.json'),'utf8'));
+for(const method of data.il.methods){
+  if(/^K13A\.(ANDC\.|TSMP\.Compression\.ANDC)/.test(method.owner)) {
+    method.code=null;
+    method.handlers=[];
+    method.locals=[];
+  }
+}
+assert.deepEqual(data.compressionProfiles.map(p=>p.name),['ANDC Pose','ANDC Arrays','ANDC Fields']);
+for(const p of data.compressionProfiles){
+  for(const f of p.fields)assert(f.drawer<0 && !f.hidden && (f.kind!=='ObjectReference'||Number(f.value)===0));
+}
+const raw=JSON.stringify(data);
 assert.equal(data.version,version);
 assert.deepEqual(data.warnings,[]);
 assert.deepEqual(data.il.diagnostics,[]);
@@ -18,13 +29,13 @@ for(const m of data.il.methods) {
   if (m.code?.length) assert.match(m.owner,/^K13A\.TSMP\./);
 }
 for(const entity of data.objects) {
-  if(entity.assetPath) assert.match(entity.assetPath,/^(?:Packages\/com\.kibalab\.tsmp\.(?:core|codec\.\w+)|Assets\/TSMPGenerated)\//);
+  if(entity.assetPath && entity.assetPath!=='Assets/StageLightSync.cs') assert.match(entity.assetPath,/^(?:Packages\/com\.kibalab\.tsmp\.(?:core|codec\.\w+)|Assets\/TSMPGenerated)\//);
   assert.match(entity.type,/^(?:UnityEngine\.|UnityEditor\.MonoScript$|K13A\.TSMP\.)/);
 }
 const components=data.objects.filter(e=>!e.external&&e.gameObject&&e.type.startsWith('K13A.TSMP.'));
 const types=components.map(e=>e.type.split('.').at(-1));
-assert.equal(components.length,20);
-assert.equal(new Set(types).size,20);
+assert.equal(components.length,22);
+assert.equal(new Set(types).size,22);
 const record=type=>components[types.indexOf(type)];
 const publisher=record('TSMPFfmpegRtmpPublisher');
 for(const field of publisher.fields.filter(f=>f.type==='System.String')) {

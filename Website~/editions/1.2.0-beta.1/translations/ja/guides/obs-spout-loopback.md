@@ -24,7 +24,7 @@ OBS には、デフォルトの組み込みソースとして Spout ソースが
 OBS プレビューには、TSMP フレーム全体が表示されます。プレビューで上部のヘッダー領域が切り取られると、デコードは失敗します。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSpoutOutput
 target: inspector.spout
 :::

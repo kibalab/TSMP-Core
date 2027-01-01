@@ -25,7 +25,7 @@ Rules:
 Treat manual IDs as an advanced option. The Inspector locks the field by default to prevent accidental changes.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkIdentity
 target: inspector.network
 :::

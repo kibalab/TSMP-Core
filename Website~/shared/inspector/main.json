@@ -548,6 +548,15 @@
     },
     "TSMPNetworkBlendShapesSync": {
       "fields": {
+        "compression": {
+          "label": "Compression",
+          "type": "select",
+          "options": [
+            "None",
+            "ANDC Arrays"
+          ],
+          "value": "None"
+        },
         "networkId": {
           "label": "Network Id",
           "type": "integer",
@@ -581,6 +590,17 @@
         },
         "validateBlendShapeCacheOnReceive": {
           "label": "Validate Blend Shape Cache On Receive",
+          "type": "toggle",
+          "value": true
+        },
+        "packetByteLimit": {
+          "label": "Packet Byte Limit",
+          "type": "integer",
+          "value": 0,
+          "min": 0
+        },
+        "fallbackToStandard": {
+          "label": "Fallback To Standard",
           "type": "toggle",
           "value": true
         }
@@ -665,6 +685,15 @@
     },
     "TSMPNetworkHumanoidPoseSync": {
       "fields": {
+        "compression": {
+          "label": "Compression",
+          "type": "select",
+          "options": [
+            "None",
+            "ANDC Pose"
+          ],
+          "value": "None"
+        },
         "networkId": {
           "label": "Network Id",
           "type": "integer",
@@ -709,6 +738,17 @@
             "World"
           ],
           "value": "Local"
+        },
+        "packetByteLimit": {
+          "label": "Packet Byte Limit",
+          "type": "integer",
+          "value": 0,
+          "min": 0
+        },
+        "fallbackToStandard": {
+          "label": "Fallback To Standard",
+          "type": "toggle",
+          "value": true
         },
         "includeFingerBones": {
           "label": "Include Finger Bones",
@@ -807,6 +847,131 @@
           "label": "Network Id",
           "type": "integer",
           "value": 0
+        }
+      }
+    },
+    "StageLightSync": {
+      "fields": {
+        "fieldCompression": {
+          "label": "Compression",
+          "type": "select",
+          "options": [
+            "Default (ANDC)",
+            "None",
+            "ANDC Fields"
+          ],
+          "value": "Default (ANDC)"
+        },
+        "override0": {
+          "label": "Positions",
+          "type": "select",
+          "options": [
+            "Inherit",
+            "None",
+            "ANDC Fields"
+          ],
+          "value": "Inherit"
+        },
+        "override1": {
+          "label": "Flags",
+          "type": "select",
+          "options": [
+            "Inherit",
+            "None",
+            "ANDC Fields"
+          ],
+          "value": "Inherit"
+        },
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "sendMode": {
+          "label": "Send Mode",
+          "type": "select",
+          "options": [
+            "Default",
+            "On Change",
+            "Always"
+          ],
+          "value": "Default"
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "cue": {
+          "label": "Cue",
+          "type": "integer",
+          "value": 0
+        }
+      }
+    },
+    "TSMPNetworkTransformArraySync": {
+      "fields": {
+        "compression": {
+          "label": "Compression",
+          "type": "select",
+          "options": [
+            "None",
+            "ANDC Arrays"
+          ],
+          "value": "None"
+        },
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "sendMode": {
+          "label": "Send Mode",
+          "type": "select",
+          "options": [
+            "Default",
+            "On Change",
+            "Always"
+          ],
+          "value": "Default"
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "packetByteLimit": {
+          "label": "Packet Byte Limit",
+          "type": "integer",
+          "value": 0,
+          "min": 0
+        },
+        "fallbackToStandard": {
+          "label": "Fallback To Standard",
+          "type": "toggle",
+          "value": true
         }
       }
     },

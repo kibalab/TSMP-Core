@@ -14,9 +14,12 @@ TSMP는 VRChat world에서 자주 쓰는 synchronization case를 위한 여러 `
 
 ## Component overview {#component-overview}
 
+일반 Unity의 Humanoid Pose, Blend Shapes와 Transform Array는 `compression`, `packetByteLimit`(0은 자동), `fallbackToStandard`를 제공합니다. [패킷 및 필드 프로필](../guides/compression.md#choose)을 참고하세요. 단일 Transform의 Compression Mode는 별개입니다.
+
 | Component | 동기화 대상 |
 | --- | --- |
 | `TSMPNetworkTransformSync` | Transform position, rotation, scale, compression range, optional Rigidbody state. |
+| `TSMPNetworkTransformArraySync` | 순서가 있는 로컬 위치, 회전, 스케일 배열을 전송합니다. 일반 Unity 전용입니다. |
 | `TSMPNetworkHumanoidPoseSync` | 선택한 humanoid bones와 root motion position. |
 | `TSMPNetworkBlendShapesSync` | 하나의 `SkinnedMeshRenderer`에 대한 선택 blendshape weights. |
 | `TSMPNetworkVrchatAvatarPoseSync` | Avatar-pool playback용 VRChat player tracking pose. |

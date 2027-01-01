@@ -49,6 +49,8 @@ target: inspector.decoder
 
 ## Use a TransSync field for brightness {#use-a-transsync-field-for-brightness}
 
+The example uses a standard float. For a compressed array, read [type 16 with the provider's shader](../scripting-api/field-compression.md#shader) using the matching schema. Keep the standard reader for fallback frames. A successful GPU read does not write back to an Udon variable.
+
 Send a Float32 field whose value you can vary between 0 and 1. Replace the body of `frag` above with the code below. **13 and 0xFEDCBA98 are examples**: use **Copy Shader Lookup → Typed Fields** on the decoder to replace the entire `TSMPTryGetFloat(...)` expression with the one for your field. If the receiver has no CPU binding, the field won't be listed in that menu; use the sender's network ID and [wire hash](../scripting-api/shader-receive.md#field-key) instead.
 
 ```hlsl

@@ -54,6 +54,8 @@ target: inspector.decoder
 
 ## 정상 decode 상태 {#what-valid-decode-looks-like}
 
+프레임이 정상이어도 수신 대상이 [압축 값](../guides/compression.md#verify)을 못 읽을 수 있습니다. 일반 Unity는 수신 컴포넌트의 프로필을 맞추고 우동 CPU는 일반 값을 사용하세요. 프로필 불일치는 래스터 코덱을 바꿔도 해결되지 않습니다.
+
 `TSMPDebugCanvas`에서 정상 decoder는 다음을 보여야 합니다.
 
 - `valid=yes`

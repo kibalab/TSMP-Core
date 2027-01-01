@@ -24,7 +24,7 @@ This is important because Inspector fields are not visible in-game. When a strea
 You can show encoder, decoder, or both.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDebugCanvas
 target: inspector.debug
 :::
@@ -71,7 +71,7 @@ target: inspector.debug
 | `rpc` increases on TX but not RX | RPC frames are being lost or decoder bindings do not match. |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPTransSyncDebugCanvas
 target: inspector.transsync
 :::

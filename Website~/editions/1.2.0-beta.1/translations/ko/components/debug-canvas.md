@@ -24,7 +24,7 @@ help:
 Encoder, decoder, 또는 둘 다 표시할 수 있습니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDebugCanvas
 target: inspector.debug
 :::
@@ -71,7 +71,7 @@ target: inspector.debug
 | TX의 `rpc`는 증가하지만 RX는 증가하지 않음 | RPC frame이 손실되거나 decoder binding이 맞지 않습니다. |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPTransSyncDebugCanvas
 target: inspector.transsync
 :::

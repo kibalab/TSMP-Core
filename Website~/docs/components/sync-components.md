@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.transform: transform-sync
+  tsmp.transform-array: transform-array
   tsmp.humanoid: humanoid-pose-sync
   tsmp.avatar: vrchat-avatar-pose-sync
   tsmp.avatar-rig: vrchat-avatar-pose-sync
@@ -17,6 +18,8 @@ Add these components to the objects you want TSMP to send.
 After adding, removing, or moving any of these components, run `Apply Setup`.
 
 ## Transform sync {#transform-sync}
+
+The built-in **Compression Mode** is local to this single Transform. It is independent of the [optional profile system](../guides/compression.md).
 
 Use `TSMPNetworkTransformSync` for GameObject position, rotation, scale, and optional Rigidbody movement.
 
@@ -46,7 +49,26 @@ component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
 
+## Transform Array sync {#transform-array}
+
+Use `TSMPNetworkTransformArraySync` for props moving under the same local reference frames. Add targets in the same order at both ends. Each row contains local position, rotation and scale, not velocity. Do not leave empty slots: a missing target prevents the group from updating.
+
+:::choice platform required
+::case unity
+Try **Compression → ANDC Arrays** below. Check the vector range and rotation tolerance, then compare **Encoded Bytes** during actual playback. This preview uses one target.
+::case vrchat
+This component is native Unity only. The preview shows its Unity sender, not an Udon component. For Udon CPU reception, use a Transform Sync per object.
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkTransformArraySync
+target: inspector.transform-array
+:::
+
 ## Humanoid pose sync {#humanoid-pose-sync}
+
+For standard poses keep **Compression → None**. In native Unity choose **ANDC Pose**, assign the same model on both ends and include all model joints. Match **Root Sync Space**, bone parents and rest pose. Turn off **Automatic Budget** to set a cap for the whole pose. See [profile setup](../guides/compression.md#choose) and [GPU baking](../guides/gpu-skinning.md).
 
 For a fixed stage rig with **Auto Resolve Bones**, enable **Cache Fixed Receive Rig** to reuse bone parents. Call `InvalidateReceiveRig()` after reparenting bones or editing the bone ID array in place. Leave caching off for a changing rig.
 
@@ -105,6 +127,8 @@ target: inspector.avatar-rig
 :::
 
 ## Blend shape sync {#blend-shape-sync}
+
+In native Unity, **Compression → ANDC Arrays** stores index and weight together. Set **Scalar Range** for weights from 0 to 100. Selection still filters received indices. Keep **None** for the built-in GPU BlendShape reader or Udon CPU.
 
 Use `TSMPNetworkBlendShapesSync` for facial expressions or mesh shape keys.
 

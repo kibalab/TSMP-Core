@@ -56,6 +56,8 @@ EncodeNow
 
 ## 変数状態メッセージ {#variable-state-message}
 
+通常の Unity は直列化バイトの比較前に[値の表現](compression.md#pipeline)を決めます。入力が変わっても量子化後は同じことがあります。型16と代替の標準値は同じハッシュです。
+
 ```text
 +----------------+------------------+------------------+
 | Variable count | Variable value 0 | Variable value N |

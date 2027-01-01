@@ -18,6 +18,8 @@ TSMP는 먼저 payload를 줄이고, 그 다음 frame rate와 texture size를 �
 
 ## 먼저 payload 줄이기 {#reduce-payload-first}
 
+전송 횟수를 줄이는 것과 한 번에 보내는 바이트를 줄이는 것은 다릅니다. 정적인 값은 **On Change**, 계속 바뀌는 위치는 같은 전송 주기에서 **None**과 [압축 프로필](compression.md#verify)을 비교하세요. 바이트와 CPU 시간을 함께 확인합니다. 작은 값은 원래 형식이 더 저렴할 수 있습니다.
+
 :::choice platform required
 ::case unity
 | Source | Action |

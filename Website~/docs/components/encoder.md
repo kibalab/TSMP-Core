@@ -46,6 +46,8 @@ Old blocks should not remain after changing settings or payload size. If they do
 
 ## Payload and capacity {#payload-and-capacity}
 
+The encoder has no global compressor switch. Set [Compression](../guides/compression.md) on a sending component or field. Reducing the serialized value leaves more room in the current frame; it does not increase the displayed codec capacity.
+
 The encoder builds one payload per frame. Payload contains:
 
 - Variable state messages from `[TransSync]` fields.

@@ -4,6 +4,8 @@ TSMP components are written for dual Unity C# and UdonSharp use. This affects AP
 
 ## Compile symbols {#compile-symbols}
 
+Run [managed compression](compression.md) in native Unity, not the Udon VM. For worlds use standard fields for script callbacks or a [shader reader](../scripting-api/field-compression.md#shader) for visuals.
+
 Important symbols:
 
 | Symbol | Meaning |

@@ -190,4 +190,6 @@ Encoder가 codec class를 직접 참조하면 안 됩니다. 항상 `TSMPCodec` 
 
 ## 언제 custom codec을 작성할까 {#when-to-write-a-custom-codec}
 
+필드별 바이트 수를 줄이려면 [압축기](compression.md#provider)를 구현하세요. 래스터 코덱은 결과 바이트만 처리합니다.
+
 Default Luma4 path가 전송 요구사항을 만족하지 못할 때만 custom codec을 작성하세요. 문제가 setup, capacity, OBS filtering이라면 새 codec으로 해결되지 않습니다.

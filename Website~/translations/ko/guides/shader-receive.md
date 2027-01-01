@@ -49,6 +49,8 @@ target: inspector.decoder
 
 ## TransSync 필드로 밝기 조절하기 {#use-a-transsync-field-for-brightness}
 
+아래 예제는 일반 float 값입니다. 압축 배열은 일치하는 스키마를 연결하고 [압축기 셰이더로 타입 16](../scripting-api/field-compression.md#shader)을 읽으세요. 대체 전송된 프레임에는 기존 리더도 필요합니다. GPU가 읽어도 우동 변수에 값이 대입되지는 않습니다.
+
 송신 측에서 값을 0~1 사이로 바꿀 수 있는 Float32 필드를 보냅니다. 위 예제의 `frag` 본문을 아래 코드로 교체하세요. **13과 0xFEDCBA98은 예시 값**입니다. 디코더의 **Copy Shader Lookup → Typed Fields**에서 실제 필드를 선택한 뒤 `TSMPTryGetFloat(...)` 식 전체를 교체하세요. 수신 측에 CPU 바인딩이 없으면 메뉴에 필드가 나오지 않습니다. 이 경우 송신자의 Network ID와 [전송용 필드 해시](../scripting-api/shader-receive.md#field-key)를 직접 지정하면 됩니다.
 
 ```hlsl

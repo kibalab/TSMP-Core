@@ -41,7 +41,7 @@ Enable Rigidbody sync when physics drives the object. This helps avoid jitter on
 Turn it off on a receiver to keep its local velocity and angular velocity. Transform position, rotation and scale still synchronize. This applies to both Discrete and Continuous reception. Disabling the option clears pending velocity interpolation targets; re-enabling it waits for another received packet for velocity updates. Mass, gravity and kinematic settings are local settings, not transmitted by this component.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
@@ -72,7 +72,7 @@ If root movement looks correct but limbs feel stiff or delayed, verify:
 - The transport is not dropping frames.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkHumanoidPoseSync
 target: inspector.humanoid
 :::
@@ -93,13 +93,13 @@ This component can spawn or reuse avatar instances from a pool. Assign the avata
 Full mode needs more payload capacity than transform or blend shape sync. Watch `payload` and `loss` in `TSMPDebugCanvas` while testing with multiple players.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseSync
 target: inspector.avatar
 :::
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseRig
 target: inspector.avatar-rig
 :::
@@ -115,7 +115,7 @@ Select the blend shapes you actually need. Sending every blend shape can quickly
 The receiver also uses its selected blend shape list as a whitelist. If a received key is not selected on the receiver, it is ignored.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkBlendShapesSync
 target: inspector.blendshapes
 :::
@@ -133,7 +133,7 @@ Good candidates:
 Avoid sending parameters that do not affect visible output.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkAnimatorSync
 target: inspector.animator
 :::
@@ -164,7 +164,7 @@ In VRChat, control the sender through `TSMPNetworkTimelineSync.Play()`, `Pause()
 See [Timeline controls in the Scripting API](../scripting-api/network-components.md#timeline-controls).
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTimelineSync
 target: inspector.timeline
 :::
@@ -185,7 +185,7 @@ For loopback tests with `RPCTarget.All`, the local toggle happens immediately an
 This is the recommended first functional test because it uses very little payload and makes delayed RPC behaviour easy to see.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkGameObjectToggle
 target: inspector.toggle
 :::

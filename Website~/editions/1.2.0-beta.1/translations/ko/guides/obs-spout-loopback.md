@@ -24,7 +24,7 @@ OBS는 Spout source를 기본 built-in source로 포함하지 않습니다. 일�
 OBS preview에는 전체 TSMP frame이 보여야 합니다. Preview가 위쪽 header 영역을 crop하면 decoding이 실패합니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSpoutOutput
 target: inspector.spout
 :::

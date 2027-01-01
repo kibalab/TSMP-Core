@@ -49,6 +49,8 @@ target: inspector.decoder
 
 ## TransSync フィールドで明るさを変える {#use-a-transsync-field-for-brightness}
 
+以下は標準の float です。圧縮配列には同じスキーマを設定し、[プロバイダーのシェーダーで型16](../scripting-api/field-compression.md#shader)を読みます。標準形式に戻るフレーム用に従来のリーダーも残します。GPU が読んでも Udon 変数は更新されません。
+
 送信側から 0～1 の範囲で変更できる Float32 フィールドを送ります。上の `frag` の本体を次のコードに差し替えてください。**13 と 0xFEDCBA98 は例です**。デコーダーの **Copy Shader Lookup → Typed Fields** で実際のフィールドを選び、`TSMPTryGetFloat(...)` の式全体を置き換えます。受信側に CPU バインディングがないフィールドはこのメニューに表示されません。その場合は送信側のネットワーク ID と[通信で使用するハッシュ](../scripting-api/shader-receive.md#field-key)を直接指定します。
 
 ```hlsl

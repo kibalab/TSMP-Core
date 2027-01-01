@@ -24,6 +24,7 @@ Field는 `TSMPSetup`이 discover할 수 있어야 합니다. `[TransSync]` field
 | `SendOnChange` | `bool` | `true` | 최초 값과 마지막 출력 성공 시점의 직렬화 결과에서 변경된 값을 전송합니다. 변경 없는 값의 재전송은 인코더 설정을 따릅니다. `false`면 최소 간격이 지날 때마다 전송합니다. |
 | `MinSendInterval` | `float` | `0` | 해당 필드의 출력 성공 사이에 둘 최소 시간(초)입니다. timeScale과 무관한 실제 시간을 사용합니다. `0`은 간격 제한 없음이며 음수·비유한 값도 `0`으로 처리합니다. |
 | `EnabledBy` | `string` | `null` | 같은 component의 `bool` field 또는 property 이름입니다. `Apply Setup`이 binding을 만들 때 해당 member가 false면 이 field는 generated binding table에서 제외됩니다. |
+| `LengthBy` | `string` | `null` | `byte[]`의 유효한 앞부분 길이를 담은 공개 int 필드 이름입니다. 일반 전송과 압축 전송 모두 해당 구간만 사용합니다. |
 
 `transform.packed`, `animator.bytes`, `counter.value`처럼 명확하고 stable한 key를 사용하세요. Runtime에 바뀌는 key를 사용하지 마세요.
 
@@ -139,7 +140,7 @@ Direction은 setup 중에 해석됩니다. 변경 후 setup을 다시 실행하�
 
 ## 바인딩 재생성 {#binding-rebuilds}
 
-`Key`, `Direction`, value type, `EnabledBy`, `Priority`, `SendOnChange`, `MinSendInterval`은 generated binding에 영향을 줍니다. 이 값을 바꾼 뒤에는 `TSMPSetup`에서 `Apply Setup`을 실행하세요.
+`Key`, `Direction`, value type, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, `MinSendInterval`은 generated binding에 영향을 줍니다. 이 값을 바꾼 뒤에는 `TSMPSetup`에서 `Apply Setup`을 실행하세요.
 
 :::choice platform required
 ::case unity

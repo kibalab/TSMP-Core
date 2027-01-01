@@ -41,7 +41,7 @@ TSMP に送信するオブジェクトにこれらのコンポーネントを追
 Sync Rigidbody は、Rigidbody がある場合に速度と角速度を送受信し、受信した位置・回転も Rigidbody に適用します。受信側で無効にするとローカルの速度と角速度を維持し、Transform の位置・回転・スケールは引き続き同期します。Discrete と Continuous の両方に適用されます。無効化時に保留中の速度補間目標も破棄するため、再有効化後の速度更新は次の受信パケットから再開します。質量・重力・Kinematic はローカル設定で、このコンポーネントでは送信しません。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
@@ -72,7 +72,7 @@ target: inspector.transform
 - トランスポートはフレームをドロップしていません。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkHumanoidPoseSync
 target: inspector.humanoid
 :::
@@ -93,13 +93,13 @@ target: inspector.humanoid
 フル モードでは、トランスフォームまたはブレンド シェイプ同期よりも多くのペイロード容量が必要です。複数のプレーヤーでテストしているときに、`payload` と `loss` を `TSMPDebugCanvas` で確認してください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseSync
 target: inspector.avatar
 :::
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseRig
 target: inspector.avatar-rig
 :::
@@ -115,7 +115,7 @@ target: inspector.avatar-rig
 受信機は、選択されたブレンド形状リストをホワイトリストとしても使用します。受信したキーが受信側で選択されていない場合、そのキーは無視されます。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkBlendShapesSync
 target: inspector.blendshapes
 :::
@@ -133,7 +133,7 @@ target: inspector.blendshapes
 表示される出力に影響を与えないパラメータの送信は避けてください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkAnimatorSync
 target: inspector.animator
 :::
@@ -164,7 +164,7 @@ VRChat では Director を直接呼び出さず、送信側の `TSMPNetworkTimel
 [Scripting API の Timeline 制御](../scripting-api/network-components.md#timeline-controls)も参照してください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTimelineSync
 target: inspector.timeline
 :::
@@ -185,7 +185,7 @@ target: inspector.timeline
 これは、使用するペイロードが非常に少なく、遅延した RPC の動作を簡単に確認できるため、最初の機能テストとして推奨されます。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkGameObjectToggle
 target: inspector.toggle
 :::

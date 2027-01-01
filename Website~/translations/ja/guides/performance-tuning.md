@@ -18,6 +18,8 @@ TSMP を調整するには、最初にペイロードを減らし、次にフレ
 
 ## 最初にペイロードを削減します {#reduce-payload-first}
 
+更新回数と1回のバイト数は別です。静止値には **On Change**、常に動く位置には同じ周期で **None** と[圧縮プロファイル](compression.md#verify)を比較します。バイト数だけでなく CPU 時間も確認します。小さい値では元の形式が有利なことがあります。
+
 :::choice platform required
 ::case unity
 | ソース | アクション |

@@ -35,7 +35,7 @@ Most decode problems are caused by the input texture not containing an unmodifie
 For shaders, choose a **Shader Channel** in the decoder and follow [Read TSMP data in a material](../guides/shader-receive.md). Leave the channel **Off** for CPU-only receivers.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDecoder
 target: inspector.decoder
 :::

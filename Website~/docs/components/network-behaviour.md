@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.network: network-id
+  tsmp.stage-lights: compression
 ---
 
 # TSMPNetworkBehaviour
@@ -24,15 +25,26 @@ Rules:
 
 Treat manual IDs as an advanced option. The Inspector locks the field by default to prevent accidental changes.
 
-:::unity-inspector
-source: "@shared/inspector/main.json"
-component: TSMPNetworkIdentity
-target: inspector.network
+## Compression {#compression}
+
+**Send Mode** determines when to send. **Compression** determines how to store an eligible value. It appears below **Receive Interpolation** only if the component exposes compressible fields or a supported packed format.
+
+:::choice platform required
+::case unity
+In this custom component, open `Field Compression (2)`. Positions and Flags can inherit the component selection, use another profile or select **None**. Cue is an ordinary field. `Default (ANDC)` comes from the example class, not a global setting.
+::case vrchat
+`Standard (Udon CPU)` is read-only. Use standard values for script callbacks. Switch to Native Unity above to try the sender's field overrides.
 :::
 
-## Send Mode {#send-mode}
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: StageLightSync
+target: inspector.stage-lights
+:::
 
-[Compression](../scripting-api/field-compression.md) appears for eligible fields or specialized packed components.
+[Choosing a profile and setting byte limits](../guides/compression.md) · [Implement this component](../developer/compression.md#example)
+
+## Send Mode {#send-mode}
 
 Choose **Send Mode** on the **sending component**, directly below Network ID. You do not need to edit its script or change the Encoder's refresh interval for every other component.
 
@@ -99,3 +111,13 @@ Check:
 3. The network ID matches the sender.
 4. `TSMPSetup` was applied after the component was added.
 5. Decoder message count is greater than zero.
+
+## TSMPNetworkIdentity {#identity}
+
+This is a separate ID-only MonoBehaviour. It does not expose Send Mode, interpolation or field compression. Use the StageLightSync inspector above to try those options.
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkIdentity
+target: inspector.network
+:::

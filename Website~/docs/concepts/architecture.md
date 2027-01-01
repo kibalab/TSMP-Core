@@ -6,6 +6,8 @@ The same idea works in the Unity editor, in Play mode, and in an uploaded VRChat
 
 ## Sender {#sender}
 
+An optional [compression profile](../guides/compression.md) runs on eligible values **before** raster encoding. It can free payload space, but it cannot repair a distorted image. Send Mode controls frequency independently.
+
 On the sender side, `TSMPEncoder` looks for enabled TSMP network components. Each component copies its current state into one or more `[TransSync]` fields before the encoder reads them.
 
 The encoder then:

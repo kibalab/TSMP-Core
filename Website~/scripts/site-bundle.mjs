@@ -76,7 +76,7 @@ export function bundleSite({out,command,cfg,editions,expected}){
         const route=help[prefix+'tsmp.'+key];
         if(!route)continue;
         const [path,hash]=route.split('#');
-        const platform=key==='ffmpeg'?'?platform=unity':'';
+        const platform=['ffmpeg','transform-array'].includes(key)?'?platform=unity':'';
         context[lang][component]='../../'+path+platform+(hash?'#'+hash:'');
       }
     }

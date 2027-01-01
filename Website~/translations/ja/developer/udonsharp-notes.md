@@ -4,6 +4,8 @@ TSMP コンポーネントは、Unity C# と UdonSharp の両方で使用する�
 
 ## シンボルをコンパイルする {#compile-symbols}
 
+[マネージド圧縮](compression.md)は Udon VM ではなく通常の Unity で実行します。ワールドのスクリプトには標準値を、表示には[シェーダーリーダー](../scripting-api/field-compression.md#shader)を使えます。
+
 重要な記号:
 
 | シンボル | 意味 |

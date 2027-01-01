@@ -39,6 +39,8 @@ The `[TransSync]` key should be stable. Changing it changes the variable hash, s
 
 ## Encoding lifecycle {#encoding-lifecycle}
 
+For [profile-based compression](compression.md#example) capture the original value here. Native Unity applies the selected profile after the callback.
+
 The encoder calls `TSMPBeforeEncode()` before reading `[TransSync]` fields.
 
 Use this to:

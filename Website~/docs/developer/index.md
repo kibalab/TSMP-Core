@@ -6,6 +6,8 @@ Start with Getting Started if you only need to place the prefab, synchronize bui
 
 ## What you can extend {#what-you-can-extend}
 
+For smaller values start with [field compression](compression.md). Expose a profile choice on a public field or supply a new provider in a separate package. Neither requires a custom raster codec.
+
 | Extension | Use it when | Start here |
 | --- | --- | --- |
 | Custom synchronized component | Built-in sync components do not cover your data. | [Custom network behaviour](./custom-network-behaviour.md) |
