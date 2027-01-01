@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace K13A.TSMP
 {
-    public enum CompressionMode { Default, None, Profile }
+    public enum FieldCompressionMode { Default, None, Profile }
 
     [Serializable]
     public sealed class FieldCompressionOverride
     {
         public string key;
-        public CompressionMode mode;
+        public FieldCompressionMode mode;
         public TSMPFieldCompression profile;
         public bool fallbackToStandard = true;
         [Min(0)] public int maxBytes;
@@ -19,7 +19,7 @@ namespace K13A.TSMP
     [Serializable]
     public sealed class FieldCompressionSettings
     {
-        public CompressionMode mode;
+        public FieldCompressionMode mode;
         public TSMPFieldCompression profile;
         public FieldCompressionOverride[] fields = Array.Empty<FieldCompressionOverride>();
 
@@ -34,10 +34,10 @@ namespace K13A.TSMP
         public TSMPFieldCompression Resolve(string key, string preference, out FieldCompressionOverride options)
         {
             options = Find(key);
-            if (options != null && options.mode != CompressionMode.Default)
-                return options.mode == CompressionMode.Profile ? options.profile : null;
-            if (mode == CompressionMode.Profile) return profile;
-            if (mode == CompressionMode.None) return null;
+            if (options != null && options.mode != FieldCompressionMode.Default)
+                return options.mode == FieldCompressionMode.Profile ? options.profile : null;
+            if (mode == FieldCompressionMode.Profile) return profile;
+            if (mode == FieldCompressionMode.None) return null;
             return CompressionProviders.FindDefault<TSMPFieldCompression>(preference);
         }
     }
