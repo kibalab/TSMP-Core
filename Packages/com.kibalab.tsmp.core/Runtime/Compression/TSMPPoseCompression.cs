@@ -7,6 +7,11 @@ namespace K13A.TSMP
     public abstract class TSMPPoseCompression : TSMPCompressionProfile
     {
         public virtual PoseLayout GetReceiveLayout(Udon.HumanoidRootSyncSpace space) => null;
+#if UNITY_EDITOR
+        public virtual void ConfigurePalette(CustomRenderTexture palette, Udon.HumanoidRootSyncSpace space,
+            System.Collections.Generic.List<UnityEngine.Object> assets) =>
+            throw new NotSupportedException("This compression profile has no GPU decoder.");
+#endif
         public abstract bool TryCreateContext(PoseLayout layout, out PoseCompressionContext context, out string error);
     }
 

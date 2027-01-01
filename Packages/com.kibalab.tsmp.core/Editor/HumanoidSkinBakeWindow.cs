@@ -10,6 +10,8 @@ namespace K13A.TSMP.Editor
         [SerializeField] private Animator _animator;
         [SerializeField] private SkinnedMeshRenderer _mesh;
         [SerializeField] private TSMPNetworkHumanoidPoseSync _sender;
+        [SerializeField] private TSMPPoseCompression _compression;
+        [SerializeField] private HumanoidRootSyncSpace _space;
         [SerializeField] private TSMPNetworkBlendShapesSync _expressions;
         [SerializeField] private int _expressionId = 1;
         [SerializeField] private TSMPDecoder _decoder;
@@ -88,6 +90,19 @@ namespace K13A.TSMP.Editor
             int id = _sender ? BindingTable.ResolveNetworkId(_sender) : _networkId;
             if (_sender) EditorGUILayout.LabelField("Sender Network ID", id.ToString());
             else id = _networkId = EditorGUILayout.IntField("Sender Network ID", _networkId);
+#if !UDONSHARP
+            if (_sender)
+            {
+                _compression = _sender.compression;
+                _space = _sender.rootSyncSpace;
+            }
+            using (new EditorGUI.DisabledScope(_sender != null))
+#endif
+            {
+                _compression = (TSMPPoseCompression)EditorGUILayout.ObjectField("Pose Compression", _compression,
+                    typeof(TSMPPoseCompression), false);
+                if (_compression) _space = (HumanoidRootSyncSpace)EditorGUILayout.EnumPopup("Root Space", _space);
+            }
             _decoder = (TSMPDecoder)EditorGUILayout.ObjectField(
                 new GUIContent("Decoder (Optional)", "Read the shader channel from a decoder. Leave empty to choose the channel manually."),
                 _decoder, typeof(TSMPDecoder), true);
@@ -155,7 +170,7 @@ namespace K13A.TSMP.Editor
             try
             {
                 _lastBake = HumanoidSkinBaker.Bake(_animator, _mesh, channel, id, _margin, path, _nativeBoneRoots,
-                    _expressions, expressionId);
+                    _expressions, expressionId, _compression, _space);
                 _lastNative = _mesh.enabled ? _mesh : null;
                 _lastMesh = _lastBake.GetComponent<MeshFilter>().sharedMesh;
                 Selection.activeGameObject = _lastBake.gameObject;

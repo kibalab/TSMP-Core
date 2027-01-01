@@ -24,6 +24,12 @@ namespace K13A.TSMP.Editor
 
         public static MeshRenderer Bake(Animator animator, SkinnedMeshRenderer source, int channel, int networkId,
             float motionMargin, string path, Transform[] nativeBoneRoots, TSMPNetworkBlendShapesSync expressions, int expressionId)
+            => Bake(animator, source, channel, networkId, motionMargin, path, nativeBoneRoots, expressions,
+                expressionId, null, HumanoidRootSyncSpace.Local);
+
+        public static MeshRenderer Bake(Animator animator, SkinnedMeshRenderer source, int channel, int networkId,
+            float motionMargin, string path, Transform[] nativeBoneRoots, TSMPNetworkBlendShapesSync expressions,
+            int expressionId, TSMPPoseCompression compression, HumanoidRootSyncSpace space)
         {
             string inputError = CheckReceiver(animator, source);
             if (inputError != null) throw new ArgumentException(inputError);
@@ -115,6 +121,7 @@ namespace K13A.TSMP.Editor
                 poseMaterial.SetVector("_Field", new Vector4(channel, networkId, hash & 65535u, hash >> 16));
                 var pose = Palette("Pose", HumanBones + 2, poseMaterial);
                 owned.Add(pose);
+                if (compression) compression.ConfigurePalette(pose, space, owned);
                 var skinMaterial = new Material(skinShader) { name = "Build Skin Matrices" };
                 owned.Add(skinMaterial);
                 skinMaterial.SetTexture("_Pose", pose);
