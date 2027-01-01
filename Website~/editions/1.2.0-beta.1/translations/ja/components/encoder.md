@@ -29,7 +29,7 @@ help:
 ペイロード データが変更されると、出力テクスチャが目に見えて変化するはずです。平坦なままの場合、または静的なパターンのみが表示される場合は、セットアップ参照とペイロード診断を確認してください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPEncoder
 target: inspector.encoder
 :::

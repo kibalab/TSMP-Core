@@ -21,5 +21,5 @@ export const settings={
   }}
 };
 export const unity='2022.3.22f1';
-export const captureId=id=>id==='main'||id==='1.2.0-beta.1'?'main':id;
+export const captureId=id=>id;
 export const capturePath=id=>captureId(id)==='main'?'inspector/'+unity+'/inspector.json':'inspector/archives/'+id+'/inspector.json';

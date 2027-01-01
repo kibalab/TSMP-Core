@@ -42,7 +42,7 @@ Shader "Example/TSMP Channel Monitor"
 **Magenta** means no frame is available on channel 0. **Green** means at least one frame was published, not that new frames are still arriving. If the picture stops updating, check the frame index.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDecoder
 target: inspector.decoder
 :::

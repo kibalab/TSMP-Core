@@ -24,7 +24,7 @@ OBS does not include a Spout source as a default built-in source. A common optio
 The OBS preview should show the full TSMP frame. If the preview crops the top header area, decoding will fail.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSpoutOutput
 target: inspector.spout
 :::

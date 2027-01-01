@@ -23,7 +23,7 @@ Setup이 인코더, 디코더와 설치된 코덱을 자동으로 준비합니�
 처음에는 프리팹을 그대로 유지하세요. 송신자와 수신자 오브젝트를 분리하는 작업은 루프백 테스트가 동작한 뒤에 하는 것이 쉽습니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPController
 target: inspector.controller
 :::
@@ -59,7 +59,7 @@ target: inspector.controller
 활성 GameObject의 활성 컴포넌트만 참여합니다. 컴포넌트나 GameObject를 비활성화하면 TSMP 데이터 송수신이 중지됩니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: Sync Cube
 target: inspector.sync-cube
 :::

@@ -41,7 +41,7 @@ TSMP로 보낼 오브젝트에 다음 컴포넌트를 추가합니다.
 수신 측에서 이 옵션을 끄면 로컬 속도와 각속도를 유지하며 Transform의 위치·회전·스케일은 계속 동기화합니다. Discrete와 Continuous 모두 동일합니다. 끌 때 대기 중인 속도 보간 목표도 지워지므로, 다시 켠 뒤에는 다음 수신 패킷부터 속도가 갱신됩니다. 질량, 중력, Kinematic 설정은 이 컴포넌트가 전송하지 않는 로컬 설정입니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
@@ -72,7 +72,7 @@ Root movement는 맞지만 팔다리가 딱딱하거나 지연된다면 다음�
 - 전송 경로가 frame을 drop하지 않는지.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkHumanoidPoseSync
 target: inspector.humanoid
 :::
@@ -93,13 +93,13 @@ Receiver rig가 외부 IK package 없이 전체 humanoid pose를 따라가야 �
 Full mode는 transform 또는 blend shape sync보다 더 많은 payload capacity가 필요합니다. 여러 player와 테스트할 때 `TSMPDebugCanvas`에서 `payload`와 `loss`를 확인하세요.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseSync
 target: inspector.avatar
 :::
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkVrchatAvatarPoseRig
 target: inspector.avatar-rig
 :::
@@ -115,7 +115,7 @@ target: inspector.avatar-rig
 Receiver도 선택한 blend shape list를 whitelist로 사용합니다. 수신된 key가 receiver에서 선택되어 있지 않으면 무시됩니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkBlendShapesSync
 target: inspector.blendshapes
 :::
@@ -133,7 +133,7 @@ target: inspector.blendshapes
 보이는 출력에 영향을 주지 않는 parameter는 보내지 마세요.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkAnimatorSync
 target: inspector.animator
 :::
@@ -164,7 +164,7 @@ VRChat에서는 Director를 직접 호출하는 대신 송신 측 `TSMPNetworkTi
 [Scripting API의 Timeline 제어](../scripting-api/network-components.md#timeline-controls)도 참고하세요.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkTimelineSync
 target: inspector.timeline
 :::
@@ -185,7 +185,7 @@ target: inspector.timeline
 Payload가 매우 작고 delayed RPC 동작을 눈으로 확인하기 쉬우므로 첫 기능 테스트로 권장합니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkGameObjectToggle
 target: inspector.toggle
 :::

@@ -41,7 +41,7 @@ Dimensions and frame rate are fixed when a session starts. Stop and restart afte
 `Flip Vertical` reverses complete rows without changing their size. `Repeat Last Frame When Idle` repeats the most recent frame when no new capture is ready. Process failures appear in `Last Error` and warning logs; enable `Log Ffmpeg Output` for additional process output. H.264 compression and color conversion can still corrupt TSMP data, so verify the decoded result through your actual transport.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPFfmpegRtmpPublisher
 target: inspector.ffmpeg
 :::

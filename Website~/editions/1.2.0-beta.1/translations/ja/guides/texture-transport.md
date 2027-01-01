@@ -41,7 +41,7 @@ TSMP 領域をビデオではなくデータのように扱います。正確に
 `Flip Vertical` は行のサイズを変えずに上下の順序を反転します。`Repeat Last Frame When Idle` は新しいキャプチャがない間、最後のフレームを繰り返します。プロセスのエラーは `Last Error` と警告ログに表示され、追加の出力は `Log Ffmpeg Output` で確認できます。H.264 圧縮や色変換によるデータ破損は防げないため、実際の転送経路でデコード結果を確認してください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPFfmpegRtmpPublisher
 target: inspector.ffmpeg
 :::

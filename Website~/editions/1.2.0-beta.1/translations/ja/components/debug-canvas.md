@@ -24,7 +24,7 @@ help:
 エンコーダー、デコーダー、またはその両方を表示できます。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDebugCanvas
 target: inspector.debug
 :::
@@ -71,7 +71,7 @@ target: inspector.debug
 | `rpc` は TX では増加しますが、RX では増加しません | RPC フレームが失われているか、デコーダー バインディングが一致していません。 |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPTransSyncDebugCanvas
 target: inspector.transsync
 :::

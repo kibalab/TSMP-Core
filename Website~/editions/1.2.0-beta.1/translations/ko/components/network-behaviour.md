@@ -25,7 +25,7 @@ ID 할당과 갱신은 `TSMPSetup`을 사용하세요. 고정 mapping이 꼭 필
 Manual ID는 고급 옵션으로 취급하세요. Inspector는 실수로 바꾸는 것을 막기 위해 기본적으로 필드를 잠급니다.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPNetworkIdentity
 target: inspector.network
 :::

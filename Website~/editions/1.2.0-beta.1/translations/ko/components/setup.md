@@ -58,7 +58,7 @@ help:
 | Debug | **Network IDs**, 용량, 레이아웃과 수동 인코딩. |
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPSetup
 target: inspector.setup
 :::

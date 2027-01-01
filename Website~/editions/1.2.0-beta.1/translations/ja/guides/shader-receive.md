@@ -42,7 +42,7 @@ Shader "Example/TSMP Channel Monitor"
 **マゼンタ**なら、チャンネル 0 にはまだ読めるフレームがありません。**緑**なら、少なくとも一度はフレームが公開されています。緑のままでも受信が続いているとは限りません。動きが止まったらフレーム番号を確認してください。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDecoder
 target: inspector.decoder
 :::

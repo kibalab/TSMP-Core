@@ -35,7 +35,7 @@ help:
 シェーダーで読む場合はデコーダーで **Shader Channel** を選び、[マテリアルで TSMP のデータを読む](../guides/shader-receive.md)を参照してください。CPU だけで受信する場合は **Off** のままで構いません。
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDecoder
 target: inspector.decoder
 :::

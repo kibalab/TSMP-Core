@@ -42,7 +42,7 @@ Shader "Example/TSMP Channel Monitor"
 **자홍색**이면 채널 0에 아직 읽을 프레임이 없고, **초록색**이면 프레임이 한 번 이상 발행된 것입니다. 초록색이 유지된다고 해서 송신이 계속된다는 뜻은 아닙니다. 화면이 멈추면 프레임 번호를 확인하세요.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPDecoder
 target: inspector.decoder
 :::

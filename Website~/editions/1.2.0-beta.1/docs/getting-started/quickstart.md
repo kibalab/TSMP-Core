@@ -23,7 +23,7 @@ Setup automatically prepares the encoder, decoder, and installed codecs. No conv
 Keep the prefab together while learning TSMP. Splitting sender and receiver objects is easier after a loopback test works.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: TSMPController
 target: inspector.controller
 :::
@@ -59,7 +59,7 @@ Add TSMP network components to the objects you want to send:
 Only enabled components on active GameObjects participate. Disable a component or GameObject to stop it from sending and applying TSMP data.
 
 :::unity-inspector
-source: "@shared/inspector/main.json"
+source: "@shared/inspector/1.2.0-beta.1.json"
 component: Sync Cube
 target: inspector.sync-cube
 :::
