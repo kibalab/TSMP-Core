@@ -9,15 +9,18 @@
   },
   "license": "MIT",
   "dependencies": {
+    "com.kibalab.andc": "0.2.0-preview.1",
     "com.unity.ugui": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.director": "1.0.0",
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.physics": "1.0.0"
   },
   "vpmDependencies": {
+    "com.kibalab.andc": ">=0.2.0-preview.1",
     "com.vrchat.worlds": ">=3.9.0"
   }
 }
