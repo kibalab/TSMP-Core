@@ -75,6 +75,13 @@ namespace K13A.TSMP.Udon
         [HideInInspector] public Transform[] boneTargets;
         public bool autoResolveBones = true;
         public HumanoidRootSyncSpace rootSyncSpace = HumanoidRootSyncSpace.Local;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        public TSMPPoseCompression compression;
+        [Min(0), Tooltip("Maximum bytes for this field, including the compression header. Zero uses the profile maximum.")]
+        public int packetByteLimit;
+        [Tooltip("Send the standard packet if compression fails and the packet fits the byte limit.")]
+        public bool fallbackToStandard = true;
+#endif
         public bool includeFingerBones = true;
         [UnityEngine.Serialization.FormerlySerializedAs("localSimulationRoots")]
         [Tooltip("Omit each selected bone below Hips and its descendants from outgoing poses. Does not filter incoming poses.")]
