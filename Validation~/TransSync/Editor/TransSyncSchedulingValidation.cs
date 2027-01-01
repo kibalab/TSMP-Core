@@ -29,6 +29,7 @@ public static class TransSyncSchedulingValidation
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Test("First send, unchanged suppression, scalar and in-place array changes", Changes);
         Test("Byte prefixes determine capacity, snapshots and failed-field recovery", Prefix);
+        Test("Extension envelope validates marker, version, provider, length and pose layout", Compression);
         Test("Minimum interval coalesces latest value and SendOnChange=false polls", Intervals);
         Test("Refresh obeys minimum interval, zero disables refresh", Refresh);
         Test("Component send modes override only change filtering and switch live", ComponentModes);
@@ -116,6 +117,28 @@ public static class TransSyncSchedulingValidation
             Check(s.Probe.captures == 7, "BeforeEncode did not run exactly once per attempt");
         }
     }
+    private static void Compression()
+    {
+        const uint format = 0x90807060u;
+        byte[] packet = new byte[7];
+        Check(!CompressionPacket.TryWriteHeader(new byte[6], format), "Missing body");
+        Check(!CompressionPacket.TryWriteHeader(packet, 0), "Reserved format");
+        Check(CompressionPacket.TryWriteHeader(packet, format), "Write failed");
+        Check(packet.SequenceEqual(new byte[] { 128, 1, 96, 112, 128, 144, 0 }), "Wire order");
+        Check(CompressionPacket.Matches(packet, 7, format), "Wrong marker");
+        Check(!CompressionPacket.Matches(packet, 6, format) && !CompressionPacket.Matches(packet, 8, format), "Length check");
+        Check(!CompressionPacket.Matches(packet, 7, format + 1), "Wrong provider accepted");
+        packet[1]++;
+        Check(!CompressionPacket.Matches(packet, 7, format), "Wrong version accepted");
+        var ids = new[] { HumanBodyBones.Head, HumanBodyBones.Neck };
+        var layout = new PoseLayout(ids, HumanoidRootSyncSpace.Local);
+        ids[1] = HumanBodyBones.Head;
+        Check(layout[1] == HumanBodyBones.Neck, "Mutable layout");
+        try { new PoseLayout(ids, HumanoidRootSyncSpace.Local); }
+        catch (ArgumentException) { return; }
+        throw new InvalidOperationException("Duplicate bones accepted");
+    }
+
     private static void Prefix()
     {
         using (var s = new Sender())
