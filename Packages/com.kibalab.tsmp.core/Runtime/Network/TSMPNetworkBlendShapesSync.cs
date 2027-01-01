@@ -189,30 +189,33 @@ namespace K13A.TSMP.Udon
             encodedBlendShapeCount = written;
         }
 
-        private void ApplyBlendShapes()
+        private bool ApplyBlendShapes()
         {
             if (!IsTSMPActive() || blendShapeBytes == null || blendShapeBytes.Length < BlendShapeHeaderBytes)
-                return;
+                return false;
 
             int count;
 #if !UDONSHARP && !COMPILER_UDONSHARP
             bool compressed = blendShapeBytes[0] == CompressionPacket.Marker;
             if (compressed)
             {
-                if (!compression) return;
+                if (!compression) return false;
                 PrepareStream();
                 count = _stream.Decode(blendShapeBytes, blendShapeBytes.Length);
                 lastCompressionError = _stream.Error;
-                if (count < 0) return;
+                if (count < 0) return false;
                 for (int i = 0; i < count; i++)
-                    if (!float.IsFinite(_weights[i])) return;
+                    if (!float.IsFinite(_weights[i])) return false;
             }
             else
 #endif
             {
-                if (blendShapeBytes[0] != BlendShapeVersion) return;
+                if (blendShapeBytes[0] != BlendShapeVersion) return false;
                 count = blendShapeBytes[1];
-                if (blendShapeBytes.Length < BlendShapeHeaderBytes + count * BlendShapeEntryBytes) return;
+                if (blendShapeBytes.Length < BlendShapeHeaderBytes + count * BlendShapeEntryBytes) return false;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                lastCompressionError = null;
+#endif
             }
 
             ResolveRenderer();
@@ -220,7 +223,7 @@ namespace K13A.TSMP.Udon
             RebuildBlendShapeLookupIfNeeded(false);
 
             if (targetRenderer == null)
-                return;
+                return false;
 
             int cursor = BlendShapeHeaderBytes;
             bool appliedAny = false;
@@ -271,6 +274,7 @@ namespace K13A.TSMP.Udon
 
             if (_snapNextReceive && appliedAny)
                 _snapNextReceive = false;
+            return true;
         }
 
         public override void OnTSMPVariableReceived()
@@ -280,8 +284,8 @@ namespace K13A.TSMP.Udon
             if (receiveInterpolation == ReceiveInterpolationMode.None)
                 return;
 
-            ApplyBlendShapes();
-            OnTSMPVariableChanged(lastVariableHash);
+            if (ApplyBlendShapes())
+                OnTSMPVariableChanged(lastVariableHash);
         }
 
         private void ResolveRenderer()
