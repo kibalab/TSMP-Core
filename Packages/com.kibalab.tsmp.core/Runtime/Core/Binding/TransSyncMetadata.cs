@@ -25,6 +25,7 @@ namespace K13A.TSMP
             public FieldInfo FieldInfo;
             public TransSyncAttribute Sync;
             public CompressableAttribute Compression;
+            public string Key => string.IsNullOrEmpty(Sync.Key) ? FieldInfo.Name : Sync.Key;
             public NetworkValueType ValueType;
             public uint VariableHash;
             public FieldInfo EnabledField;

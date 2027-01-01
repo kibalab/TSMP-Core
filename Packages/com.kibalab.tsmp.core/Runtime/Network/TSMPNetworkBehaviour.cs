@@ -18,6 +18,9 @@ namespace K13A.TSMP.Udon
         public SendMode sendMode = SendMode.Default;
         public ReceiveInterpolationMode receiveInterpolation = ReceiveInterpolationMode.Discrete;
         public float continuousInterpolationRate = 24f;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        [HideInInspector] public FieldCompressionSettings fieldCompression = new FieldCompressionSettings();
+#endif
         [HideInInspector] public TSMPEncoder transRpcEncoder;
         [HideInInspector] public uint lastVariableHash;
         [HideInInspector] public uint lastRpcHash;
