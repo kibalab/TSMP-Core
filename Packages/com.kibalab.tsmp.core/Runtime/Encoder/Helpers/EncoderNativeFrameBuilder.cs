@@ -59,11 +59,17 @@ namespace K13A.TSMP
             if (!CaptureSources(behaviours, bindingCache, payload, sequence, ref payloadOffset,
                 ref currentMessageStartOffset, ref currentVariableCount, out int manualMessages, out error))
                 return false;
-            if (sendState == null)
-                sendState = new EncoderNativeSendState();
-            if (!sendState.Write(behaviours, bindingCache, payload, maxPayloadBytes, sequence, now, refreshInterval,
-                ref payloadOffset, out variableMessageCount, out error, false))
-                return false;
+            var state = sendState ?? new EncoderNativeSendState();
+            try
+            {
+                if (!state.Write(behaviours, bindingCache, payload, maxPayloadBytes, sequence, now, refreshInterval,
+                        ref payloadOffset, out variableMessageCount, out error, false))
+                    return false;
+            }
+            finally
+            {
+                if (sendState == null) state.Reset();
+            }
             variableMessageCount += manualMessages;
             networkMessageCount += variableMessageCount;
 

@@ -93,7 +93,7 @@ namespace K13A.TSMP
             bool fallback = !profile || options == null || options.fallbackToStandard;
             try
             {
-                if (Prepare(profile) && value != null && count > 0 && count <= ushort.MaxValue &&
+                if (Prepare(profile) && value != null && count <= ushort.MaxValue &&
                     (_field.Compression.Capacity == 0 || count <= _field.Compression.Capacity))
                 {
                     int budget = limit;
@@ -150,7 +150,12 @@ namespace K13A.TSMP
             if (!CompressionPacket.TryReadFieldHeader(bytes, offset, length, out int type, out uint format) ||
                 type != (int)_field.ValueType || _target.fieldCompression == null) return false;
             var profile = _target.fieldCompression.Resolve(_field.Key, _preference, out var options);
-            if (!profile || profile.FormatId != format || length > Limit(options)) return false;
+            if (!profile)
+            {
+                Dispose();
+                return false;
+            }
+            if (profile.FormatId != format || length > Limit(options)) return false;
 
             try
             {
