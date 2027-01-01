@@ -18,7 +18,7 @@ Without the SDK, the components run as MonoBehaviours. Animator-based humanoid c
 
 Use Core and Luma4 revisions containing standalone Unity support. Older packages may still declare a Worlds SDK dependency in their UPM metadata; merely deleting SDK scripting symbols will not fix those versions.
 
-Core depends on TSMP Compression ANDC (`com.kibalab.tsmp.compression.andc`, `0.1.0-preview.1`), which depends on ANDC (`com.kibalab.andc`, `0.2.0-preview.1`). If your UPM registry provides both versions, UPM installs them automatically when you add Core using **Add package from disk**.
+Core depends on TSMP Compression ANDC (`com.kibalab.tsmp.compression.andc`, `0.1.0`), which depends on ANDC (`com.kibalab.andc`, `0.2.0`). If your UPM registry provides both versions, UPM installs them automatically when you add Core using **Add package from disk**.
 
 1. Obtain Core and Luma4. If either dependency is missing from your registry, use the local manifest below instead of steps 2–4.
 2. Select Core's `Packages/com.kibalab.tsmp.core/package.json`.
@@ -58,7 +58,7 @@ Add the following repository to VRChat Creator Companion or another VPM-compatib
 https://vpm.kiba.red/
 ```
 
-Install **TSMP Core** and **TSMP Codec Luma4**. VPM installs the Worlds SDK and TSMP Compression ANDC (`>=0.1.0-preview.1`) for Core. The adapter pulls in ANDC (`>=0.2.0-preview.1`). Make sure your sources provide both compression packages and enable prereleases if needed.
+Install **TSMP Core** and **TSMP Codec Luma4**. VPM installs the Worlds SDK and TSMP Compression ANDC (`>=0.1.0`) for Core. The adapter pulls in ANDC (`>=0.2.0`). Upgrade receivers and rebuild their shaders before enabling compression.
 
 Wait for package import and the SDK's script compilation to finish, then use the shared controller below. TSMP prepares its Udon components and bindings automatically.
 :::

@@ -97,9 +97,7 @@ Core はシーンランタイムとセットアップを、別のコーデック
 
 [最新の正式リリース](https://github.com/kibalab/TSMP-Core/releases/latest) · [すべてのリリース](https://github.com/kibalab/TSMP-Core/releases)
 
-TSMP Core 1.1.0 では、受信した値をシェーダーから直接読み取れるようになりました。ヒューマノイドのポーズと表情には GPU スキニングも選べます。通信フォーマットに変更はありません。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0)。
-
-ベータ版 1.2.0-beta.1 では、通常の Unity でカラー映像を送る際のテクスチャ転送量を削減し、UdonSharp がコーデックの設定を保存するときに発生していたエラーを修正しました。[ベータ版の変更点と検証結果](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+TSMP Core 1.2.0 では、通常の Unity から送信するフィールドやポーズごとに圧縮を選べます。TSMP Compression ANDC 0.1.0 と ANDC 0.2.0 が一緒にインストールされます。圧縮を有効にする前に受信側を更新し、シェーダーを再ビルドしてください。1.2.0-beta.1 の送信処理の最適化と UdonSharp の修正も含みます。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)
 
 不具合や改善案は [Issues](https://github.com/kibalab/TSMP-Core/issues) にお寄せください。コード・ドキュメントへの貢献は[貢献ガイド](CONTRIBUTING.md)を参照してください。
 

@@ -30,6 +30,6 @@ https://kibalab.github.io/TSMP-Core/
 
 ## Release Status
 
-TSMP Core 1.1.0 adds shader access to received fields and optional GPU skinning for humanoid poses and facial expressions. The wire format is unchanged. Install Luma4 alongside Core. See CHANGELOG.md for upgrade instructions and measured receiver costs.
+TSMP Core 1.2.0 installs TSMP Compression ANDC 0.1.0 and ANDC 0.2.0. Install Luma4 alongside Core. Compression is opt-in. Upgrade receivers and rebuild their shaders first: older receivers may reject NetworkFrame 1.1 compressed fields. See CHANGELOG.md for packet details.
 
-The 1.2.0-beta.1 prerelease reduces native color sender texture uploads and fixes UdonSharp serialization of codec settings. Pair it with Luma4 1.1.1-beta.1. [Beta release notes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+This release includes the native color sender upload improvements and UdonSharp serialization fixes from 1.2.0-beta.1. [Release notes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)

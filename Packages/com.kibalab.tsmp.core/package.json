@@ -1,7 +1,7 @@
 {
   "name": "com.kibalab.tsmp.core",
   "displayName": "TSMP Core",
-  "version": "1.2.0-beta.1",
+  "version": "1.2.0",
   "unity": "2022.3",
   "description": "Core TSMP runtime, encoder, decoder, setup tooling, shared Udon behaviours, codec base types, and streaming utilities.",
   "author": {
@@ -9,7 +9,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "com.kibalab.tsmp.compression.andc": "0.1.0-preview.1",
+    "com.kibalab.tsmp.compression.andc": "0.1.0",
     "com.unity.ugui": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
@@ -20,7 +20,7 @@
     "com.unity.modules.physics": "1.0.0"
   },
   "vpmDependencies": {
-    "com.kibalab.tsmp.compression.andc": ">=0.1.0-preview.1",
+    "com.kibalab.tsmp.compression.andc": ">=0.1.0",
     "com.vrchat.worlds": ">=3.9.0"
   }
 }
