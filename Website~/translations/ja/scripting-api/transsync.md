@@ -13,6 +13,8 @@ public int syncedValue;
 
 ## プロパティ {#properties}
 
+圧縮は `TransSync` のプロパティではありません。[フィールド単位の圧縮](field-compression.md)を参照してください。
+
 | プロパティ | 型 | 既定値 | できること |
 | --- | --- | --- | --- |
 | `SentEvent` | `string` | `null` | このフィールドのローカル出力成功後に呼ぶ、引数なしの public メソッド名です。受信確認の応答ではありません。 |

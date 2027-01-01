@@ -32,6 +32,8 @@ target: inspector.network
 
 ## Send Mode {#send-mode}
 
+압축 가능한 필드 또는 전용 패킷이 있는 컴포넌트에는 [Compression](../scripting-api/field-compression.md)이 표시됩니다.
+
 **송신 컴포넌트**의 Network ID 바로 아래에 있는 **Send Mode**에서 송신 방식을 선택하세요. 스크립트를 수정하거나 다른 컴포넌트까지 영향을 받는 인코더의 재전송 간격을 바꿀 필요가 없습니다.
 
 | 모드 | 송신 방식 |

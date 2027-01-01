@@ -38,6 +38,8 @@ RPC メッセージは、`networkId` によってターゲットの動作を識�
 
 ## 値のタイプ {#value-types}
 
+型 16 は[圧縮された変数の形式](field-compression.md#wire)です。RPC 引数には使用できません。
+
 サポートされている同期値には、プリミティブ数値型、`bool`、`Vector2`、`Vector3`、`Quaternion`、`string`、`byte[]`、およびサポートされている配列が含まれます。高密度の高周波データには `byte[]` を使用します。
 
 ## Binary ヘルパー使用 {#binary-helper-use}

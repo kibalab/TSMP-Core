@@ -13,6 +13,8 @@ The field must be discoverable by `TSMPSetup`. After adding or removing a `[Tran
 
 ## Properties {#properties}
 
+Use [field compression](field-compression.md) for optional per-field encoding. It is not a `TransSync` property.
+
 | Property | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `SentEvent` | `string` | `null` | Public parameterless method called after successful local output of this field. Not a receiver acknowledgement. |

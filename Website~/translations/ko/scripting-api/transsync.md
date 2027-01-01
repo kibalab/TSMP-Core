@@ -13,6 +13,8 @@ Field는 `TSMPSetup`이 discover할 수 있어야 합니다. `[TransSync]` field
 
 ## Properties {#properties}
 
+선택한 필드만 압축하려면 [필드별 압축](field-compression.md)을 참고하세요. 압축 정책은 `TransSync`의 속성이 아닙니다.
+
 | Property | Type | 기본값 | 역할 |
 | --- | --- | --- | --- |
 | `SentEvent` | `string` | `null` | 해당 필드의 로컬 출력 성공 후 호출할 인자 없는 public 메서드 이름입니다. 수신 확인 응답은 아닙니다. |

@@ -38,6 +38,8 @@ An RPC message identifies a target behaviour by `networkId` and a method by hash
 
 ## Value types {#value-types}
 
+Type 16 is a [compressed variable envelope](field-compression.md#wire), never an RPC argument.
+
 Supported synchronized values include primitive numeric types, `bool`, `Vector2`, `Vector3`, `Quaternion`, `string`, `byte[]`, and supported arrays. Use `byte[]` for dense high-frequency data.
 
 ## Binary helper use {#binary-helper-use}

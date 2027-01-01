@@ -32,6 +32,8 @@ target: inspector.network
 
 ## Send Mode {#send-mode}
 
+[Compression](../scripting-api/field-compression.md) appears for eligible fields or specialized packed components.
+
 Choose **Send Mode** on the **sending component**, directly below Network ID. You do not need to edit its script or change the Encoder's refresh interval for every other component.
 
 | Mode | What is sent |
