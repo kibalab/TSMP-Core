@@ -26,6 +26,7 @@ namespace K13A.TSMP
             public NetworkValueType ValueType;
             public uint VariableHash;
             public FieldInfo EnabledField;
+            public FieldInfo LengthField;
             public PropertyInfo EnabledProperty;
         }
 
@@ -73,7 +74,8 @@ namespace K13A.TSMP
             if (field.Sync == null)
                 return false;
 
-            return field.Sync.Direction != NetworkSyncDirection.ReceiveOnly;
+            return field.Sync.Direction != NetworkSyncDirection.ReceiveOnly &&
+                (string.IsNullOrEmpty(field.Sync.LengthBy) || field.LengthField != null);
         }
 
         public static bool CanReceive(Field field)
@@ -113,12 +115,24 @@ namespace K13A.TSMP
                 field.Sync = sync;
                 field.ValueType = valueType;
                 field.VariableHash = StableHash.VariableHash(type, fieldInfo.Name, sync.Key);
+                if (!string.IsNullOrEmpty(sync.LengthBy) && sync.Direction != NetworkSyncDirection.ReceiveOnly)
+                    field.LengthField = ResolveLengthField(type, fieldInfo, sync);
                 ResolveEnabledMember(type, sync, field);
                 cachedFields.Add(field);
             }
 
             cache.Fields = cachedFields.ToArray();
             return cache;
+        }
+
+        public static FieldInfo ResolveLengthField(System.Type type, FieldInfo field, TransSyncAttribute sync)
+        {
+            var length = type.GetField(sync.LengthBy, BindingFlags.Instance | BindingFlags.Public);
+            if (field.FieldType == typeof(byte[]) && length != null && length.FieldType == typeof(int))
+                return length;
+
+            Debug.LogError($"[TSMP] {type.Name}.{field.Name}: LengthBy requires a byte[] and a public int field named '{sync.LengthBy}'.");
+            return null;
         }
 
         private static void ResolveEnabledMember(System.Type type, TransSyncAttribute sync, Field field)
@@ -165,6 +179,7 @@ namespace K13A.TSMP
         public bool[] SendOnChange;
         public float[] MinSendIntervals;
         public string[] SentEvents;
+        public string[] LengthFields;
     }
 
     public static class TransSyncBindingSnapshotBuilder
@@ -188,13 +203,14 @@ namespace K13A.TSMP
             List<bool> sendOnChange = new List<bool>();
             List<float> minSendIntervals = new List<float>();
             List<string> sentEvents = new List<string>();
+            var lengthFields = new List<string>();
 
             for (int i = 0; i < behaviours.Length; i++)
                 AddBehaviour(behaviours[i], avatarPoseSyncs, receive, targets,
 #if UDONSHARP || COMPILER_UDONSHARP
                     udonTargets,
 #endif
-                    networkIds, variableHashes, valueTypes, fieldNames, directions, priorities, sendOnChange, minSendIntervals, sentEvents);
+                    networkIds, variableHashes, valueTypes, fieldNames, directions, priorities, sendOnChange, minSendIntervals, sentEvents, lengthFields);
 
             TransSyncBindingSnapshot snapshot = new TransSyncBindingSnapshot();
             snapshot.Targets = targets.ToArray();
@@ -210,6 +226,7 @@ namespace K13A.TSMP
             snapshot.SendOnChange = sendOnChange.ToArray();
             snapshot.MinSendIntervals = minSendIntervals.ToArray();
             snapshot.SentEvents = sentEvents.ToArray();
+            snapshot.LengthFields = lengthFields.ToArray();
             return snapshot;
         }
 
@@ -229,7 +246,8 @@ namespace K13A.TSMP
             List<int> priorities,
             List<bool> sendOnChange,
             List<float> minSendIntervals,
-            List<string> sentEvents)
+            List<string> sentEvents,
+            List<string> lengthFields)
         {
             if (behaviour == null)
                 return;
@@ -268,6 +286,8 @@ namespace K13A.TSMP
                 sendOnChange.Add(field.Sync.SendOnChange);
                 minSendIntervals.Add(TransSyncSendScheduler.NormalizeInterval(field.Sync.MinSendInterval));
                 sentEvents.Add(field.Sync.SentEvent ?? string.Empty);
+                if (!receive)
+                    lengthFields.Add(field.Sync.LengthBy ?? string.Empty);
             }
 
             if (receive && targets.Count == targetStartCount)
