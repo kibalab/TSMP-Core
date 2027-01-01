@@ -15,6 +15,7 @@ namespace K13A.TSMP
 
         public sealed class Cache
         {
+            public string PreferredCompression;
             public MethodInfo BeforeEncodeMethod;
             public Field[] Fields;
         }
@@ -23,6 +24,7 @@ namespace K13A.TSMP
         {
             public FieldInfo FieldInfo;
             public TransSyncAttribute Sync;
+            public CompressableAttribute Compression;
             public NetworkValueType ValueType;
             public uint VariableHash;
             public FieldInfo EnabledField;
@@ -91,6 +93,7 @@ namespace K13A.TSMP
         private static Cache Build(System.Type type)
         {
             Cache cache = new Cache();
+            cache.PreferredCompression = type.GetCustomAttribute<TSMPCompressionAttribute>(true)?.ProviderId;
             MethodInfo beforeEncode = type.GetMethod(TSMPNetworkBehaviour.BeforeEncodeEventName, MemberFlags);
             // The inherited default hook is empty. Only prepare a manual message for an actual hook.
             if (beforeEncode != null && beforeEncode.DeclaringType != typeof(TSMPNetworkBehaviour) &&
@@ -113,6 +116,7 @@ namespace K13A.TSMP
                 Field field = new Field();
                 field.FieldInfo = fieldInfo;
                 field.Sync = sync;
+                field.Compression = fieldInfo.GetCustomAttribute<CompressableAttribute>();
                 field.ValueType = valueType;
                 field.VariableHash = StableHash.VariableHash(type, fieldInfo.Name, sync.Key);
                 if (!string.IsNullOrEmpty(sync.LengthBy) && sync.Direction != NetworkSyncDirection.ReceiveOnly)
