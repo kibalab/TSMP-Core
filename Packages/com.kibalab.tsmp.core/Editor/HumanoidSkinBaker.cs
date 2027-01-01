@@ -94,10 +94,11 @@ namespace K13A.TSMP.Editor
             for (var t = hips.parent; t && t != root; t = t.parent) RequireUniformScale(t);
             Color[] texels = BuildRigTable(root, hips, human, bones, used, bind, meshToRig.inverse, out int width, out int height);
 
-            Shader poseShader = FindShader("Hidden/TSMP/Humanoid Pose Palette");
             Shader skinShader = FindShader("Hidden/TSMP/Humanoid Skin Palette");
             Shader surface = FindShader("TSMP/Humanoid GPU Skinning");
             var owned = new List<Object>();
+            var poseAssets = new List<Object>();
+            string posePath = null;
             bool created = false;
             bool originallyEnabled = source.enabled;
             Bounds originalBounds = source.localBounds;
@@ -115,13 +116,19 @@ namespace K13A.TSMP.Editor
                 owned.Add(rig);
                 rig.SetPixels(texels);
                 rig.Apply(false, false);
-                var poseMaterial = new Material(poseShader) { name = "Decode Humanoid Pose" };
-                owned.Add(poseMaterial);
                 uint hash = StableHash.VariableHash(typeof(TSMPNetworkHumanoidPoseSync), "poseBytes", "humanoid.pose");
-                poseMaterial.SetVector("_Field", new Vector4(channel, networkId, hash & 65535u, hash >> 16));
-                var pose = Palette("Pose", HumanBones + 2, poseMaterial);
-                owned.Add(pose);
-                if (compression) compression.ConfigurePalette(pose, space, owned);
+                var field = new Vector4(channel, networkId, hash & 65535u, hash >> 16);
+                string key = HumanoidPoseBake.Key(channel, networkId, hash, compression, space);
+                var pose = HumanoidPoseBake.Find(root, key, field);
+                if (!pose)
+                {
+                    var poseMaterial = new Material(FindShader("Hidden/TSMP/Humanoid Pose Palette")) { name = "Decode Humanoid Pose" };
+                    poseAssets.Add(poseMaterial);
+                    poseMaterial.SetVector("_Field", field);
+                    pose = Palette("Pose", HumanBones + 2, poseMaterial);
+                    poseAssets.Add(pose);
+                    if (compression) compression.ConfigurePalette(pose, space, poseAssets);
+                }
                 var skinMaterial = new Material(skinShader) { name = "Build Skin Matrices" };
                 owned.Add(skinMaterial);
                 skinMaterial.SetTexture("_Pose", pose);
@@ -134,6 +141,11 @@ namespace K13A.TSMP.Editor
                     BlendShapeSkinBaker.Apply(expressions, expressionId, channel, sourceMesh, mesh, gpu?.Vertices,
                         meshToRig, materials, owned);
 
+                if (poseAssets.Count != 0)
+                {
+                    posePath = AssetDatabase.GenerateUniqueAssetPath(Path.ChangeExtension(path, null) + " Pose.asset");
+                    HumanoidPoseBake.Save(pose, poseAssets, posePath, key);
+                }
                 AssetDatabase.CreateAsset(mesh, path);
                 created = true;
                 for (int i = 1; i < owned.Count; i++) AssetDatabase.AddObjectToAsset(owned[i], mesh);
@@ -168,6 +180,9 @@ namespace K13A.TSMP.Editor
                 source.localBounds = originalBounds;
                 source.enabled = originallyEnabled;
                 if (created) AssetDatabase.DeleteAsset(path);
+                if (posePath != null) AssetDatabase.DeleteAsset(posePath);
+                foreach (Object item in poseAssets)
+                    if (item && !EditorUtility.IsPersistent(item)) Object.DestroyImmediate(item);
                 foreach (Object item in owned)
                     if (item && !EditorUtility.IsPersistent(item)) Object.DestroyImmediate(item);
                 throw;
