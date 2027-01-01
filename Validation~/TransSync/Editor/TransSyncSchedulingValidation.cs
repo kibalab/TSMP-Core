@@ -30,6 +30,7 @@ public static class TransSyncSchedulingValidation
         Test("First send, unchanged suppression, scalar and in-place array changes", Changes);
         Test("Byte prefixes determine capacity, snapshots and failed-field recovery", Prefix);
         Test("Extension envelope validates marker, version, provider, length and pose layout", Compression);
+        Test("Compression metadata, absent package and precision constraints", CompressionContracts);
         Test("Minimum interval coalesces latest value and SendOnChange=false polls", Intervals);
         Test("Refresh obeys minimum interval, zero disables refresh", Refresh);
         Test("Component send modes override only change filtering and switch live", ComponentModes);
@@ -117,6 +118,35 @@ public static class TransSyncSchedulingValidation
             Check(s.Probe.captures == 7, "BeforeEncode did not run exactly once per attempt");
         }
     }
+    private sealed class TestContext : FieldCompressionContext
+    {
+        public override int MaxPacketSize => 8;
+        public override bool IsLossless => false;
+        public override float MaxError => .1f;
+        public override bool TryCompress(object value, int count, byte[] destination, int offset, int capacity, out int written)
+            => throw new NotSupportedException();
+        public override bool TryDecompress(byte[] source, int offset, int length, out object value)
+            => throw new NotSupportedException();
+    }
+
+    private static void CompressionContracts()
+    {
+        var meta = TransSyncMetadata.GetOrCreate(null, typeof(TransSyncSchedulingProbe));
+        Check(meta.PreferredCompression == "test.absent" &&
+            CompressionProviders.FindDefault<TSMPFieldCompression>(meta.PreferredCompression) == null, "missing provider");
+        var bytes = meta.Fields.Single(x => x.Sync.Key == "bytes");
+        var test = new TestContext();
+        var descriptor = new CompressionFieldDescriptor("bytes", bytes.ValueType, bytes.Compression);
+        Check(descriptor.Capacity == 1000 && !descriptor.Accepts(test), "lossless");
+        Check(meta.Fields.Single(x => x.Sync.Key == "text").Compression == null, "unmarked");
+        foreach (float error in new[] { 0f, .01f, .1f, 1f })
+        {
+            var policy = new CompressableAttribute { MaxError = error };
+            Check(new CompressionFieldDescriptor("float", NetworkValueType.Float32, policy).Accepts(test)
+                == (error >= .1f), "error bound");
+        }
+    }
+
     private static void Compression()
     {
         const uint format = 0x90807060u;
