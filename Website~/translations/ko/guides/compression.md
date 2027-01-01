@@ -11,7 +11,7 @@
 우동 스크립트에 값을 대입해야 한다면 송신 측의 해당 항목을 **None**으로 두세요. Standard (Udon CPU)는 읽기 전용입니다. 시각 효과는 일반 Unity에서 송신하고 [셰이더 채널](shader-receive.md)과 해당 포맷을 읽는 GPU 코드를 사용할 수 있습니다. 이 페이지에서 **네이티브 Unity**로 전환하면 송신 설정을 조작할 수 있습니다.
 :::
 
-Core를 설치하면 [패키지 의존성](../getting-started/installation.md#package-installation)으로 ANDC 라이브러리(`com.kibalab.andc`)가 함께 설치됩니다. 압축이 자동으로 켜지지는 않습니다. ANDC 프로필을 쓰려면 일반 Unity 송수신 양쪽에 선택형 어댑터 `com.kibalab.tsmp.compression.andc`를 추가하세요. 예제는 ANDC 0.2.0-preview.1과 어댑터 0.1.0-preview.1 기준입니다.
+일반 Unity 송수신 양쪽에 [Core를 설치](../getting-started/installation.md#package-installation)하면 TSMP Compression ANDC와 이 어댑터에 필요한 ANDC도 함께 설치됩니다. 어댑터를 따로 설치할 필요 없이 압축을 사용할 대상에 프로필을 지정하면 됩니다.
 
 ## 데이터별로 고르기 {#choose}
 

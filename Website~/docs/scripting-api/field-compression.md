@@ -6,7 +6,7 @@ Use a compressor for selected fields without changing the video codec, replacing
 
 ## Setup {#setup}
 
-1. Core declares `com.kibalab.andc` in its package manifest but does not reference its assembly. To use ANDC profiles in native Unity, add `com.kibalab.tsmp.compression.andc` at both ends. Only the adapter references both assemblies.
+1. Install Core on both native Unity endpoints. Core installs `com.kibalab.tsmp.compression.andc`, which installs `com.kibalab.andc`. Only the adapter assembly references both Core and ANDC. Your component needs only a Core reference.
 2. Add the same component on both ends, match Network IDs, configure sending and receiving as for [TransSync](transsync.md), and apply Setup. Only fields with **both** attributes are selectable.
 3. Select **Compression** beside the sync controls. **Default** follows the inherited class preference; no preference or provider means standard TSMP. **None** disables the component default. Pick a profile asset or create one under **New**. Installing a package alone does not opt in unmarked fields.
 4. Expand **Field Compression**. A specific profile or **None** overrides the component. **Inherit** follows it. The override is stored under the stable key, not the order of fields. Match the profile and schema on the receiver. Keep `cue` standard.

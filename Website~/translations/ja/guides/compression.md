@@ -11,7 +11,7 @@
 Udon スクリプトに値を渡す場合、送信側の該当項目は **None** にしてください。Standard (Udon CPU) は読み取り専用です。映像表現なら通常の Unity から送り、[シェーダーチャンネル](shader-receive.md) と対応する GPU リーダーで受け取れます。このページを**ネイティブ Unity** に切り替えると送信設定を試せます。
 :::
 
-Core の[パッケージ依存](../getting-started/installation.md#package-installation)として ANDC ライブラリ（`com.kibalab.andc`）もインストールされます。圧縮は自動で有効になりません。ANDC プロファイルを使うには通常の Unity の送受信側に任意のアダプター `com.kibalab.tsmp.compression.andc` を追加します。例は ANDC 0.2.0-preview.1 とアダプター 0.1.0-preview.1 を使います。
+通常の Unity の送受信側それぞれに [Core をインストール](../getting-started/installation.md#package-installation)すると、TSMP Compression ANDC と、その依存先の ANDC もインストールされます。アダプターを別途追加する必要はありません。圧縮したい対象にプロファイルを指定してください。
 
 ## 対象に合わせて選ぶ {#choose}
 

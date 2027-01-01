@@ -18,9 +18,9 @@ Without the SDK, the components run as MonoBehaviours. Animator-based humanoid c
 
 Use Core and Luma4 revisions containing standalone Unity support. Older packages may still declare a Worlds SDK dependency in their UPM metadata; merely deleting SDK scripting symbols will not fix those versions.
 
-Core declares `com.kibalab.andc` as a package dependency, not an assembly reference. UPM installs ANDC automatically if your registry offers version `0.2.0-preview.1`. For local packages use **Add package from disk**:
+Core depends on TSMP Compression ANDC (`com.kibalab.tsmp.compression.andc`, `0.1.0-preview.1`), which depends on ANDC (`com.kibalab.andc`, `0.2.0-preview.1`). If your UPM registry provides both versions, UPM installs them automatically when you add Core using **Add package from disk**.
 
-1. If ANDC is not available from the registry, select `Packages/com.kibalab.andc/package.json` from the ANDC checkout first.
+1. Obtain Core and Luma4. If either dependency is missing from your registry, use the local manifest below instead of steps 2–4.
 2. Select Core's `Packages/com.kibalab.tsmp.core/package.json`.
 3. Select Luma4's `Packages/com.kibalab.tsmp.codec.luma4/package.json`.
 4. Wait for package resolution and script compilation.
@@ -31,13 +31,14 @@ Alternatively, point your project's `Packages/manifest.json` dependencies to tho
 {
   "dependencies": {
     "com.kibalab.andc": "file:../../ANDC/Packages/com.kibalab.andc",
+    "com.kibalab.tsmp.compression.andc": "file:../../TSMPCompression-ANDC/Packages/com.kibalab.tsmp.compression.andc",
     "com.kibalab.tsmp.core": "file:../../TSMP-Core/Packages/com.kibalab.tsmp.core",
     "com.kibalab.tsmp.codec.luma4": "file:../../TSMPCodec-Luma4/Packages/com.kibalab.tsmp.codec.luma4"
   }
 }
 ```
 
-Merge these entries into your existing dependencies. Omit the ANDC entry if your registry provides it. UPM does not install VRCSDK.
+Merge the entries into your existing `dependencies` in one edit. If your registry provides both the adapter and ANDC, omit their local entries. UPM does not install VRCSDK.
 
 Do not define `UDONSHARP` or `COMPILER_UDONSHARP` manually in a project without the SDK. If removing an SDK from an existing project, also remove its stale custom scripting symbols.
 
@@ -57,14 +58,14 @@ Add the following repository to VRChat Creator Companion or another VPM-compatib
 https://vpm.kiba.red/
 ```
 
-Install **TSMP Core** and **TSMP Codec Luma4**. VPM resolves the Worlds SDK and ANDC (`>=0.2.0-preview.1`) for Core. Your configured sources must include a compatible ANDC package; enable prereleases if only a preview is available.
+Install **TSMP Core** and **TSMP Codec Luma4**. VPM installs the Worlds SDK and TSMP Compression ANDC (`>=0.1.0-preview.1`) for Core. The adapter pulls in ANDC (`>=0.2.0-preview.1`). Make sure your sources provide both compression packages and enable prereleases if needed.
 
 Wait for package import and the SDK's script compilation to finish, then use the shared controller below. TSMP prepares its Udon components and bindings automatically.
 :::
 
 ## Add the controller {#add-the-controller}
 
-Optional: first verify standard transmission. For a native sender that needs smaller fields, follow [compression setup](../guides/compression.md#requirements). The controller and Luma4 do not install a compression provider.
+First verify standard transmission. Installing the ANDC profiles does not automatically compress every field. To enable compression on a native Unity sender, follow [compression setup](../guides/compression.md#requirements).
 
 In both ordinary Unity and VRChat, drag `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab` into your scene. No conversion command or manual Apply Setup step is needed. Setup creates the required components and discovers installed codecs automatically.
 

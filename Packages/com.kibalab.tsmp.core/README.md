@@ -12,7 +12,7 @@ Windows x64 Mono (managed stripping disabled) is validated with Unity 2022.3.22f
 
 ## Optional field compression
 
-Core installs the ANDC library (`com.kibalab.andc`) through UPM or VPM without referencing its assembly. If the package source does not provide ANDC, add its local package before Core. To use ANDC profiles, install the optional `com.kibalab.tsmp.compression.andc` adapter on both native endpoints. Installing the library alone does not enable compression.
+UPM and VPM install TSMP Compression ANDC (`com.kibalab.tsmp.compression.andc`) with Core. This adapter installs the ANDC library (`com.kibalab.andc`). Both packages must be available from your configured sources. For local checkouts, include all three packages in the project manifest. Only the adapter assembly references both Core and ANDC.
 
 In native Unity, mark a field `[TransSync, Compressable]` and choose a compatible profile in the component's **Compression** settings. **Field Compression** overrides individual fields. No encoder changes or custom byte buffers are needed. Standard fields do not require a provider.
 

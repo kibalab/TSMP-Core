@@ -9,7 +9,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "com.kibalab.andc": "0.2.0-preview.1",
+    "com.kibalab.tsmp.compression.andc": "0.1.0-preview.1",
     "com.unity.ugui": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
@@ -20,7 +20,7 @@
     "com.unity.modules.physics": "1.0.0"
   },
   "vpmDependencies": {
-    "com.kibalab.andc": ">=0.2.0-preview.1",
+    "com.kibalab.tsmp.compression.andc": ">=0.1.0-preview.1",
     "com.vrchat.worlds": ">=3.9.0"
   }
 }

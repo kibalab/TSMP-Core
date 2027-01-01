@@ -58,7 +58,7 @@ Encoder がシーンのデータをピクセルに変換し、キャプチャ・
 
 2. **TSMP Core** と **TSMP Codec Luma4** を一緒にインストールし、インポートが完了するまで待ちます。
 
-Core は ANDC 本体（`com.kibalab.andc`）を依存パッケージとして取得します。登録先に ANDC がない場合は、先にローカルパッケージを追加してください。ANDC の圧縮プロファイルを使う場合のみ、別途アダプター `com.kibalab.tsmp.compression.andc` が必要です。
+Core をインストールすると、TSMP Compression ANDC（`com.kibalab.tsmp.compression.andc`）と、その依存先の ANDC 本体（`com.kibalab.andc`）も自動でインストールされます。登録先に両方のパッケージが必要です。圧縮を使うかどうかはコンポーネントやフィールドごとに選べます。
 
 Core はシーンランタイムとセットアップを、別のコーデックパッケージはピクセルエンコードを担当します。
 
@@ -66,7 +66,7 @@ Core はシーンランタイムとセットアップを、別のコーデック
 <summary><strong>VRCSDK のない通常の Unity で使う場合</strong></summary>
 
 - 通常の Unity 対応を含む Core と Luma4 のリビジョンを使用します。
-- Unity Package Manager の **Add package from disk** で各パッケージの `package.json` を選択します。
+- Unity Package Manager の **Add package from disk** で Core と Luma4 の `package.json` を選択します。レジストリに依存パッケージがない場合は、`Packages/manifest.json` にアダプターと ANDC 本体を含む 4 パッケージのローカルパスをまとめて指定します。
 - 下記と同じ Controller プレハブを使用します。コンポーネントとバインディングは自動準備されます。
 - 検証済みの構成は Windows x64、Mono、managed stripping 無効です。リフレクション・stripping の制限と IL2CPP の検証範囲は[インストールガイド](https://kibalab.github.io/TSMP-Core/ja/docs/getting-started/installation)を参照してください。
 

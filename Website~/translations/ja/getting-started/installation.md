@@ -18,9 +18,9 @@ SDK がない場合、コンポーネントは MonoBehaviour として動作し�
 
 通常の Unity 対応を含む Core と Luma4 を使用してください。古いパッケージでは UPM メタデータにも Worlds SDK への依存が残っている場合があります。その場合、SDK のシンボルを削除するだけでは解決しません。
 
-Core は `com.kibalab.andc` をアセンブリ参照ではなくパッケージ依存として宣言します。設定済みの UPM レジストリに `0.2.0-preview.1` があれば ANDC も自動でインストールされます。ローカルの場合は **Add package from disk** を使います。
+Core は TSMP Compression ANDC（`com.kibalab.tsmp.compression.andc`、`0.1.0-preview.1`）に依存し、このアダプターは ANDC（`com.kibalab.andc`、`0.2.0-preview.1`）に依存します。設定済みの UPM レジストリに両方のバージョンがあれば、**Add package from disk** で Core を追加すると自動でインストールされます。
 
-1. レジストリに ANDC がない場合は、先に ANDC リポジトリの `Packages/com.kibalab.andc/package.json` を選択します。
+1. Core と Luma4 を用意します。レジストリに依存パッケージがそろっていない場合は、手順 2～4 の代わりに下記のローカルマニフェストを使います。
 2. Core の `Packages/com.kibalab.tsmp.core/package.json` を選択します。
 3. Luma4 の `Packages/com.kibalab.tsmp.codec.luma4/package.json` を選択します。
 4. パッケージ解決とスクリプトのコンパイルが完了するまで待ちます。
@@ -31,13 +31,14 @@ Core は `com.kibalab.andc` をアセンブリ参照ではなくパッケージ�
 {
   "dependencies": {
     "com.kibalab.andc": "file:../../ANDC/Packages/com.kibalab.andc",
+    "com.kibalab.tsmp.compression.andc": "file:../../TSMPCompression-ANDC/Packages/com.kibalab.tsmp.compression.andc",
     "com.kibalab.tsmp.core": "file:../../TSMP-Core/Packages/com.kibalab.tsmp.core",
     "com.kibalab.tsmp.codec.luma4": "file:../../TSMPCodec-Luma4/Packages/com.kibalab.tsmp.codec.luma4"
   }
 }
 ```
 
-既存の dependencies に追加します。レジストリが ANDC を提供していれば ANDC の行は省略します。UPM は VRCSDK をインストールしません。
+既存の `dependencies` にこれらの項目をまとめて追加します。レジストリにアダプターと ANDC がそろっていれば、その 2 行は省略できます。UPM は VRCSDK をインストールしません。
 
 SDK のないプロジェクトで `UDONSHARP` や `COMPILER_UDONSHARP` を手動定義しないでください。既存プロジェクトから SDK を削除した場合は、残った SDK 関連のカスタムシンボルも削除します。
 
@@ -57,14 +58,14 @@ VRChat Creator Companion または VPM 対応マネージャーに次のリポ�
 https://vpm.kiba.red/
 ```
 
-**TSMP Core** と **TSMP Codec Luma4** をインストールします。VPM は Core に必要な Worlds SDK と ANDC（`>=0.2.0-preview.1`）も取得します。登録先に互換性のある ANDC が必要です。プレビュー版のみの場合はプレリリースを有効にします。
+**TSMP Core** と **TSMP Codec Luma4** をインストールします。VPM は Core に必要な Worlds SDK と TSMP Compression ANDC（`>=0.1.0-preview.1`）、さらにアダプターに必要な ANDC（`>=0.2.0-preview.1`）を取得します。登録先に両方の圧縮パッケージがあることを確認し、必要に応じてプレリリースを有効にしてください。
 
 パッケージの import と SDK のスクリプトコンパイルが完了したら、下記の共通コントローラーを使用します。Udon コンポーネントとバインディングは TSMP が自動で準備します。
 :::
 
 ## コントローラーを配置する {#add-the-controller}
 
-まず標準形式で送受信を確認します。通常の Unity 送信側でフィールドを小さくしたい場合は[圧縮設定](../guides/compression.md#requirements)を参照してください。コントローラーと Luma4 だけでは圧縮プロバイダーは追加されません。
+まず標準形式で送受信を確認します。ANDC プロファイルがインストールされても、すべてのフィールドが自動で圧縮されるわけではありません。通常の Unity 送信側で圧縮を使う場合は[圧縮設定](../guides/compression.md#requirements)を参照してください。
 
 通常の Unity と VRChat のどちらでも `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab` をシーンにドラッグします。変換メニューや手動の Apply Setup は不要です。Setup が必要なコンポーネントを作成し、インストール済みのコーデックを自動で検出します。
 

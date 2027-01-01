@@ -11,7 +11,7 @@ For native Unity CPU playback, update the receiver first, then the sender. Use m
 For an Udon script receiving a value, leave the corresponding sender on **None**. Standard (Udon CPU) is read-only. For visuals, a native Unity sender can instead feed a [shader channel](shader-receive.md) with a matching GPU reader. Switch this page to **Native Unity** to try the sender controls.
 :::
 
-Core installs the ANDC library (`com.kibalab.andc`) as a [package dependency](../getting-started/installation.md#package-installation). Compression stays off unless configured. To use ANDC profiles, add the optional adapter `com.kibalab.tsmp.compression.andc` to both native endpoints. These examples use ANDC 0.2.0-preview.1 and adapter 0.1.0-preview.1.
+[Installing Core](../getting-started/installation.md#package-installation) on both native Unity endpoints also installs TSMP Compression ANDC and its dependency, ANDC. You do not need to install the adapter separately. Choose a profile to use compression.
 
 ## Pick the data to compress {#choose}
 
