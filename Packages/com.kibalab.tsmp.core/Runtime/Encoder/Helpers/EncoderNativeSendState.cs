@@ -143,6 +143,8 @@ namespace K13A.TSMP
                     }
                     entry.PendingOffset = offset;
                     entry.PendingLength = length;
+                    if (_scratch[NetworkFrameProtocol.VariableValueTypeOffset] == NetworkFrameProtocol.ValueTypeCompressed)
+                        payload[NetworkFrameProtocol.NetworkVersionMinorOffset] = NetworkFrameProtocol.CompressedFieldsMinor;
                     System.Array.Copy(_scratch, 0, payload, offset, length);
                     offset += length;
                     variableCount++;
