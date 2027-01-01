@@ -44,6 +44,7 @@ public static class TransSyncSchedulingValidation
         Test("NaN, infinity and negative intervals normalize to zero", InvalidIntervals);
         Test("Snapshot and editor binding generation preserve all scheduling options", Metadata);
 #if !UDONSHARP
+        Test("Compression overrides survive multi-edit, Undo and prefab serialization", CompressionInspector);
         Test("Native BeforeEncode manual writes remain independent of automatic scheduling", ManualWrites);
 #endif
         Finish();
@@ -95,6 +96,43 @@ public static class TransSyncSchedulingValidation
     }
 
     private static uint Hash(string key) => StableHash.VariableHash(typeof(TransSyncSchedulingProbe), key, key);
+#if !UDONSHARP
+    private static void CompressionInspector()
+    {
+        var a = Create("First");
+        var b = Create("Second");
+        var assign = Type.GetType("K13A.TSMP.Editor.FieldCompressionInspector, K13A.TSMP.Core.Editor", true)
+            .GetMethod("Assign", BindingFlags.NonPublic | BindingFlags.Static);
+        string path = AssetDatabase.GenerateUniqueAssetPath("Assets/CompressionSelection.prefab");
+        try
+        {
+            b.fieldCompression.fields = new[] { new FieldCompressionOverride { key = "other", maxBytes = 20 } };
+            void Select(string key) => assign.Invoke(null, new object[] { new Object[] { a, b }, key, FieldCompressionMode.None, null });
+            Undo.IncrementCurrentGroup();
+            Select(null);
+            Select("bytes");
+            Undo.FlushUndoRecordObjects();
+            Check(a.fieldCompression.mode == FieldCompressionMode.None && b.fieldCompression.mode == FieldCompressionMode.None &&
+                b.fieldCompression.Find("bytes").mode == FieldCompressionMode.None &&
+                b.fieldCompression.Find("bytes").maxBytes == 0 && b.fieldCompression.Find("other").maxBytes == 20, "multi-edit");
+            Undo.PerformUndo();
+            Check(a.fieldCompression.mode == FieldCompressionMode.Default && b.fieldCompression.Find("bytes") == null, "undo");
+            Select("bytes");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(a.gameObject, path);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            var settings = instance.GetComponent<TransSyncSchedulingProbe>().fieldCompression;
+            Check(settings.Find("bytes").mode == FieldCompressionMode.None && settings.Find("bytes").fallbackToStandard, "prefab");
+            Object.DestroyImmediate(instance);
+        }
+        finally
+        {
+            AssetDatabase.DeleteAsset(path);
+            Object.DestroyImmediate(a.gameObject);
+            Object.DestroyImmediate(b.gameObject);
+        }
+    }
+#endif
+
     private static void Changes()
     {
         using (var s = new Sender())

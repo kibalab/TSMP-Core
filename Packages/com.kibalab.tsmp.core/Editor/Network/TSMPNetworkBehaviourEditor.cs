@@ -31,6 +31,7 @@ namespace K13A.TSMP.Editor
         };
 
         private bool _networkIdUnlocked;
+        private readonly FieldCompressionInspector _fieldCompression = new FieldCompressionInspector();
 
         public override void OnInspectorGUI()
         {
@@ -54,6 +55,7 @@ namespace K13A.TSMP.Editor
             DrawNetworkIdProperty();
             DrawProperty("sendMode");
             NetworkEditorUtil.DrawReceiveProperties(serializedObject, supportsContinuous);
+            _fieldCompression.Draw(serializedObject);
             DrawTransSyncCollisionWarnings();
 #if UDONSHARP
             UdonSharpGUI.DrawUILine();
