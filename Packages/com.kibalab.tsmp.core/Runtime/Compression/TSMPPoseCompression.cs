@@ -4,9 +4,8 @@ using UnityEngine;
 
 namespace K13A.TSMP
 {
-    public abstract class TSMPPoseCompression : ScriptableObject
+    public abstract class TSMPPoseCompression : TSMPCompressionProfile
     {
-        public abstract uint FormatId { get; }
         public abstract bool TryCreateContext(PoseLayout layout, out PoseCompressionContext context, out string error);
     }
 
