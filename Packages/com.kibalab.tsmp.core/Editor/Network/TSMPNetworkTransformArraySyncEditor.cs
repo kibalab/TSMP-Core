@@ -11,7 +11,6 @@ namespace K13A.TSMP.Editor
         {
             serializedObject.Update();
             DrawTSMPNetworkSection(true);
-            CompressionInspector.Draw<TSMPArrayCompression>(serializedObject);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("targets"), true);
             using (new EditorGUI.DisabledScope(true)) DrawProperty("encodedBytes");
             serializedObject.ApplyModifiedProperties();
