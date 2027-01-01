@@ -1374,6 +1374,16 @@ namespace K13A.TSMP.Udon
                 if (!NetworkFrameReader.TryReadVariableEntry(_payloadBytes, cursor, bodyEnd, out variableHash, out valueType, out valueOffset, out valueLength, out nextEntryOffset))
                     return FailNetworkFrame("VariableState value is malformed.");
 
+                if (valueType == NetworkFrameProtocol.ValueTypeCompressed)
+                {
+                    int sourceType;
+                    uint format;
+                    if (!CompressionPacket.TryReadFieldHeader(_payloadBytes, valueOffset, valueLength, out sourceType, out format))
+                    {
+                        cursor = nextEntryOffset;
+                        continue;
+                    }
+                }
                 if (_stageShaderFields)
                     _stagedCount = ShaderReceiveAtlas.Stage(ref _stagedFields, _stagedCount, networkId,
                         variableHash, valueType, valueOffset, valueLength);

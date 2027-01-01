@@ -4,6 +4,7 @@ namespace K13A.TSMP
     {
         public const byte NetworkVersionMajor = 1;
         public const byte NetworkVersionMinor = 0;
+        public const byte CompressedFieldsMinor = 1;
         public const int ByteBytes = 1;
         public const int ByteMaxValue = 255;
         public const int BoolBytes = ByteBytes;
@@ -67,5 +68,6 @@ namespace K13A.TSMP
         public const int ValueTypeVector3Array = (int)NetworkValueType.Vector3Array;
         public const int ValueTypeQuaternionArray = (int)NetworkValueType.QuaternionArray;
         public const int ValueTypeUTF8StringArray = (int)NetworkValueType.UTF8StringArray;
+        public const int ValueTypeCompressed = (int)NetworkValueType.Compressed;
     }
 }

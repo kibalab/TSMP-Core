@@ -31,6 +31,7 @@ public static class TransSyncSchedulingValidation
         Test("Byte prefixes determine capacity, snapshots and failed-field recovery", Prefix);
         Test("Extension envelope validates marker, version, provider, length and pose layout", Compression);
         Test("Compression metadata, absent package and precision constraints", CompressionContracts);
+        Test("Compressed field framing, type isolation and damaged packet boundaries", CompressedWire);
         Test("Minimum interval coalesces latest value and SendOnChange=false polls", Intervals);
         Test("Refresh obeys minimum interval, zero disables refresh", Refresh);
         Test("Component send modes override only change filtering and switch live", ComponentModes);
@@ -165,6 +166,39 @@ public static class TransSyncSchedulingValidation
             => throw new NotSupportedException();
         public override bool TryDecompress(byte[] source, int offset, int length, out object value)
             => throw new NotSupportedException();
+    }
+
+    private static void CompressedWire()
+    {
+        const uint hash = 0x12345678u;
+        var bytes = new byte[32];
+        int at = NetworkFrameWriter.BeginVariableValue(bytes, 2, hash, (int)NetworkValueType.Compressed);
+        Check(CompressionPacket.TryWriteFieldHeader(bytes, at, 13, 0x43444E41u), "write");
+        bytes[at + 7] = 99;
+        int end = at + 8;
+        Check(NetworkFrameWriter.EndVariableValue(bytes, 2, end), "length");
+        Check(bytes.Skip(2).Take(15).SequenceEqual(new byte[] {
+            120, 86, 52, 18, 16, 8, 0, 13, 128, 1, 65, 78, 68, 67, 99
+        }), "unexpected datagram");
+        Check(NetworkFrameReader.TryReadVariableEntry(bytes, 2, end, out var id, out int type,
+            out int offset, out int length, out int next) && id == hash && next == end &&
+            type == 16 && offset == at && length == 8, "frame reader");
+        Check(CompressionPacket.TryReadFieldHeader(bytes, at, length, out int source, out uint format) &&
+            source == 13 && format == 0x43444E41u, "read");
+        Check(!NetworkValueCodec.IsValueLengthValid(type, length) &&
+            !NetworkFrameReader.TryReadRpcArgument(bytes, 6, end, out _, out _, out _, out _), "legacy / RPC isolation");
+        Check(!NetworkFrameReader.TryReadVariableEntry(bytes, 2, end - 1, out _, out _, out _, out _, out _), "truncated");
+        foreach (int bad in new[] { -1, 0, 7, 24, int.MaxValue })
+            Check(!CompressionPacket.TryReadFieldHeader(bytes, at, bad, out _, out _), "bounds");
+        foreach (int index in new[] { 0, 1, 2 })
+        {
+            byte valid = bytes[at + index];
+            bytes[at + index] = 16;
+            Check(!CompressionPacket.TryReadFieldHeader(bytes, at, length, out _, out _), "invalid field header");
+            bytes[at + index] = valid;
+        }
+        Array.Clear(bytes, at + 3, 4);
+        Check(!CompressionPacket.TryReadFieldHeader(bytes, at, length, out _, out _), "zero format");
     }
 
     private static void CompressionContracts()
