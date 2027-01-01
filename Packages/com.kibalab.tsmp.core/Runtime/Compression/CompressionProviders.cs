@@ -58,9 +58,12 @@ namespace K13A.TSMP
         private static IEnumerable<Type> GetPlayerTypes()
         {
             var profile = typeof(TSMPCompressionProfile);
+            string core = profile.Assembly.GetName().Name;
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (assembly.IsDynamic) continue;
+                if (assembly != profile.Assembly &&
+                    !Array.Exists(assembly.GetReferencedAssemblies(), name => name.Name == core)) continue;
                 Type[] types;
                 try { types = assembly.GetTypes(); }
                 catch (ReflectionTypeLoadException e) { types = e.Types; }
