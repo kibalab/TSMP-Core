@@ -81,6 +81,9 @@ namespace K13A.TSMP.Udon
         public int packetByteLimit;
         [Tooltip("Send the standard packet if compression fails and the packet fits the byte limit.")]
         public bool fallbackToStandard = true;
+        [System.NonSerialized] public string lastCompressionError;
+        private PoseStream _sender;
+        private PoseStream _receiver;
 #endif
         public bool includeFingerBones = true;
         [UnityEngine.Serialization.FormerlySerializedAs("localSimulationRoots")]
@@ -101,7 +104,7 @@ namespace K13A.TSMP.Udon
         [HideInInspector] public int encodedRootMotionBytes;
 
         [HideInInspector]
-        [TransSync("humanoid.pose")]
+        [TransSync("humanoid.pose", LengthBy = nameof(encodedPoseBytes))]
 #if UDONSHARP || COMPILER_UDONSHARP
         [FieldChangeCallback(nameof(PoseBytes))]
 #endif
@@ -185,6 +188,9 @@ namespace K13A.TSMP.Udon
 
         private void OnDisable()
         {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            ReleasePoseStreams();
+#endif
             _handReceiveInitialized = false;
             _fixedParents = null;
         }
@@ -280,6 +286,35 @@ namespace K13A.TSMP.Udon
             int count = _activeBoneCount;
             int rootMotionBytes = hasRootMotionPosition ? PoseRootMotionBytes : 0;
             int requiredBytes = PoseHeaderBytes + count * PoseBoneBytes + rootMotionBytes;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            if (compression)
+            {
+                if (_sender == null || !_sender.Matches(compression, rootSyncSpace))
+                {
+                    _sender?.Dispose();
+                    _sender = new PoseStream(compression, rootSyncSpace, _activeBoneIds, _activeBoneTargets, count, false);
+                }
+                encodedPoseBytes = _sender.Capture(rootTarget, animator ? animator.transform : null, packetByteLimit);
+                lastCompressionError = _sender.Error;
+                encodedRootMotionBytes = 0;
+                if (encodedPoseBytes > 0)
+                {
+                    poseBytes = _sender.Packet;
+                    validBoneCount = count;
+                    return;
+                }
+                if (!fallbackToStandard || (packetByteLimit > 0 && requiredBytes > packetByteLimit))
+                {
+                    poseBytes = System.Array.Empty<byte>();
+                    return;
+                }
+            }
+            else
+            {
+                if (_sender != null) ReleasePoseStreams();
+                lastCompressionError = null;
+            }
+#endif
             if (poseBytes == null || poseBytes.Length != requiredBytes)
                 poseBytes = new byte[requiredBytes];
 
@@ -1264,6 +1299,9 @@ namespace K13A.TSMP.Udon
 
         private void RebuildActiveBoneIndices()
         {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            ReleasePoseStreams();
+#endif
             _sendBoneListDirty = false;
             int rootCount = excludedSendBoneRoots != null ? excludedSendBoneRoots.Length : 0;
             if (rootCount == 0)
@@ -1306,6 +1344,16 @@ namespace K13A.TSMP.Udon
             _activeBoneCount = count;
             validBoneCount = count;
         }
+
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        private void ReleasePoseStreams()
+        {
+            _sender?.Dispose();
+            _receiver?.Dispose();
+            _sender = null;
+            _receiver = null;
+        }
+#endif
 
         private bool CanResolveHumanoidBones()
         {

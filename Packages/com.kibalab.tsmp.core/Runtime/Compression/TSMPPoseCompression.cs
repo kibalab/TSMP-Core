@@ -6,6 +6,7 @@ namespace K13A.TSMP
 {
     public abstract class TSMPPoseCompression : TSMPCompressionProfile
     {
+        public virtual PoseLayout GetReceiveLayout(Udon.HumanoidRootSyncSpace space) => null;
         public abstract bool TryCreateContext(PoseLayout layout, out PoseCompressionContext context, out string error);
     }
 
