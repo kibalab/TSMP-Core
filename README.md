@@ -58,6 +58,8 @@ Encoder がシーンのデータをピクセルに変換し、キャプチャ・
 
 2. **TSMP Core** と **TSMP Codec Luma4** を一緒にインストールし、インポートが完了するまで待ちます。
 
+Core は ANDC 本体（`com.kibalab.andc`）を依存パッケージとして取得します。登録先に ANDC がない場合は、先にローカルパッケージを追加してください。ANDC の圧縮プロファイルを使う場合のみ、別途アダプター `com.kibalab.tsmp.compression.andc` が必要です。
+
 Core はシーンランタイムとセットアップを、別のコーデックパッケージはピクセルエンコードを担当します。
 
 <details>

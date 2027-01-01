@@ -6,12 +6,12 @@
 
 :::choice platform required
 ::case unity
-일반 Unity에서 CPU로 수신할 때는 **수신기부터** 업데이트하고 송신기를 맞추세요. 양쪽 모두 **Compression**을 지원하는 같은 Core 리비전을 사용합니다. ANDC를 선택했다면 아래 두 패키지를 양쪽에 설치합니다. 압축 필드를 모르는 구형 디코더는 RPC까지 포함한 프레임 전체를 버릴 수 있습니다.
+일반 Unity에서 CPU로 수신할 때는 **수신기부터** 업데이트하고 송신기를 맞추세요. 양쪽 모두 **Compression**을 지원하는 같은 Core 리비전을 사용합니다. 압축 필드를 모르는 구형 디코더는 RPC까지 포함한 프레임 전체를 버릴 수 있습니다.
 ::case vrchat
 우동 스크립트에 값을 대입해야 한다면 송신 측의 해당 항목을 **None**으로 두세요. Standard (Udon CPU)는 읽기 전용입니다. 시각 효과는 일반 Unity에서 송신하고 [셰이더 채널](shader-receive.md)과 해당 포맷을 읽는 GPU 코드를 사용할 수 있습니다. 이 페이지에서 **네이티브 Unity**로 전환하면 송신 설정을 조작할 수 있습니다.
 :::
 
-ANDC는 선택 사항입니다. 로컬 패키지를 가지고 있다면 Package Manager의 **Add package from disk**에서 각 `package.json`을 엽니다. `com.kibalab.andc`를 먼저 설치하고 연결 패키지 `com.kibalab.tsmp.compression.andc`를 설치하세요. 두 패키지를 연결하는 것은 어댑터뿐입니다. 이 예제는 과거 베타가 아닌 현재 Core와 ANDC 0.2.0-preview.1, 어댑터 0.1.0-preview.1 기준입니다.
+Core를 설치하면 [패키지 의존성](../getting-started/installation.md#package-installation)으로 ANDC 라이브러리(`com.kibalab.andc`)가 함께 설치됩니다. 압축이 자동으로 켜지지는 않습니다. ANDC 프로필을 쓰려면 일반 Unity 송수신 양쪽에 선택형 어댑터 `com.kibalab.tsmp.compression.andc`를 추가하세요. 예제는 ANDC 0.2.0-preview.1과 어댑터 0.1.0-preview.1 기준입니다.
 
 ## 데이터별로 고르기 {#choose}
 

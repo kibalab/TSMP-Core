@@ -48,7 +48,7 @@ namespace K13A.TSMP.Examples
 
 ## 독립 압축기 만들기 {#provider}
 
-`K13A.TSMP.Core`를 참조하는 별도 어셈블리의 `RepeatByteCompression.cs`에 넣습니다. ANDC는 필요 없습니다. 본문은 반복 횟수와 바이트 하나이며 값이 섞이면 압축하지 않습니다. 제공자 ID는 에디터에서 클래스를 찾고 0이 아닌 FormatId는 이진 형식을 식별합니다. 배포할 때는 고유한 두 ID를 지정하세요.
+`K13A.TSMP.Core`를 참조하는 별도 어셈블리의 `RepeatByteCompression.cs`에 넣습니다. 이 압축기에는 ANDC 어셈블리 참조가 필요 없습니다. 본문은 반복 횟수와 바이트 하나이며 값이 섞이면 압축하지 않습니다. 제공자 ID는 에디터에서 클래스를 찾고 0이 아닌 FormatId는 이진 형식을 식별합니다. 배포할 때는 고유한 두 ID를 지정하세요.
 
 ```csharp
 #if !UDONSHARP && !COMPILER_UDONSHARP

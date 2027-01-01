@@ -18,9 +18,9 @@ Without the SDK, the components run as MonoBehaviours. Animator-based humanoid c
 
 Use Core and Luma4 revisions containing standalone Unity support. Older packages may still declare a Worlds SDK dependency in their UPM metadata; merely deleting SDK scripting symbols will not fix those versions.
 
-The validated installation method is **Add package from disk** in Unity Package Manager:
+Core declares `com.kibalab.andc` as a package dependency, not an assembly reference. UPM installs ANDC automatically if your registry offers version `0.2.0-preview.1`. For local packages use **Add package from disk**:
 
-1. Obtain Core and Luma4 package sources.
+1. If ANDC is not available from the registry, select `Packages/com.kibalab.andc/package.json` from the ANDC checkout first.
 2. Select Core's `Packages/com.kibalab.tsmp.core/package.json`.
 3. Select Luma4's `Packages/com.kibalab.tsmp.codec.luma4/package.json`.
 4. Wait for package resolution and script compilation.
@@ -30,13 +30,14 @@ Alternatively, point your project's `Packages/manifest.json` dependencies to tho
 ```json
 {
   "dependencies": {
+    "com.kibalab.andc": "file:../../ANDC/Packages/com.kibalab.andc",
     "com.kibalab.tsmp.core": "file:../../TSMP-Core/Packages/com.kibalab.tsmp.core",
     "com.kibalab.tsmp.codec.luma4": "file:../../TSMPCodec-Luma4/Packages/com.kibalab.tsmp.codec.luma4"
   }
 }
 ```
 
-Merge these entries into your existing dependencies; do not replace the whole manifest. UPM installs Unity module dependencies without installing VRCSDK. The VPM SDK requirements are separate from UPM dependencies.
+Merge these entries into your existing dependencies. Omit the ANDC entry if your registry provides it. UPM does not install VRCSDK.
 
 Do not define `UDONSHARP` or `COMPILER_UDONSHARP` manually in a project without the SDK. If removing an SDK from an existing project, also remove its stale custom scripting symbols.
 
@@ -56,7 +57,7 @@ Add the following repository to VRChat Creator Companion or another VPM-compatib
 https://vpm.kiba.red/
 ```
 
-Install **TSMP Core** and **TSMP Codec Luma4**, or the TSMP bundle containing both. VPM metadata retains the Worlds SDK dependency for this installation route.
+Install **TSMP Core** and **TSMP Codec Luma4**. VPM resolves the Worlds SDK and ANDC (`>=0.2.0-preview.1`) for Core. Your configured sources must include a compatible ANDC package; enable prereleases if only a preview is available.
 
 Wait for package import and the SDK's script compilation to finish, then use the shared controller below. TSMP prepares its Udon components and bindings automatically.
 :::

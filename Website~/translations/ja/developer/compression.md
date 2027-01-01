@@ -48,7 +48,7 @@ namespace K13A.TSMP.Examples
 
 ## 独自プロバイダーを作る {#provider}
 
-`K13A.TSMP.Core` を参照する別アセンブリに `RepeatByteCompression.cs` として置きます。ANDC は不要です。本文は繰り返し回数と値の2バイトで、異なる値が混じると圧縮を断ります。プロバイダー ID はエディターでクラスを選び、0 以外の FormatId はバイナリ形式を識別します。配布時は独自の ID を割り当ててください。
+`K13A.TSMP.Core` を参照する別アセンブリに `RepeatByteCompression.cs` として置きます。この実装に ANDC のアセンブリ参照は不要です。本文は繰り返し回数と値の2バイトで、異なる値が混じると圧縮を断ります。プロバイダー ID はエディターでクラスを選び、0 以外の FormatId はバイナリ形式を識別します。配布時は独自の ID を割り当ててください。
 
 ```csharp
 #if !UDONSHARP && !COMPILER_UDONSHARP

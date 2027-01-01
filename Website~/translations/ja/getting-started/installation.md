@@ -18,9 +18,9 @@ SDK がない場合、コンポーネントは MonoBehaviour として動作し�
 
 通常の Unity 対応を含む Core と Luma4 を使用してください。古いパッケージでは UPM メタデータにも Worlds SDK への依存が残っている場合があります。その場合、SDK のシンボルを削除するだけでは解決しません。
 
-検証済みのインストール方法は Unity Package Manager の **Add package from disk** です。
+Core は `com.kibalab.andc` をアセンブリ参照ではなくパッケージ依存として宣言します。設定済みの UPM レジストリに `0.2.0-preview.1` があれば ANDC も自動でインストールされます。ローカルの場合は **Add package from disk** を使います。
 
-1. Core と Luma4 のパッケージソースを用意します。
+1. レジストリに ANDC がない場合は、先に ANDC リポジトリの `Packages/com.kibalab.andc/package.json` を選択します。
 2. Core の `Packages/com.kibalab.tsmp.core/package.json` を選択します。
 3. Luma4 の `Packages/com.kibalab.tsmp.codec.luma4/package.json` を選択します。
 4. パッケージ解決とスクリプトのコンパイルが完了するまで待ちます。
@@ -30,13 +30,14 @@ SDK がない場合、コンポーネントは MonoBehaviour として動作し�
 ```json
 {
   "dependencies": {
+    "com.kibalab.andc": "file:../../ANDC/Packages/com.kibalab.andc",
     "com.kibalab.tsmp.core": "file:../../TSMP-Core/Packages/com.kibalab.tsmp.core",
     "com.kibalab.tsmp.codec.luma4": "file:../../TSMPCodec-Luma4/Packages/com.kibalab.tsmp.codec.luma4"
   }
 }
 ```
 
-既存の dependencies に追加し、manifest 全体を置き換えないでください。UPM は Unity モジュールの依存を解決しますが、VRCSDK は追加しません。VPM の SDK 要件と UPM の依存は別々です。
+既存の dependencies に追加します。レジストリが ANDC を提供していれば ANDC の行は省略します。UPM は VRCSDK をインストールしません。
 
 SDK のないプロジェクトで `UDONSHARP` や `COMPILER_UDONSHARP` を手動定義しないでください。既存プロジェクトから SDK を削除した場合は、残った SDK 関連のカスタムシンボルも削除します。
 
@@ -56,7 +57,7 @@ VRChat Creator Companion または VPM 対応マネージャーに次のリポ�
 https://vpm.kiba.red/
 ```
 
-**TSMP Core** と **TSMP Codec Luma4**、または両方を含む TSMP バンドルをインストールします。この経路では VPM メタデータの Worlds SDK 依存を維持しています。
+**TSMP Core** と **TSMP Codec Luma4** をインストールします。VPM は Core に必要な Worlds SDK と ANDC（`>=0.2.0-preview.1`）も取得します。登録先に互換性のある ANDC が必要です。プレビュー版のみの場合はプレリリースを有効にします。
 
 パッケージの import と SDK のスクリプトコンパイルが完了したら、下記の共通コントローラーを使用します。Udon コンポーネントとバインディングは TSMP が自動で準備します。
 :::

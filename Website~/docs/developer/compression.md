@@ -48,7 +48,7 @@ Do not wrap the already packed `poseBytes`, `blendShapeBytes` or `transformBytes
 
 ## Build an independent provider {#provider}
 
-Place this in `RepeatByteCompression.cs` in a separate assembly referencing `K13A.TSMP.Core`. It needs no ANDC package. Its body is a run length followed by the repeated byte. It declines mixed data. The provider ID selects a class in the editor; the nonzero FormatId identifies the actual binary format. Assign your own identifiers before shipping.
+Place this in `RepeatByteCompression.cs` in a separate assembly referencing `K13A.TSMP.Core`. The provider needs no ANDC assembly reference. Its body is a run length followed by the repeated byte. It declines mixed data. The provider ID selects a class in the editor; the nonzero FormatId identifies the actual binary format. Assign your own identifiers before shipping.
 
 ```csharp
 #if !UDONSHARP && !COMPILER_UDONSHARP

@@ -6,7 +6,7 @@
 
 ## 설정 {#setup}
 
-1. 일반 Unity에서는 송수신 양쪽에 호환되는 압축기를 설치하세요. ANDC를 쓰려면 이 API가 포함된 Core와 `com.kibalab.andc`, `com.kibalab.tsmp.compression.andc`가 필요합니다. Core와 ANDC는 서로 직접 참조하지 않습니다.
+1. Core는 패키지 정의에 `com.kibalab.andc`를 선언하지만 해당 어셈블리는 참조하지 않습니다. 일반 Unity에서 ANDC 프로필을 사용하려면 양쪽에 `com.kibalab.tsmp.compression.andc`를 추가하세요. 두 어셈블리를 모두 참조하는 것은 어댑터뿐입니다.
 2. 송수신 양쪽에 같은 컴포넌트를 붙이고 Network ID를 맞춥니다. [TransSync](transsync.md)와 동일하게 송수신 대상을 설정하고 Setup을 적용합니다. **두 어트리뷰트가 모두 붙은 필드**만 선택 목록에 표시됩니다.
 3. 동기화 옵션 옆 **Compression**에서 컴포넌트 기본값을 고릅니다. **Default**는 상속된 클래스의 선호 압축기를 따르며, 선호값이나 제공 패키지가 없으면 표준 TSMP를 씁니다. **None**은 컴포넌트 기본 압축을 끕니다. 기존 프로필을 고르거나 **New**에서 만들 수도 있습니다. 패키지를 설치해도 표시하지 않은 필드는 바뀌지 않습니다.
 4. **Field Compression**을 펼칩니다. 필드에서 지정한 프로필이나 **None**이 컴포넌트 설정보다 우선합니다. **Inherit**는 컴포넌트를 따릅니다. 설정은 필드 순서가 아닌 키로 저장됩니다. 수신 측 프로필과 스키마도 맞추세요. 예제의 `cue`는 항상 표준 형식입니다.

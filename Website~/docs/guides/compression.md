@@ -6,12 +6,12 @@ When a pose or a group of lights no longer fits in one frame, reduce the bytes *
 
 :::choice platform required
 ::case unity
-For native Unity CPU playback, update the receiver first, then the sender. Use matching Core revisions that expose **Compression**. For ANDC install both packages below on each side. A decoder predating compressed fields may reject an entire frame, RPCs included.
+For native Unity CPU playback, update the receiver first, then the sender. Use matching Core revisions that expose **Compression**. A decoder predating compressed fields may reject an entire frame, RPCs included.
 ::case vrchat
 For an Udon script receiving a value, leave the corresponding sender on **None**. Standard (Udon CPU) is read-only. For visuals, a native Unity sender can instead feed a [shader channel](shader-receive.md) with a matching GPU reader. Switch this page to **Native Unity** to try the sender controls.
 :::
 
-ANDC is optional. In Package Manager, use **Add package from disk** with each package's `package.json` if you have the local packages. Install `com.kibalab.andc` first, then the adapter `com.kibalab.tsmp.compression.andc`. Only the adapter connects the two packages. These examples use ANDC 0.2.0-preview.1 and adapter 0.1.0-preview.1 with current Core, not the archived beta.
+Core installs the ANDC library (`com.kibalab.andc`) as a [package dependency](../getting-started/installation.md#package-installation). Compression stays off unless configured. To use ANDC profiles, add the optional adapter `com.kibalab.tsmp.compression.andc` to both native endpoints. These examples use ANDC 0.2.0-preview.1 and adapter 0.1.0-preview.1.
 
 ## Pick the data to compress {#choose}
 

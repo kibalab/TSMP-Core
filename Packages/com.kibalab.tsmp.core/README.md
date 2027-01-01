@@ -12,6 +12,8 @@ Windows x64 Mono (managed stripping disabled) is validated with Unity 2022.3.22f
 
 ## Optional field compression
 
+Core installs the ANDC library (`com.kibalab.andc`) through UPM or VPM without referencing its assembly. If the package source does not provide ANDC, add its local package before Core. To use ANDC profiles, install the optional `com.kibalab.tsmp.compression.andc` adapter on both native endpoints. Installing the library alone does not enable compression.
+
 In native Unity, mark a field `[TransSync, Compressable]` and choose a compatible profile in the component's **Compression** settings. **Field Compression** overrides individual fields. No encoder changes or custom byte buffers are needed. Standard fields do not require a provider.
 
 Upgrade receivers before enabling compressed traffic. For VRChat, consume compressed data through the shader channel, not CPU Udon variables. See the manual under **Scripting API > Field compression** for the wire format, a shader example and provider requirements.
