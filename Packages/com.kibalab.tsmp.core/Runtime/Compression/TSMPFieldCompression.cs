@@ -12,8 +12,7 @@ namespace K13A.TSMP
         public float MaxError { get; }
         public int MaxBytes { get; }
 
-        public CompressionFieldDescriptor(string key, NetworkValueType type, CompressableAttribute policy,
-            int inferredCapacity = 0)
+        public CompressionFieldDescriptor(string key, NetworkValueType type, CompressableAttribute policy)
         {
             if (string.IsNullOrEmpty(key)) throw new ArgumentException("Missing field key.", nameof(key));
             if (policy == null) throw new ArgumentNullException(nameof(policy));
@@ -23,9 +22,7 @@ namespace K13A.TSMP
                 throw new ArgumentException("Invalid capacity, byte limit or maximum error.", nameof(policy));
             Key = key;
             Type = type;
-            Capacity = policy.Capacity > 0 ? policy.Capacity : inferredCapacity;
-            if (Capacity < 0 || Capacity > ushort.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(inferredCapacity));
+            Capacity = policy.Capacity;
             Lossless = policy.Lossless || policy.MaxError == 0;
             MaxError = policy.MaxError;
             MaxBytes = policy.MaxBytes;
