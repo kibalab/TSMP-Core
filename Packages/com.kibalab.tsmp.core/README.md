@@ -10,6 +10,12 @@ Existing scene instances retain their original prefab through `Samples/Legacy/TS
 
 Windows x64 Mono (managed stripping disabled) is validated with Unity 2022.3.22f1. VRChat player capture requires the SDK; Animator-based humanoid capture and pose reception do not. IL2CPP and stripping require separate validation of reflection-based fields and RPC methods. See the installation guide for local package paths and migration details.
 
+## Optional field compression
+
+In native Unity, mark a field `[TransSync, Compressable]` and choose a compatible profile in the component's **Compression** settings. **Field Compression** overrides individual fields. No encoder changes or custom byte buffers are needed. Standard fields do not require a provider.
+
+Upgrade receivers before enabling compressed traffic. For VRChat, consume compressed data through the shader channel, not CPU Udon variables. See the manual under **Scripting API > Field compression** for the wire format, a shader example and provider requirements.
+
 ## Requirements
 
 - Unity 2022.3
