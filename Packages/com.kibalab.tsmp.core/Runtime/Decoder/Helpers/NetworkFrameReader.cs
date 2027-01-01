@@ -74,7 +74,8 @@ namespace K13A.TSMP
             variableHash = Binary.ReadUInt32LE(buffer, offset + NetworkFrameProtocol.VariableValueHashOffset);
             valueType = buffer[offset + NetworkFrameProtocol.VariableValueTypeOffset];
             valueLength = Binary.ReadUInt16LE(buffer, offset + NetworkFrameProtocol.VariableValueLengthOffset);
-            if (!NetworkValueCodec.IsValueLengthValid(valueType, valueLength))
+            if (valueType != NetworkFrameProtocol.ValueTypeCompressed &&
+                !NetworkValueCodec.IsValueLengthValid(valueType, valueLength))
                 return false;
 
             valueOffset = offset + NetworkFrameProtocol.VariableValueHeaderBytes;

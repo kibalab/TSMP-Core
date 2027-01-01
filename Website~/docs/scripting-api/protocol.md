@@ -1,14 +1,10 @@
----
-title: Protocol API
----
-
 # Protocol API
 
 Namespace: `K13A.TSMP`
 
 These types are useful for tests, tools, custom codecs, validators, and diagnostics.
 
-## FrameHeader
+## FrameHeader {#frameheader}
 
 Constants:
 
@@ -30,7 +26,7 @@ Important methods:
 
 The header CRC is always written by `WriteTo`.
 
-## FrameHeaderReader
+## FrameHeaderReader {#frameheaderreader}
 
 Validation statuses:
 
@@ -45,7 +41,7 @@ Validation statuses:
 
 Use reader status codes in tests and tools instead of parsing error strings.
 
-## Protocol enums
+## Protocol enums {#protocol-enums}
 
 | Type | Values |
 | --- | --- |
@@ -56,7 +52,7 @@ Use reader status codes in tests and tools instead of parsing error strings.
 | `NetworkSyncDirection` | `SendReceive`, `SendOnly`, `ReceiveOnly` |
 | `RPCTarget` | `Local`, `Remote`, `All` |
 
-## Network frame helpers
+## Network frame helpers {#network-frame-helpers}
 
 | Type | Use |
 | --- | --- |
@@ -68,7 +64,7 @@ Use reader status codes in tests and tools instead of parsing error strings.
 | `StableHash` | Stable FNV-1a hash helpers. |
 | `Crc32Runtime` | Runtime CRC32 table and compute helpers. |
 
-## Frame helpers
+## Frame helpers {#frame-helpers}
 
 | Type | Use |
 | --- | --- |
@@ -76,6 +72,6 @@ Use reader status codes in tests and tools instead of parsing error strings.
 | `FrameCapacity` | Calculates available frame/payload capacity. |
 | `FrameHeaderWriter` | Header writing helpers. |
 
-## Hashing rule
+## Hashing rule {#hashing-rule}
 
 TSMP uses stable hashes for field keys and RPC method names. Do not use runtime-generated strings as keys if sender and receiver need to match reliably.

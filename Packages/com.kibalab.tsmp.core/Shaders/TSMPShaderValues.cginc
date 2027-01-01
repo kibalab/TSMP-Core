@@ -16,6 +16,31 @@ static const uint TSMP_TYPE_VECTOR2_ARRAY = 12u;
 static const uint TSMP_TYPE_VECTOR3_ARRAY = 13u;
 static const uint TSMP_TYPE_QUATERNION_ARRAY = 14u;
 static const uint TSMP_TYPE_UTF8_ARRAY = 15u;
+static const uint TSMP_TYPE_COMPRESSED = 16u;
+
+bool TSMPTryGetCompressedField(uint channel, uint id, uint hash, out uint type, out uint format, out TSMPByteView body)
+{
+    type = format = 0u;
+    body = (TSMPByteView)0;
+    TSMPByteView v;
+    if (!TSMPTryGetField(channel, id, hash, v) || v.valueType != TSMP_TYPE_COMPRESSED ||
+        v.length <= 7u || v.length > 65535u || TSMPReadUInt16LE(v, 1u) != 0x0180u) return false;
+    uint original = TSMPReadByte(v, 0u);
+    uint provider = TSMPReadUInt32LE(v, 3u);
+    if (original < TSMP_TYPE_BOOL || original > TSMP_TYPE_UTF8_ARRAY || provider == 0u) return false;
+    type = original;
+    format = provider;
+    body = v;
+    body.valueType = TSMP_TYPE_BYTES;
+    body.offset += 7u;
+    body.length -= 7u;
+    return true;
+}
+
+bool TSMPTryGetCompressedField(uint id, uint hash, out uint type, out uint format, out TSMPByteView body)
+{
+    return TSMPTryGetCompressedField(0u, id, hash, type, format, body);
+}
 
 struct TSMPArrayView
 {

@@ -38,6 +38,8 @@ public static class SkinValidation
         var source = MakeMesh(receiver);
         var proxy = HumanoidSkinBaker.Bake(receiver,source,2,37,5,AssetDatabase.GenerateUniqueAssetPath(Folder+"/Skin.asset"));
         proxy.name = "Proxy";
+        CheckIsolatedPose(receiver, source, proxy, 2, 39);
+        CheckIsolatedPose(receiver, source, proxy, 1, 37);
         var hybrid = MakeMesh(receiver);
         hybrid.name = "Hybrid Source";
         hybrid.enabled = true;
@@ -64,6 +66,7 @@ public static class SkinValidation
         var hybridProxy = HumanoidSkinBaker.Bake(receiver, hybrid, 2, 37, 5,
             AssetDatabase.GenerateUniqueAssetPath(Folder+"/Hybrid.asset"), new[]{hybrid.bones[3]}, expressions, 38);
         hybridProxy.name = "Hybrid GPU";
+        CheckSharedPose(modelSkin, proxy, hybridProxy);
         var compactPalette = hybridProxy.sharedMaterial.GetTexture("_TSMPSkinPalette");
         if (hybrid.sharedMesh.subMeshCount != 1 || hybridProxy.GetComponent<MeshFilter>().sharedMesh.subMeshCount != 1 ||
             !hybrid.sharedMaterials.SequenceEqual(new[]{slots[0]}) ||
@@ -80,6 +83,30 @@ public static class SkinValidation
         SessionState.SetBool(Key,true);
         Attach();
         EditorApplication.EnterPlaymode();
+    }
+
+    static CustomRenderTexture Skin(MeshRenderer part) =>
+        (CustomRenderTexture)part.sharedMaterial.GetTexture("_TSMPSkinPalette");
+
+    static void CheckIsolatedPose(Animator receiver, SkinnedMeshRenderer source, MeshRenderer original, int channel, int id)
+    {
+        var other = HumanoidSkinBaker.Bake(receiver, source, channel, id, 5,
+            AssetDatabase.GenerateUniqueAssetPath(Folder + "/OtherSource.asset"));
+        var pose = Skin(other).material.GetTexture("_Pose");
+        if (!pose || pose == Skin(original).material.GetTexture("_Pose"))
+            throw new Exception($"Unrelated pose source reused on channel {channel}, ID {id}");
+        Object.DestroyImmediate(other.gameObject);
+    }
+
+    static void CheckSharedPose(params MeshRenderer[] parts)
+    {
+        var skins = parts.Select(Skin).ToArray();
+        var pose = skins[0].material.GetTexture("_Pose") as CustomRenderTexture;
+        if (!pose || !pose.material || !AssetDatabase.IsMainAsset(pose) ||
+            skins.Any(s => s.material.GetTexture("_Pose") != pose) ||
+            skins.Distinct().Count() != parts.Length ||
+            skins.Select(s => s.material.GetTexture("_Rig")).Distinct().Count() != parts.Length)
+            throw new Exception("Expected one shared pose and independent rigs and skin matrices");
     }
 
     static Animator MakeRig(GameObject model, string name)
@@ -201,6 +228,7 @@ public static class SkinValidation
         var expectedRest = Expected(source);
         var real = dst.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r=>r.name=="Model Source");
         var model = GameObject.Find("Model Skin").GetComponent<MeshRenderer>();
+        CheckSharedPose(model, proxy, hybridGpu);
         var modelMesh = model.GetComponent<MeshFilter>().sharedMesh;
         int[] samples = Enumerable.Range(0,256).Select(i=>i*(modelMesh.vertexCount-1)/255).ToArray();
         var modelPoints = SamplePoints(modelMesh,samples);

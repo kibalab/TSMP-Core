@@ -1,0 +1,43 @@
+/* The navigation wordmark and the full name have different minimum sizes. */
+.kd-bar .kd-brand picture {display:flex}
+.kd-bar .kd-brand img.tsmp-wordmark {display:block; width:116px; height:auto}
+.tsmp-title img {display:block; width:min(100%, 410px); height:auto}
+.tsmp-title span {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+:root[data-theme=dark] :is(.tsmp-wordmark,.tsmp-title img) {filter:invert(1)}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme=light]) :is(.tsmp-wordmark,.tsmp-title img) {filter:invert(1)}
+}
+
+/* Keep the beta number legible next to the language. */
+.kd-bar .kd-switch summary span {max-width:13rem}
+@media (max-width: 1080px) {
+  .kd-bar:has([data-switch="edition"]) .kd-label {display:none}
+  .kd-bar .kd-switch summary {gap:3px}
+}
+@media (min-width: 781px) and (max-width: 1024px) {
+  .kd-bar .kd-search {width:38px; padding:0}
+  .kd-bar .kd-search :is(kbd,span) {display:none}
+}
+@media (max-width: 780px) {
+  .kd-bar .kd-brand img.tsmp-wordmark {width:93px}
+}
+@media (max-width: 425px) {
+  .kd-bar:has(.kd-areas) {column-gap:4px}
+  .kd-bar .kd-brand img.tsmp-wordmark {width:79px}
+}
+@media (max-width: 385px) {
+  .kd-bar .kd-brand {min-width:0}
+  .kd-bar .kd-brand img.tsmp-wordmark {width:42px}
+}
+@media (max-width: 340px) {
+  .kd-bar .kd-brand img.tsmp-wordmark {width:34px}
+}
+
+:lang(ko) .prose :is(p,li,h2,h3,th,td) {word-break:keep-all; overflow-wrap:anywhere}
+.prose li + li {margin-top:7px}
+.prose :is(p,li,td) {text-wrap:pretty}
+.prose :is(h2,h3) {text-wrap:balance}
+.prose :is(pre,pre code) {word-break:normal; text-wrap:nowrap}
+.prose .kd-table :is(th,td) {line-height:1.6}

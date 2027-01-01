@@ -1,12 +1,8 @@
----
-title: Built-in Network Components API
----
-
 # Built-in network components
 
 TSMP includes several `TSMPNetworkBehaviour` components that cover common VRChat world synchronization cases. They all share `networkId`, receive interpolation, active-state checks, and setup binding.
 
-## Common behaviour
+## Common behaviour {#common-behaviour}
 
 | Feature | Meaning |
 | --- | --- |
@@ -16,11 +12,14 @@ TSMP includes several `TSMPNetworkBehaviour` components that cover common VRChat
 | `TSMPBeforeEncode()` | Captures component state before the encoder reads `[TransSync]` fields. |
 | `OnTSMPVariableReceived()` | Applies decoded state after a frame is received. |
 
-## Component overview
+## Component overview {#component-overview}
+
+Native Humanoid Pose, Blend Shapes and Transform Array expose `compression`, `packetByteLimit` (0 = automatic) and `fallbackToStandard`. See [packet and field profiles](../guides/compression.md#choose). Single Transform’s Compression Mode is unrelated.
 
 | Component | What it synchronizes |
 | --- | --- |
 | `TSMPNetworkTransformSync` | Transform position, rotation, scale, compression range, and optional Rigidbody state. |
+| `TSMPNetworkTransformArraySync` | Ordered local positions, rotations and scales. Native Unity only. |
 | `TSMPNetworkHumanoidPoseSync` | Selected humanoid bones plus root motion position. |
 | `TSMPNetworkBlendShapesSync` | Selected blendshape weights for one `SkinnedMeshRenderer`. |
 | `TSMPNetworkVrchatAvatarPoseSync` | VRChat player tracking pose for avatar-pool playback. |
@@ -44,9 +43,16 @@ TSMP includes several `TSMPNetworkBehaviour` components that cover common VRChat
 
 The `timeline.packed` field keeps the v1 format: version byte, state byte (`0` Stopped, `1` Paused, `2` Playing), Float32 seconds and Float32 duration, both little-endian. It is exactly 10 bytes. Invalid lengths, versions, states, non-finite/negative times or durations, and times beyond the transmitted duration are rejected before playback changes. Warnings are limited to once per second and 16 per enable cycle. Missing or disabled sources clear the captured payload and `encodedTimelineBytes` rather than retransmitting an old sample. In native Unity, a missing Timeline asset also clears capture.
 
-These calls control local playback; the Encoder transmits the resulting state on its next capture. Native Unity reads `director.state` and graph validity, including changes made by other scripts. Udon tracks the commands instead: route playback commands through this component and issue an explicit end-of-sequence command. Udon cannot reliably observe external Director commands or automatic completion. Replacing the Director resets tracked state from its `playOnAwake` setting.
+These calls control local playback; the Encoder transmits the resulting state on its next capture.
 
-## Choosing a component
+:::choice platform required
+::case unity
+Native Unity reads `director.state` and graph validity, including changes made by other scripts.
+::case vrchat
+Udon tracks the commands instead: route playback commands through this component and issue an explicit end-of-sequence command. Udon cannot reliably observe external Director commands or automatic completion. Replacing the Director resets tracked state from its `playOnAwake` setting.
+:::
+
+## Choosing a component {#choosing-a-component}
 
 Use built-in components when the data model matches your object. Write a custom `TSMPNetworkBehaviour` when:
 
@@ -55,6 +61,6 @@ Use built-in components when the data model matches your object. Write a custom 
 - You need a custom receive interpolation policy.
 - You need to run logic from a TSMP RPC.
 
-## Binding rule
+## Binding rule {#binding-rule}
 
 After adding or removing network components, run `Apply Setup`. The encoder and decoder do not discover fields every frame in runtime worlds; setup creates explicit binding tables for performance and Udon compatibility.

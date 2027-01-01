@@ -1,14 +1,10 @@
----
-title: Performance Tuning
----
-
 # Performance tuning
 
 Tune TSMP by reducing payload first, then adjusting frame rate and texture size.
 
 Visual smoothness alone is not enough to diagnose performance. A payload issue, frame-loss issue, and interpolation issue can look similar.
 
-## Start with the debug canvas
+## Start with the debug canvas {#start-with-the-debug-canvas}
 
 Watch:
 
@@ -20,8 +16,20 @@ Watch:
 
 Do not tune by visual smoothness alone. A transport issue and a payload issue can look similar.
 
-## Reduce payload first
+## Reduce payload first {#reduce-payload-first}
 
+Distinguish fewer updates from fewer bytes per update. Use **On Change** for static values. For constantly moving positions compare **None** and a [compression profile](compression.md#verify) at the same cadence. Check CPU time as well as bytes. Small values often cost less in their original form.
+
+:::choice platform required
+::case unity
+| Source | Action |
+| --- | --- |
+| Transform sync | Sync only objects that need it. |
+| Humanoid pose | Select fewer bones when possible. |
+| Blend shapes | Select only visible or gameplay-relevant shapes. |
+| Animator | Sync only parameters that affect visible state. |
+| Timeline | Sync only directors that need to match the sender. |
+::case vrchat
 | Source | Action |
 | --- | --- |
 | Transform sync | Sync only objects that need it. |
@@ -30,10 +38,11 @@ Do not tune by visual smoothness alone. A transport issue and a payload issue ca
 | Blend shapes | Select only visible or gameplay-relevant shapes. |
 | Animator | Sync only parameters that affect visible state. |
 | Timeline | Sync only directors that need to match the sender. |
+:::
 
 Payload reduction is usually the best first optimization because it reduces encode work, transport bandwidth, decode work, and apply work at the same time.
 
-## Then tune frame rate
+## Then tune frame rate {#then-tune-frame-rate}
 
 Higher frame rate can reduce latency, but it increases Udon and texture work.
 
@@ -46,7 +55,7 @@ Recommended approach:
 3. Raise frame rate only if motion needs it.
 4. Stop raising frame rate when loss or CPU cost increases.
 
-## Then tune capacity
+## Then tune capacity {#then-tune-capacity}
 
 If `Payload buffer is full` appears:
 
@@ -57,7 +66,7 @@ If `Payload buffer is full` appears:
 
 Avoid solving every capacity issue by increasing resolution. Larger textures cost more to render, capture, and decode.
 
-## Interpolation choice
+## Interpolation choice {#interpolation-choice}
 
 Use per-component receive interpolation intentionally:
 
@@ -69,7 +78,7 @@ Use per-component receive interpolation intentionally:
 
 Continuous mode can hide transport delay, but it cannot fix missing data. If loss is high, fix loss first.
 
-## Multiple players
+## Multiple players {#multiple-players}
 
 When player count increases, payload can grow quickly, especially with avatar pose sync.
 
@@ -81,7 +90,7 @@ If data disappears when another player joins:
 - Reduce avatar pose details before increasing texture resolution.
 - Test with the debug canvas visible before optimizing visuals.
 
-## Practical tuning order
+## Practical tuning order {#practical-tuning-order}
 
 1. Confirm valid decode with a low-bandwidth toggle.
 2. Add transform sync.

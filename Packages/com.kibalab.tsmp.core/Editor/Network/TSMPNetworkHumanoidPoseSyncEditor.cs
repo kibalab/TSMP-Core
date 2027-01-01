@@ -140,6 +140,11 @@ namespace K13A.TSMP.Editor
                     DrawProperty("encodedPoseBytes");
                     DrawProperty("encodedRootMotionBytes");
                 }
+#if !UDONSHARP
+                var sync = (TSMPNetworkHumanoidPoseSync)target;
+                if (sync.compression && !string.IsNullOrEmpty(sync.lastCompressionError))
+                    EditorGUILayout.HelpBox(sync.lastCompressionError, MessageType.Warning);
+#endif
             }
             serializedObject.ApplyModifiedProperties();
         }

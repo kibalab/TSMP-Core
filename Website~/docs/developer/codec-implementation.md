@@ -1,14 +1,10 @@
----
-title: Codec Implementation Guide
----
-
 # Codec implementation guide
 
 This guide covers a full codec implementation: C# handler, encoder logic, decode shader, materials, package metadata, and validation.
 
 Use this page after reading [Custom codec](./custom-codec.md). That page explains the package-level contract; this page explains the implementation details that usually cause bugs.
 
-## Implementation order
+## Implementation order {#implementation-order}
 
 Build a codec in this order:
 
@@ -22,7 +18,7 @@ Build a codec in this order:
 
 Do not start with a complex shader. First make a tiny payload round-trip through one known frame.
 
-## Codec pipeline
+## Codec pipeline {#codec-pipeline}
 
 ```text
 TSMPEncoder
@@ -43,7 +39,7 @@ TSMPDecoder
 
 The encoder does not know codec-specific classes. It calls the selected `TSMPCodec` through the base API. This keeps optional codec packages independent from Core.
 
-## Package layout
+## Package layout {#package-layout}
 
 Use a package layout that keeps runtime code, shaders, materials, prefabs, and samples together.
 
@@ -73,13 +69,18 @@ The package should depend on Core:
 
 This example requires the preparation API introduced in Core **0.3.0-beta.2**. Core 0.2.0 and 0.3.0-beta.1 do not contain this API. Install a compatible Core before the dependent codec, and test the actual packaged combination before publishing your codec.
 
-Use `"com.kibalab.tsmp.core": ">=0.3.0-beta.2"` in `vpmDependencies` too. UPM package dependencies use version strings, not ranges or Git URLs. For local/disk or Git installation, the **project** must explicitly supply a compatible Core too; this package manifest does not locate it on GitHub. VPM resolves the range from configured repositories; enable pre-release visibility when selecting betas.
+:::choice platform required
+::case unity
+UPM package dependencies use version strings, not ranges or Git URLs. For local/disk or Git installation, the **project** must explicitly supply a compatible Core too; this package manifest does not locate it on GitHub.
+::case vrchat
+Use `"com.kibalab.tsmp.core": ">=0.3.0-beta.2"` in `vpmDependencies` too. VPM resolves the range from configured repositories; enable pre-release visibility when selecting betas.
+:::
 
 Missing preparation materials only fall back after compilation. They cannot make a new codec compile against an old base class. Codecs not using the new API may keep their previously tested minimum version.
 
 See [Unity package manifests](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-manifestPkg.html) and [VPM versions and ranges](https://vcc.docs.vrchat.com/vpm/packages/#versions-and-ranges).
 
-## 1. Choose the symbol model
+## 1. Choose the symbol model {#1-choose-the-symbol-model}
 
 Define how many bits each encoded block carries.
 
@@ -102,7 +103,7 @@ The frame header has up to five codec option bytes.
 
 Keep `codecId` and symbol mode stable after release. Changing either value is a wire-format change for that codec.
 
-## 2. Implement the C# handler
+## 2. Implement the C# handler {#2-implement-the-c-handler}
 
 Create a `TSMPCodec` subclass.
 
@@ -175,7 +176,7 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 Keep the runtime path UdonSharp-compatible. Avoid generic methods, LINQ, reflection, and unsupported Unity APIs.
 
-## 3. Write encoder logic
+## 3. Write encoder logic {#3-write-encoder-logic}
 
 The encoder-facing method is `WriteEncoderPayload`.
 
@@ -204,7 +205,7 @@ Useful helpers from `TSMPCodec`:
 - `WriteEncoderColorBlockAtIndex`
 - `ReadEncoderBits`
 
-### Capacity must match the shader
+### Capacity must match the shader {#capacity-must-match-the-shader}
 
 The most common codec bug is a mismatch between these three values:
 
@@ -214,7 +215,7 @@ The most common codec bug is a mismatch between these three values:
 
 If any of these disagree, the header can decode correctly while payload messages are corrupted or missing.
 
-## 4. Add codec options
+## 4. Add codec options {#4-add-codec-options}
 
 Use codec option bytes for decode choices such as bit depth, refinement mode, or calibration mode.
 
@@ -245,7 +246,7 @@ public override void ApplyDecodeOptions()
 }
 ```
 
-## 5. Write a decode shader
+## 5. Write a decode shader {#5-write-a-decode-shader}
 
 Decode shaders convert encoded pixels back into byte pixels. The output is a byte texture where each RGBA pixel represents four decoded bytes.
 
@@ -320,11 +321,11 @@ Shader "Hidden/TSMP/Decode MyCodec Bytes"
 
 `TSMPDecodeByteOutput.cginc` calls `DecodeByte(byteIndex)` four times per output pixel and writes the RGBA byte texture.
 
-### Include paths
+### Include paths {#include-paths}
 
 Use package include paths for shared TSMP shader files. This keeps codec shaders independent from the project `Assets` layout.
 
-### Shader properties
+### Shader properties {#shader-properties}
 
 Your decode material should support the standard properties used by `TSMPCodec.ConfigureDecodeMaterial`:
 
@@ -340,7 +341,7 @@ Your decode material should support the standard properties used by `TSMPCodec.C
 | `_OutputWidth` / `_OutputHeight` | Byte texture dimensions. |
 | `_FlipY` | Whether source sampling should flip vertically. |
 
-## 6. Add calibration if needed
+## 6. Add calibration if needed {#6-add-calibration-if-needed}
 
 If the transport changes colors, add calibration symbols before payload blocks.
 
@@ -352,13 +353,13 @@ Typical pattern:
 
 Expose the calibration start block through material properties when needed. Use `ConfigureMaterials(CodecMaterialContext context)` for editor/native paths and `ApplyDecodeOptions()` for runtime paths.
 
-## Optional calibration preparation
+## Optional calibration preparation {#optional-calibration-preparation}
 
 Calibration means measuring the known reference symbols in the received image, then comparing payload samples with those measured values. Reading the same reference blocks for every output byte repeats work. A lookup table (LUT) can move that work into one GPU preparation pass.
 
 The LUT changes where calibration is calculated, not the packet format or the classification algorithm. A codec that does not benefit from this extra pass should keep its original decode path.
 
-### Call order
+### Call order {#call-order}
 
 For **each header or payload byte pass**, the decoder:
 
@@ -372,7 +373,7 @@ Do not prepare in `ApplyDecodeOptions()`: the decoder has not yet assigned all p
 
 `TSMPDecoder` copies the input into an owned snapshot before the header pass and supplies that snapshot to every preparation and byte pass in the decode operation. Do not modify or release it. Header and payload therefore use the same captured image even when the video producer updates its source texture. The hook itself does not capture an image: integrations that call codecs without `TSMPDecoder` must provide their own stable input.
 
-### Minimal Luma4 hook
+### Minimal Luma4 hook {#minimal-luma4-hook}
 
 The Luma4 handler uses the following override. It belongs inside the existing codec class, alongside its encode methods and `ApplyDecodeOptions()`.
 
@@ -393,7 +394,7 @@ Assign a material using the Luma4 preparation shader to the inherited `calibrati
 
 The byte shader also needs `_CalibrationLut`, the `TSMP_CALIBRATION_LUT` local variants and the original sampling fallback. The [shader guide](./codec-shaders.md) shows their implementation. Adding only the C# override does not add LUT support to a shader.
 
-### Resource ownership and fallback
+### Resource ownership and fallback {#resource-ownership-and-fallback}
 
 - The codec base owns the generated LUT RenderTexture. It reuses the allocation, redraws its contents before each enabled pass, and releases/destroys it on disable or destruction.
 - `calibrationMaterial` and the byte material are assigned references, not materials the hook creates. The hook changes their properties. Setup prepares controller-owned material copies; a custom integration must also prevent conflicting use of shared materials.
@@ -405,7 +406,7 @@ The byte shader also needs `_CalibrationLut`, the `TSMP_CALIBRATION_LUT` local v
 
 For method signatures, guards and lifecycle behavior, see [TSMPCodec Scripting API](../scripting-api/codec.md#runtime-decode-preparation). Validate missing-resource fallback, changing sample sizes, disable/re-enable, multiple codec instances and both Player shader variants with byte-for-byte comparisons.
 
-## 7. Configure materials
+## 7. Configure materials {#7-configure-materials}
 
 Create a material for each decode shader and assign it to your codec component.
 
@@ -439,7 +440,7 @@ public override void ApplyDecodeOptions()
 }
 ```
 
-## 8. Implement editor/native frame writing
+## 8. Implement editor/native frame writing {#8-implement-editornative-frame-writing}
 
 If your codec should encode in editor tools or native C# paths, implement `TryWriteFrame`.
 
@@ -463,7 +464,7 @@ public override bool TryWriteFrame(Texture2D texture, int blockSize, byte[] head
 
 This path is separate from UdonSharp runtime encoding but should produce the same frame layout.
 
-## 9. Register the codec
+## 9. Register the codec {#9-register-the-codec}
 
 To make it appear in `TSMPSetup`:
 
@@ -475,7 +476,7 @@ To make it appear in `TSMPSetup`:
 
 The encoder should never hard-code your codec type. It should call it through `TSMPCodec`.
 
-## 10. Validate the codec
+## 10. Validate the codec {#10-validate-the-codec}
 
 Minimum validation:
 
@@ -496,7 +497,7 @@ Recommended first payload:
 
 This catches byte order, clamping, zero handling, and high-value handling before testing real TSMP payloads.
 
-## Common failure modes
+## Common failure modes {#common-failure-modes}
 
 | Symptom | Likely cause |
 | --- | --- |

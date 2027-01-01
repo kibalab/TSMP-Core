@@ -1,7 +1,3 @@
----
-title: Glossary
----
-
 # Glossary
 
 Use this page when a TSMP term appears in the Inspector, debug canvas, or logs.
@@ -23,7 +19,7 @@ Use this page when a TSMP term appears in the Inspector, debug canvas, or logs.
 | Receive interpolation | Per-component setting that decides how received values are applied. |
 | Transport | The path carrying the encoded texture, such as VRChat camera output, Spout, or OBS. |
 
-## Common debug phrases
+## Common debug phrases {#common-debug-phrases}
 
 | Phrase | Usually means |
 | --- | --- |

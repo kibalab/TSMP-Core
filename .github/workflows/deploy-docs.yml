@@ -1,9 +1,8 @@
-name: Deploy website and packages
+name: Deploy TSMP documentation
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'Website~/**'
       - 'Packages/com.kibalab.tsmp.core/**'
@@ -13,8 +12,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
@@ -22,54 +19,97 @@ concurrency:
 
 jobs:
   build:
-    name: Build website and packages
-    runs-on: ubuntu-latest
+    name: Check and build TSMP manual
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      manifest: ${{ steps.verify.outputs.manifest }}
     env:
-      DOCUSAURUS_URL: https://${{ github.repository_owner }}.github.io
-      DOCUSAURUS_BASE_URL: /${{ github.event.repository.name }}/
-      DOCUSAURUS_REPOSITORY_URL: https://github.com/${{ github.repository }}
+      TORA_BIN: ${{ github.workspace }}/.tools/tora
+      TORA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      SITE_BASE_URL: /${{ github.event.repository.name }}/
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: Website~/package-lock.json
 
-      - name: Install dependencies
+      - name: Install Tora CLI 0.15.0
+        run: |
+          mkdir -p .tools
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o tora.zip https://tora.kiba.red/downloads/Tora-Server-0.15.0-x64.zip
+          echo '173751f6727c44d21de303410ef4eb6fba42e1e31b41e45c11d354e0606bd909  tora.zip' | sha256sum --check
+          unzip -p tora.zip tora > "$TORA_BIN"
+          chmod +x "$TORA_BIN"
+          "$TORA_BIN" --version
+
+      - name: Build web and offline manuals and test in Chrome
         working-directory: Website~
-        run: npm ci
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          npm run help
+          npm test
 
-      - name: Type check
-        working-directory: Website~
-        run: npm run typecheck
+      - name: Package Core and record the exact files to verify after deployment
+        id: verify
+        run: |
+          node .github/scripts/pack-packages.mjs
+          cd Website~/build
+          {
+            echo 'manifest<<CHECKSUMS'
+            sha256sum index.html ko/index.html ja/index.html ko/components/setup/index.html brand/tsmp-logo.svg assets/tora-license.txt packages/index.json
+            echo 'CHECKSUMS'
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Build
-        working-directory: Website~
-        run: npm run build
+      - name: Upload offline help
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TSMP-offline
+          path: Website~/help
+          if-no-files-found: error
 
-      - name: Build package artifacts
-        run: node .github/scripts/pack-packages.mjs
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: Website~/build
 
   deploy:
-    name: Deploy to GitHub Pages
-    runs-on: ubuntu-latest
+    name: Deploy and verify GitHub Pages
+    if: github.ref == 'refs/heads/main'
     needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Compare the published site with the build
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+          MANIFEST: ${{ needs.build.outputs.manifest }}
+        run: |
+          while read -r digest path; do
+            url="${SITE%/}/$path?revision=$GITHUB_SHA"
+            for attempt in {1..12}; do
+              if curl -fsSL --max-time 20 "$url" -o response && echo "$digest  response" | sha256sum --check --status; then
+                echo "Verified $path"
+                break
+              fi
+              if [ "$attempt" = 12 ]; then echo "::error::Published $path differs from the build"; exit 1; fi
+              sleep 5
+            done
+          done <<< "$MANIFEST"

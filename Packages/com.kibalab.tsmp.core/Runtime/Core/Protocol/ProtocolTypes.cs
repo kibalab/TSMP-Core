@@ -35,7 +35,8 @@ namespace K13A.TSMP
         Vector2Array = 12,
         Vector3Array = 13,
         QuaternionArray = 14,
-        UTF8StringArray = 15
+        UTF8StringArray = 15,
+        Compressed = 16
     }
 
     public enum NetworkSyncDirection : byte

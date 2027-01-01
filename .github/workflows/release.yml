@@ -10,7 +10,21 @@ permissions:
   contents: write
 
 jobs:
+  compression:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Register and verify the exact compression dependencies before publishing Core
+        env:
+          VPM_API_KEY: ${{ secrets.VPM_API_KEY }}
+        run: bash .github/scripts/register-compression.sh
+
   release:
+    needs: compression
     uses: kibalab/vpm-package-template/.github/workflows/vpm-release.yml@main
     with:
       package_name: com.kibalab.tsmp.core

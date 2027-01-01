@@ -1,12 +1,10 @@
----
-title: UdonSharp Notes
----
-
 # UdonSharp notes
 
 TSMP components are written for dual Unity C# and UdonSharp use. This affects API shape and implementation style.
 
-## Compile symbols
+## Compile symbols {#compile-symbols}
+
+Run [managed compression](compression.md) in native Unity, not the Udon VM. For worlds use standard fields for script callbacks or a [shader reader](../scripting-api/field-compression.md#shader) for visuals.
 
 Important symbols:
 
@@ -18,7 +16,7 @@ Important symbols:
 
 Prefer keeping most code visible to the IDE. Use `COMPILER_UDONSHARP` only around code that UdonSharp cannot compile.
 
-## Avoid in Udon-facing code
+## Avoid in Udon-facing code {#avoid-in-udon-facing-code}
 
 - Generic methods on UdonSharp behaviours.
 - Unsupported Unity APIs.
@@ -29,7 +27,7 @@ Prefer keeping most code visible to the IDE. Use `COMPILER_UDONSHARP` only aroun
 - Treating arrays as a different array type.
 - Object arrays that later hold inconsistent runtime types.
 
-## Prefer
+## Prefer {#prefer}
 
 - Explicit `for` loops.
 - Simple `int`, `float`, `bool`, `byte`, `ushort`, `uint` values.
@@ -39,15 +37,20 @@ Prefer keeping most code visible to the IDE. Use `COMPILER_UDONSHARP` only aroun
 - Small methods with simple control flow.
 - Explicit casts when crossing numeric types.
 
-## Bridge calls
+## Bridge calls {#bridge-calls}
 
 Use `TSMPBehaviour.SetProgramVariable`, `GetProgramVariable`, and `SendCustomEvent` when writing code that must target both Udon and Mono behaviours.
 
+:::choice platform required
+::case unity
+Without the SDK the bridge operates on MonoBehaviour targets.
+::case vrchat
 The bridge handles editor proxy lookup where possible and falls back to Udon runtime calls when compiled for Udon.
+:::
 
 Bridge calls are useful for framework code. Ordinary custom sync components should usually access their own fields directly.
 
-## Runtime cost
+## Runtime cost {#runtime-cost}
 
 Udon bridge calls are expensive. For high-frequency sync:
 
@@ -57,7 +60,7 @@ Udon bridge calls are expensive. For high-frequency sync:
 - Reuse buffers where possible.
 - Keep receive apply code short.
 
-## Debugging Udon-only failures
+## Debugging Udon-only failures {#debugging-udon-only-failures}
 
 If a component works in Unity C# but fails in VRChat:
 

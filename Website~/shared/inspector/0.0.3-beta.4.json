@@ -1,0 +1,1106 @@
+{
+  "components": {
+    "TSMPController": {
+      "fields": {
+        "preferEncoderOutputAsDecoderSource": {
+          "label": "Prefer Encoder Output As Decoder Source",
+          "type": "toggle",
+          "value": true
+        },
+        "width": {
+          "label": "Width",
+          "type": "integer",
+          "value": 640
+        },
+        "height": {
+          "label": "Height",
+          "type": "integer",
+          "value": 360
+        },
+        "blockSize": {
+          "label": "Block Size",
+          "type": "integer",
+          "value": 8
+        },
+        "sampleSize": {
+          "label": "Sample Size",
+          "type": "integer",
+          "value": 1,
+          "min": 0,
+          "max": 8
+        },
+        "flipY": {
+          "label": "Flip Y",
+          "type": "toggle",
+          "value": true
+        },
+        "applyOnValidate": {
+          "label": "Apply On Validate",
+          "type": "toggle",
+          "value": true
+        },
+        "configureEncoder": {
+          "label": "Configure Encoder",
+          "type": "toggle",
+          "value": true
+        },
+        "configureDecoder": {
+          "label": "Configure Decoder",
+          "type": "toggle",
+          "value": true
+        },
+        "driveEncoderInEditor": {
+          "label": "Drive Encoder In Editor",
+          "type": "toggle",
+          "value": true
+        },
+        "resizeFrameRenderTextures": {
+          "label": "Resize Frame Render Textures",
+          "type": "toggle",
+          "value": true
+        },
+        "resizeByteRenderTextures": {
+          "label": "Resize Byte Render Textures",
+          "type": "toggle",
+          "value": true
+        },
+        "autoSizeByteTexture": {
+          "label": "Auto Size Byte Texture",
+          "type": "toggle",
+          "value": true
+        },
+        "roundByteTextureWidthToPowerOfTwo": {
+          "label": "Round Byte Texture Width To Power Of Two",
+          "type": "toggle",
+          "value": true
+        },
+        "byteTextureSafetyPixels": {
+          "label": "Byte Texture Safety Pixels",
+          "type": "integer",
+          "value": 16
+        },
+        "byteTextureWidth": {
+          "label": "Byte Texture Width",
+          "type": "integer",
+          "value": 4096
+        },
+        "byteTextureHeight": {
+          "label": "Byte Texture Height",
+          "type": "integer",
+          "value": 1
+        },
+        "autoDiscoverCodecs": {
+          "label": "Auto Discover Codecs",
+          "type": "toggle",
+          "value": true
+        },
+        "selectedCodecIndex": {
+          "label": "Selected Codec Index",
+          "type": "integer",
+          "value": 3
+        },
+        "configureMaterials": {
+          "label": "Configure Materials",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "Sync Cube": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "useLocalSpace": {
+          "label": "Use Local Space",
+          "type": "toggle",
+          "value": true
+        },
+        "syncRigidbody": {
+          "label": "Sync Rigidbody",
+          "type": "toggle",
+          "value": true
+        },
+        "compressionMode": {
+          "label": "Compression Mode",
+          "type": "select",
+          "options": [
+            "Off",
+            "Rot Only",
+            "Full"
+          ],
+          "value": "Rot Only"
+        }
+      }
+    },
+    "TSMPSetup": {
+      "fields": {
+        "preferEncoderOutputAsDecoderSource": {
+          "label": "Prefer Encoder Output As Decoder Source",
+          "type": "toggle",
+          "value": true
+        },
+        "width": {
+          "label": "Width",
+          "type": "integer",
+          "value": 640
+        },
+        "height": {
+          "label": "Height",
+          "type": "integer",
+          "value": 360
+        },
+        "blockSize": {
+          "label": "Block Size",
+          "type": "integer",
+          "value": 8
+        },
+        "sampleSize": {
+          "label": "Sample Size",
+          "type": "integer",
+          "value": 1,
+          "min": 0,
+          "max": 8
+        },
+        "flipY": {
+          "label": "Flip Y",
+          "type": "toggle",
+          "value": true
+        },
+        "applyOnValidate": {
+          "label": "Apply On Validate",
+          "type": "toggle",
+          "value": true
+        },
+        "configureEncoder": {
+          "label": "Configure Encoder",
+          "type": "toggle",
+          "value": true
+        },
+        "configureDecoder": {
+          "label": "Configure Decoder",
+          "type": "toggle",
+          "value": true
+        },
+        "driveEncoderInEditor": {
+          "label": "Drive Encoder In Editor",
+          "type": "toggle",
+          "value": true
+        },
+        "resizeFrameRenderTextures": {
+          "label": "Resize Frame Render Textures",
+          "type": "toggle",
+          "value": true
+        },
+        "resizeByteRenderTextures": {
+          "label": "Resize Byte Render Textures",
+          "type": "toggle",
+          "value": true
+        },
+        "autoSizeByteTexture": {
+          "label": "Auto Size Byte Texture",
+          "type": "toggle",
+          "value": true
+        },
+        "roundByteTextureWidthToPowerOfTwo": {
+          "label": "Round Byte Texture Width To Power Of Two",
+          "type": "toggle",
+          "value": true
+        },
+        "byteTextureSafetyPixels": {
+          "label": "Byte Texture Safety Pixels",
+          "type": "integer",
+          "value": 16
+        },
+        "byteTextureWidth": {
+          "label": "Byte Texture Width",
+          "type": "integer",
+          "value": 4096
+        },
+        "byteTextureHeight": {
+          "label": "Byte Texture Height",
+          "type": "integer",
+          "value": 1
+        },
+        "autoDiscoverCodecs": {
+          "label": "Auto Discover Codecs",
+          "type": "toggle",
+          "value": true
+        },
+        "selectedCodecIndex": {
+          "label": "Selected Codec Index",
+          "type": "integer",
+          "value": 3
+        },
+        "configureMaterials": {
+          "label": "Configure Materials",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPEncoder": {
+      "fields": {
+        "frameRate": {
+          "label": "Frame Rate",
+          "type": "integer",
+          "value": 60
+        },
+        "blockSize": {
+          "label": "Block Size",
+          "type": "integer",
+          "value": 8
+        },
+        "sampleSize": {
+          "label": "Sample Size",
+          "type": "integer",
+          "value": 1,
+          "min": 0,
+          "max": 8
+        },
+        "autoEncode": {
+          "label": "Auto Encode",
+          "type": "toggle",
+          "value": true
+        },
+        "clearAfterEncode": {
+          "label": "Clear After Encode",
+          "type": "toggle",
+          "value": true
+        },
+        "useBlockSymbolTexture": {
+          "label": "Use Block Symbol Texture",
+          "type": "toggle",
+          "value": true
+        },
+        "transRpcRepeatFrames": {
+          "label": "Trans Rpc Repeat Frames",
+          "type": "integer",
+          "value": 4
+        },
+        "codecId": {
+          "label": "Codec Id",
+          "type": "integer",
+          "value": 5
+        },
+        "maxPayloadBytes": {
+          "label": "Max Payload Bytes",
+          "type": "integer",
+          "value": 7000
+        },
+        "streamId": {
+          "label": "Stream Id",
+          "type": "integer",
+          "value": 1
+        },
+        "layoutId": {
+          "label": "Layout Id",
+          "type": "integer",
+          "value": 0
+        },
+        "autoBuildVariablesFromBindings": {
+          "label": "Auto Build Variables From Bindings",
+          "type": "toggle",
+          "value": true
+        },
+        "debugLog": {
+          "label": "Debug Log",
+          "type": "toggle",
+          "value": true
+        },
+        "debugErrorLogBudget": {
+          "label": "Debug Error Log Budget",
+          "type": "integer",
+          "value": 32
+        }
+      }
+    },
+    "TSMPDecoder": {
+      "fields": {
+        "applyEveryFrame": {
+          "label": "Apply Every Frame",
+          "type": "toggle",
+          "value": true
+        },
+        "skipDuplicateFrames": {
+          "label": "Skip Duplicate Frames",
+          "type": "toggle",
+          "value": true
+        },
+        "blockSize": {
+          "label": "Block Size",
+          "type": "integer",
+          "value": 8
+        },
+        "sampleSize": {
+          "label": "Sample Size",
+          "type": "integer",
+          "value": 1,
+          "min": 0,
+          "max": 8
+        },
+        "flipY": {
+          "label": "Flip Y",
+          "type": "toggle",
+          "value": true
+        },
+        "useHeaderPayloadLayout": {
+          "label": "Use Header Payload Layout",
+          "type": "toggle",
+          "value": true
+        },
+        "payloadBytesOverride": {
+          "label": "Payload Bytes Override",
+          "type": "integer",
+          "value": 0
+        },
+        "decodeSafetyMode": {
+          "label": "Decode Safety Mode",
+          "type": "integer",
+          "value": 0
+        },
+        "debugLog": {
+          "label": "Debug Log",
+          "type": "toggle",
+          "value": true
+        },
+        "debugErrorLogBudget": {
+          "label": "Debug Error Log Budget",
+          "type": "integer",
+          "value": 32
+        }
+      }
+    },
+    "TSMPNetworkTransformSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "useLocalSpace": {
+          "label": "Use Local Space",
+          "type": "toggle",
+          "value": true
+        },
+        "syncRigidbody": {
+          "label": "Sync Rigidbody",
+          "type": "toggle",
+          "value": true
+        },
+        "compressionMode": {
+          "label": "Compression Mode",
+          "type": "select",
+          "options": [
+            "Off",
+            "Rot Only",
+            "Full"
+          ],
+          "value": "Rot Only"
+        }
+      }
+    },
+    "TSMPNetworkAnimatorSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "layerFadeDuration": {
+          "label": "Layer Fade Duration",
+          "type": "number",
+          "value": 0,
+          "step": 0.01
+        },
+        "normalizedTimeApplyThreshold": {
+          "label": "Normalized Time Apply Threshold",
+          "type": "number",
+          "value": 0.02,
+          "step": 0.01
+        }
+      }
+    },
+    "TSMPNetworkBlendShapesSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        }
+      }
+    },
+    "TSMPNetworkGameObjectToggle": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        }
+      }
+    },
+    "TSMPNetworkTimelineSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "timeApplyThreshold": {
+          "label": "Time Apply Threshold",
+          "type": "number",
+          "value": 0.05,
+          "step": 0.01
+        }
+      }
+    },
+    "TSMPNetworkHumanoidPoseSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "autoResolveBones": {
+          "label": "Auto Resolve Bones",
+          "type": "toggle",
+          "value": true
+        },
+        "rootSyncSpace": {
+          "label": "Root Sync Space",
+          "type": "select",
+          "options": [
+            "Local",
+            "World"
+          ],
+          "value": "Local"
+        },
+        "includeFingerBones": {
+          "label": "Include Finger Bones",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPNetworkVrchatAvatarPoseSync": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        },
+        "receiveInterpolation": {
+          "label": "Receive Interpolation",
+          "type": "select",
+          "options": [
+            "None",
+            "Discrete",
+            "Continuous"
+          ],
+          "value": "Discrete"
+        },
+        "continuousInterpolationRate": {
+          "label": "Continuous Interpolation Rate",
+          "type": "number",
+          "value": 24,
+          "step": 0.01
+        },
+        "poseMode": {
+          "label": "Pose Mode",
+          "type": "select",
+          "options": [
+            "None",
+            "Tracking Points",
+            "Humanoid Bones"
+          ],
+          "value": "Humanoid Bones"
+        },
+        "includeFingerBones": {
+          "label": "Include Finger Bones",
+          "type": "toggle",
+          "value": false
+        },
+        "maxPlayers": {
+          "label": "Max Players",
+          "type": "integer",
+          "value": 16
+        }
+      }
+    },
+    "TSMPNetworkVrchatAvatarPoseRig": {
+      "fields": {
+        "playerId": {
+          "label": "Player Id",
+          "type": "integer",
+          "value": -1
+        },
+        "resolveHumanoidTargets": {
+          "label": "Resolve Humanoid Targets",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPNetworkIdentity": {
+      "fields": {
+        "networkId": {
+          "label": "Network Id",
+          "type": "integer",
+          "value": 0
+        }
+      }
+    },
+    "TSMPDebugCanvas": {
+      "fields": {
+        "updateInterval": {
+          "label": "Update Interval",
+          "type": "number",
+          "value": 0.25,
+          "step": 0.01
+        },
+        "sampleWindowSeconds": {
+          "label": "Sample Window Seconds",
+          "type": "number",
+          "value": 1,
+          "step": 0.01
+        },
+        "includeHeaderBytes": {
+          "label": "Include Header Bytes",
+          "type": "toggle",
+          "value": true
+        },
+        "showEncoder": {
+          "label": "Show Encoder",
+          "type": "toggle",
+          "value": true
+        },
+        "showDecoder": {
+          "label": "Show Decoder",
+          "type": "toggle",
+          "value": true
+        },
+        "showLastError": {
+          "label": "Show Last Error",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPTransSyncDebugCanvas": {
+      "fields": {
+        "updateInterval": {
+          "label": "Update Interval",
+          "type": "number",
+          "value": 0.25,
+          "step": 0.01
+        },
+        "maxEntries": {
+          "label": "Max Entries",
+          "type": "integer",
+          "value": 32
+        },
+        "maxArrayElements": {
+          "label": "Max Array Elements",
+          "type": "integer",
+          "value": 8
+        },
+        "maxByteCount": {
+          "label": "Max Byte Count",
+          "type": "integer",
+          "value": 96
+        },
+        "showFieldNames": {
+          "label": "Show Field Names",
+          "type": "toggle",
+          "value": true
+        },
+        "showFrameInfo": {
+          "label": "Show Frame Info",
+          "type": "toggle",
+          "value": true
+        },
+        "sampleOnlyOnDecodedFrame": {
+          "label": "Sample Only On Decoded Frame",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPSpoutOutput": {
+      "fields": {
+        "preferEncoderOutput": {
+          "label": "Prefer Encoder Output",
+          "type": "toggle",
+          "value": true
+        },
+        "keepAlpha": {
+          "label": "Keep Alpha",
+          "type": "toggle",
+          "value": false
+        },
+        "autoConfigure": {
+          "label": "Auto Configure",
+          "type": "toggle",
+          "value": true
+        },
+        "forceRunInBackground": {
+          "label": "Force Run In Background",
+          "type": "toggle",
+          "value": true
+        },
+        "pumpInEditMode": {
+          "label": "Pump In Edit Mode",
+          "type": "toggle",
+          "value": true
+        },
+        "editModeFrameRate": {
+          "label": "Edit Mode Frame Rate",
+          "type": "integer",
+          "value": 60
+        },
+        "configured": {
+          "label": "Configured",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPFfmpegRtmpPublisher": {
+      "fields": {
+        "useSourceDimensions": {
+          "label": "Use Source Dimensions",
+          "type": "toggle",
+          "value": true
+        },
+        "width": {
+          "label": "Width",
+          "type": "integer",
+          "value": 640
+        },
+        "height": {
+          "label": "Height",
+          "type": "integer",
+          "value": 360
+        },
+        "frameRate": {
+          "label": "Frame Rate",
+          "type": "integer",
+          "value": 30
+        },
+        "flipVertical": {
+          "label": "Flip Vertical",
+          "type": "toggle",
+          "value": false
+        },
+        "videoBitrateKbps": {
+          "label": "Video Bitrate Kbps",
+          "type": "integer",
+          "value": 4000
+        },
+        "yuv420p": {
+          "label": "Yuv 420p",
+          "type": "toggle",
+          "value": true
+        },
+        "checkRtmpTcpBeforeStart": {
+          "label": "Check Rtmp Tcp Before Start",
+          "type": "toggle",
+          "value": true
+        },
+        "tcpConnectTimeoutMs": {
+          "label": "Tcp Connect Timeout Ms",
+          "type": "integer",
+          "value": 1000
+        },
+        "repeatLastFrameWhenIdle": {
+          "label": "Repeat Last Frame When Idle",
+          "type": "toggle",
+          "value": true
+        },
+        "autoStart": {
+          "label": "Auto Start",
+          "type": "toggle",
+          "value": false
+        },
+        "publishInEditMode": {
+          "label": "Publish In Edit Mode",
+          "type": "toggle",
+          "value": false
+        },
+        "forceRunInBackground": {
+          "label": "Force Run In Background",
+          "type": "toggle",
+          "value": true
+        },
+        "logFfmpegOutput": {
+          "label": "Log Ffmpeg Output",
+          "type": "toggle",
+          "value": false
+        },
+        "isPublishing": {
+          "label": "Is Publishing",
+          "type": "toggle",
+          "value": false
+        },
+        "readbackInFlight": {
+          "label": "Readback In Flight",
+          "type": "toggle",
+          "value": false
+        },
+        "framesSubmitted": {
+          "label": "Frames Submitted",
+          "type": "integer",
+          "value": 0
+        },
+        "framesWritten": {
+          "label": "Frames Written",
+          "type": "integer",
+          "value": 0
+        },
+        "framesDropped": {
+          "label": "Frames Dropped",
+          "type": "integer",
+          "value": 0
+        },
+        "lastFfmpegExitCode": {
+          "label": "Last Ffmpeg Exit Code",
+          "type": "integer",
+          "value": 0
+        }
+      }
+    },
+    "TSMPCodecLuma4": {
+      "fields": {
+        "codecId": {
+          "label": "Codec Id",
+          "type": "integer",
+          "value": 0
+        },
+        "activeWidthBlocks": {
+          "label": "Active Width Blocks",
+          "type": "integer",
+          "value": 0
+        },
+        "calibrationStartBlock": {
+          "label": "Calibration Start Block",
+          "type": "integer",
+          "value": 0
+        },
+        "decodeStage": {
+          "label": "Decode Stage",
+          "type": "integer",
+          "value": 0
+        },
+        "payloadInterleaved": {
+          "label": "Payload Interleaved",
+          "type": "toggle",
+          "value": false
+        },
+        "payloadStartRow": {
+          "label": "Payload Start Row",
+          "type": "integer",
+          "value": 5
+        },
+        "payloadBlockCount": {
+          "label": "Payload Block Count",
+          "type": "integer",
+          "value": 0
+        },
+        "byteCount": {
+          "label": "Byte Count",
+          "type": "integer",
+          "value": 0
+        }
+      }
+    },
+    "TSMPCodecColor256": {
+      "fields": {
+        "codecId": {
+          "label": "Codec Id",
+          "type": "integer",
+          "value": 3
+        },
+        "activeWidthBlocks": {
+          "label": "Active Width Blocks",
+          "type": "integer",
+          "value": 0
+        },
+        "calibrationStartBlock": {
+          "label": "Calibration Start Block",
+          "type": "integer",
+          "value": 0
+        },
+        "decodeStage": {
+          "label": "Decode Stage",
+          "type": "integer",
+          "value": 0
+        },
+        "payloadInterleaved": {
+          "label": "Payload Interleaved",
+          "type": "toggle",
+          "value": false
+        },
+        "payloadStartRow": {
+          "label": "Payload Start Row",
+          "type": "integer",
+          "value": 5
+        },
+        "payloadBlockCount": {
+          "label": "Payload Block Count",
+          "type": "integer",
+          "value": 0
+        },
+        "byteCount": {
+          "label": "Byte Count",
+          "type": "integer",
+          "value": 0
+        },
+        "robustChannelDecode": {
+          "label": "Robust Channel Decode",
+          "type": "toggle",
+          "value": true
+        },
+        "localRefine": {
+          "label": "Local Refine",
+          "type": "toggle",
+          "value": true
+        }
+      }
+    },
+    "TSMPCodecRGB16": {
+      "fields": {
+        "codecId": {
+          "label": "Codec Id",
+          "type": "integer",
+          "value": 5
+        },
+        "activeWidthBlocks": {
+          "label": "Active Width Blocks",
+          "type": "integer",
+          "value": 0
+        },
+        "calibrationStartBlock": {
+          "label": "Calibration Start Block",
+          "type": "integer",
+          "value": 0
+        },
+        "decodeStage": {
+          "label": "Decode Stage",
+          "type": "integer",
+          "value": 0
+        },
+        "payloadInterleaved": {
+          "label": "Payload Interleaved",
+          "type": "toggle",
+          "value": false
+        },
+        "payloadStartRow": {
+          "label": "Payload Start Row",
+          "type": "integer",
+          "value": 5
+        },
+        "payloadBlockCount": {
+          "label": "Payload Block Count",
+          "type": "integer",
+          "value": 0
+        },
+        "byteCount": {
+          "label": "Byte Count",
+          "type": "integer",
+          "value": 0
+        },
+        "rBits": {
+          "label": "R Bits",
+          "type": "integer",
+          "value": 4,
+          "min": 1,
+          "max": 8
+        },
+        "gBits": {
+          "label": "G Bits",
+          "type": "integer",
+          "value": 4,
+          "min": 1,
+          "max": 8
+        },
+        "bBits": {
+          "label": "B Bits",
+          "type": "integer",
+          "value": 4,
+          "min": 1,
+          "max": 4
+        },
+        "localRefine": {
+          "label": "Local Refine",
+          "type": "toggle",
+          "value": true
+        },
+        "refineRadius": {
+          "label": "Refine Radius",
+          "type": "integer",
+          "value": 2,
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    "TSMPCodecRGB20": {
+      "fields": {
+        "codecId": {
+          "label": "Codec Id",
+          "type": "integer",
+          "value": 4
+        },
+        "activeWidthBlocks": {
+          "label": "Active Width Blocks",
+          "type": "integer",
+          "value": 0
+        },
+        "calibrationStartBlock": {
+          "label": "Calibration Start Block",
+          "type": "integer",
+          "value": 0
+        },
+        "decodeStage": {
+          "label": "Decode Stage",
+          "type": "integer",
+          "value": 0
+        },
+        "payloadInterleaved": {
+          "label": "Payload Interleaved",
+          "type": "toggle",
+          "value": false
+        },
+        "payloadStartRow": {
+          "label": "Payload Start Row",
+          "type": "integer",
+          "value": 5
+        },
+        "payloadBlockCount": {
+          "label": "Payload Block Count",
+          "type": "integer",
+          "value": 0
+        },
+        "byteCount": {
+          "label": "Byte Count",
+          "type": "integer",
+          "value": 0
+        }
+      }
+    }
+  }
+}

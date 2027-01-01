@@ -1,7 +1,3 @@
----
-title: TSMPBehaviour
----
-
 # TSMPBehaviour
 
 Namespace: `K13A.TSMP`
@@ -10,12 +6,16 @@ Namespace: `K13A.TSMP`
 
 Depending on compile symbols, it inherits from:
 
-- `UdonSharpBehaviour` when `UDONSHARP` is defined.
-- `MonoBehaviour` otherwise.
+:::choice platform required
+::case unity
+`MonoBehaviour`
+::case vrchat
+`UdonSharpBehaviour` when `UDONSHARP` is defined.
+:::
 
 This allows TSMP components to share one source shape while still compiling for UdonSharp runtime and Unity editor/native runtime.
 
-## Static bridge methods
+## Static bridge methods {#static-bridge-methods}
 
 | Method | Use |
 | --- | --- |
@@ -27,7 +27,7 @@ Use these methods when framework code must work with both Unity C# components an
 
 In ordinary custom components, prefer direct field access on `this`. Bridge calls are more useful for encoder, decoder, binding, and dispatch code.
 
-## Logging helpers
+## Logging helpers {#logging-helpers}
 
 `TSMPBehaviour` provides protected rate-limited logging helpers used by runtime components:
 
@@ -40,7 +40,7 @@ In ordinary custom components, prefer direct field access on `this`. Bridge call
 
 Use these when adding TSMP components that need runtime-visible diagnostics without flooding VRChat logs.
 
-## When to derive directly
+## When to derive directly {#when-to-derive-directly}
 
 Derive directly from `TSMPBehaviour` for TSMP runtime components that are not synchronized by network ID, such as utility components, debug UI, or avatar rig helpers.
 

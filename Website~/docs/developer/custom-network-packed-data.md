@@ -1,12 +1,10 @@
----
-title: Custom Packed Data
----
-
 # Custom packed data
 
 Use a `[TransSync] byte[]` field when you need precise control over bandwidth. This is the recommended pattern for pose data, dense transform data, blendshape selections, and other high-frequency values.
 
-## Packet layout
+## Packet layout {#packet-layout}
+
+Consider [typed field compression](compression.md) first. Pack manually if several columns must share a count, order and update boundary. Do not wrap already compressed packets again.
 
 Start every packet with a version byte:
 
@@ -17,7 +15,7 @@ Start every packet with a version byte:
 
 Receivers can then ignore unknown versions instead of misreading bytes.
 
-## Example packet
+## Example packet {#example-packet}
 
 ```csharp
 using K13A.TSMP;
@@ -60,7 +58,7 @@ public class PackedPointSync : TSMPNetworkBehaviour
 }
 ```
 
-## Guard rules
+## Guard rules {#guard-rules}
 
 Always validate:
 
@@ -72,7 +70,7 @@ Always validate:
 
 Malformed packets should be skipped quietly unless you are actively debugging.
 
-## Bandwidth rules
+## Bandwidth rules {#bandwidth-rules}
 
 | Pattern | Better option |
 | --- | --- |
@@ -82,6 +80,6 @@ Malformed packets should be skipped quietly unless you are actively debugging.
 | Positions with unknown range | Use `Float32` only for values that need it. |
 | Repeated strings | Send a small enum/index instead. |
 
-## Compatibility
+## Compatibility {#compatibility}
 
 Changing a packet layout is a protocol change for your component. Increment the version byte and keep the old read path until older senders are no longer used.

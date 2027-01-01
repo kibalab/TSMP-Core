@@ -27,11 +27,16 @@ namespace K13A.TSMP.Editor
             {
                 if (encodedCount != null)
                     EditorGUILayout.PropertyField(encodedCount);
+                DrawProperty("encodedBlendShapeBytes");
             }
 
             serializedObject.ApplyModifiedProperties();
 
             TSMPNetworkBlendShapesSync sync = (TSMPNetworkBlendShapesSync)target;
+#if !UDONSHARP
+            if (sync.compression && !string.IsNullOrEmpty(sync.lastCompressionError))
+                EditorGUILayout.HelpBox(sync.lastCompressionError, MessageType.Warning);
+#endif
             SkinnedMeshRenderer renderer = sync.targetRenderer;
             Mesh mesh = renderer != null ? renderer.sharedMesh : null;
 

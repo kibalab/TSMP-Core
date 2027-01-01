@@ -22,6 +22,8 @@ Shader "Hidden/TSMP/Humanoid Skin Palette"
             {
                 uint x = (uint)i.vertex.x;
                 float4 root = _Pose.Load(int3(55,0,0));
+                bool localJoints = root.w == 5.0 || root.w == 13.0;
+                if (localJoints) root.w += 1.0;
                 if (root.w == 0.0 || x == 0u) return root;
                 if (x == 1u) return _Pose.Load(int3(56,0,0));
 
@@ -38,7 +40,11 @@ Shader "Hidden/TSMP/Humanoid Skin Palette"
                     float4 local = _Rig.Load(int3(1,node,0));
                     float4 received = 0;
                     if (joint.w >= 0) received = _Pose.Load(int3((int)joint.w,0,0));
-                    if (dot(received,received) > 0.5)
+                    if (localJoints)
+                    {
+                        if (dot(received,received) > 0.5) local = received;
+                    }
+                    else if (dot(received,received) > 0.5)
                     {
                         local = TSMPSkinMul(TSMPSkinInverse(parent), received);
                         parent = received;

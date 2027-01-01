@@ -1,14 +1,10 @@
----
-title: TSMPCodecCatalog API
----
-
 # `TSMPCodecCatalog`
 
 `TSMPCodecCatalog` lets a codec package advertise its codec prefabs and package metadata to `TSMPSetup`.
 
 Users should see imported codecs in the Setup Codec tab without manually searching package folders.
 
-## Catalog fields
+## Catalog fields {#catalog-fields}
 
 | Field | Purpose |
 | --- | --- |
@@ -21,7 +17,7 @@ Users should see imported codecs in the Setup Codec tab without manually searchi
 
 Exact metadata comes from package data when available. The catalog should remain small and stable so Setup can scan it quickly.
 
-## Setup discovery flow
+## Setup discovery flow {#setup-discovery-flow}
 
 1. `TSMPSetup.RefreshInstalledCodecs()` scans installed catalogs.
 2. Catalogs provide codec prefab references.
@@ -29,14 +25,14 @@ Exact metadata comes from package data when available. The catalog should remain
 4. The selected codec exposes `codecId` to the encoder and decoder.
 5. Setup displays package metadata for the selected codec.
 
-## Package authoring rules
+## Package authoring rules {#package-authoring-rules}
 
 - Each codec prefab should contain one primary `TSMPCodec`.
 - The codec component should expose a stable `codecId`.
 - Package metadata should be user-facing and concise.
 - Optional codecs should not require Core or the encoder to reference their concrete C# type.
 
-## Troubleshooting
+## Troubleshooting {#troubleshooting}
 
 | Problem | Check |
 | --- | --- |

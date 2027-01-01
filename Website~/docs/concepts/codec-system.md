@@ -1,14 +1,10 @@
----
-title: Codec Selection
----
-
 # Codec selection
 
 A codec controls how TSMP bytes are represented as pixels.
 
 The protocol defines the header and payload meaning. The codec defines the visual representation used to carry those bytes through the texture path.
 
-## Luma4
+## Luma4 {#luma4}
 
 Luma4 is the default codec included with TSMP. It is the baseline path used by the sample prefab and the recommended first choice for setup and troubleshooting.
 
@@ -19,7 +15,7 @@ Use Luma4 when:
 - You are debugging whether a problem is in the scene setup or the transport path.
 - You want the sample prefab and default setup to match your scene exactly.
 
-## Luma4 in setup
+## Luma4 in setup {#luma4-in-setup}
 
 `TSMPSetup` shows the Luma4 handler in the Codec tab. If it does not appear:
 
@@ -30,7 +26,7 @@ Use Luma4 when:
 
 Sender and receiver must use compatible Luma4 settings. A codec mismatch can still produce visible pixels, but the decoder may read the wrong blocks or wrong byte values.
 
-## Capture quality matters
+## Capture quality matters {#capture-quality-matters}
 
 The codec can only decode what survives the transport path. Avoid:
 
@@ -43,7 +39,7 @@ The codec can only decode what survives the transport path. Avoid:
 
 If the decoder reports CRC mismatch, debug the transport before changing network components.
 
-## Capacity and quality tradeoff
+## Capacity and quality tradeoff {#capacity-and-quality-tradeoff}
 
 Higher texture resolution gives more payload capacity, but it also costs more rendering, capture, and decode work.
 

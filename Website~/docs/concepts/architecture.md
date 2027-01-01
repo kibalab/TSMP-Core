@@ -1,14 +1,12 @@
----
-title: How TSMP Works
----
-
 # How TSMP works
 
 TSMP turns scene data into pixels, sends those pixels through a texture or video path, and turns them back into scene changes.
 
 The same idea works in the Unity editor, in Play mode, and in an uploaded VRChat world. The risky part is the transport path: if the pixels change, the data changes.
 
-## Sender
+## Sender {#sender}
+
+An optional [compression profile](../guides/compression.md) runs on eligible values **before** raster encoding. It can free payload space, but it cannot repair a distorted image. Send Mode controls frequency independently.
 
 On the sender side, `TSMPEncoder` looks for enabled TSMP network components. Each component copies its current state into one or more `[TransSync]` fields before the encoder reads them.
 
@@ -21,20 +19,25 @@ The encoder then:
 
 You normally do not edit this process directly. Add or remove sync components, then run `Apply Setup`.
 
-## Transport
+## Transport {#transport}
 
 The encoded texture can be displayed, captured, streamed, or looped back.
 
 Common transports:
 
-- A VRChat screen-space TSMP output seen by a camera.
+:::choice platform required
+::case unity
+A local render texture path for testing.
+::case vrchat
+A VRChat screen-space TSMP output seen by a camera.
+:::
+
 - Spout to OBS.
 - OBS output back into a receiver texture.
-- A local render texture path for testing.
 
 The transport must preserve the TSMP region. Avoid color correction, compression, scaling, filtering, anti-aliasing, or post-processing on the encoded area.
 
-## Receiver
+## Receiver {#receiver}
 
 On the receiver side, `TSMPDecoder` reads the input texture. It first validates the frame header. If the header is valid and the CRC matches, it decodes the payload bytes and dispatches messages.
 
@@ -46,7 +49,7 @@ The receiver uses:
 
 Sender and receiver scenes must therefore be configured consistently. `TSMPSetup` builds the runtime binding tables that make those IDs line up.
 
-## Failure boundaries
+## Failure boundaries {#failure-boundaries}
 
 TSMP is designed to fail closed:
 

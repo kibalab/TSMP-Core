@@ -1,5 +1,6 @@
 ---
-title: OBS and Spout Loopback
+help:
+  tsmp.spout: sender-path
 ---
 
 # OBS and Spout loopback
@@ -8,7 +9,7 @@ Loopback is useful for testing the real capture path on one machine.
 
 The expected result is delay, not instant response. For example, a sender-side avatar should move first, then the decoded avatar should follow after the OBS or capture delay.
 
-## Sender path
+## Sender path {#sender-path}
 
 1. Assign the encoder output render texture.
 2. Display the TSMP output through the screen-space or camera output path.
@@ -22,7 +23,13 @@ OBS does not include a Spout source as a default built-in source. A common optio
 
 The OBS preview should show the full TSMP frame. If the preview crops the top header area, decoding will fail.
 
-## Receiver path
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPSpoutOutput
+target: inspector.spout
+:::
+
+## Receiver path {#receiver-path}
 
 1. Feed the OBS output back into a texture source.
 2. Assign that texture to `TSMPDecoder`.
@@ -32,9 +39,18 @@ The OBS preview should show the full TSMP frame. If the preview crops the top he
 
 Do not assign the original encoder render texture to the decoder when you are testing OBS. That bypasses the path you are trying to validate.
 
-## Recommended first test
+## Recommended first test {#recommended-first-test}
 
+:::choice platform required
+::case unity
 Use `TSMPNetworkGameObjectToggle`.
+
+Call `Interact()` from a button or script.
+::case vrchat
+Use `TSMPNetworkGameObjectToggle`.
+
+Use Interact on `TSMPNetworkGameObjectToggle`.
+:::
 
 With `RPCTarget.All`, the sender should toggle immediately. After the OBS delay, the decoded RPC should toggle again. This proves that RPC messages are surviving the texture path.
 
@@ -45,7 +61,7 @@ If local toggle works but delayed toggle does not:
 - RX frame loss should stay low.
 - The receiver object must have the same network ID.
 
-## Expected behaviour
+## Expected behaviour {#expected-behaviour}
 
 When loopback is working:
 
@@ -56,7 +72,7 @@ When loopback is working:
 - Loss stays low.
 - Payload and message counts are non-zero when data is changing.
 
-## If the receiver does not move
+## If the receiver does not move {#if-the-receiver-does-not-move}
 
 Check:
 
@@ -69,7 +85,7 @@ Check:
 7. Receiver components are enabled and receive interpolation is not `None`.
 8. `Apply Setup` was run after adding the receiver component.
 
-## If motion is delayed or choppy
+## If motion is delayed or choppy {#if-motion-is-delayed-or-choppy}
 
 Some delay is expected. Choppy motion usually means:
 

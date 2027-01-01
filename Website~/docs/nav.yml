@@ -1,0 +1,81 @@
+- index
+- intro
+- title: Getting Started
+  pages:
+    - getting-started/installation
+    - getting-started/quickstart
+    - getting-started/scene-checklist
+    - getting-started/package-layout
+- title: Concepts
+  pages:
+    - concepts/architecture
+    - concepts/protocol
+    - concepts/codec-system
+    - concepts/glossary
+- title: Components
+  pages:
+    - components/setup
+    - components/encoder
+    - components/decoder
+    - components/network-behaviour
+    - components/sync-components
+    - components/debug-canvas
+- title: Codecs
+  pages:
+    - codecs/overview
+- title: Guides
+  pages:
+    - guides/texture-transport
+    - guides/compression
+    - guides/shader-receive
+    - guides/gpu-skinning
+    - guides/obs-spout-loopback
+    - guides/performance-tuning
+- title: Developer
+  pages:
+    - developer/index
+    - title: Custom Network Behaviour
+      pages:
+        - developer/custom-network-behaviour
+        - developer/custom-network-variables
+        - developer/custom-network-rpc
+        - developer/custom-network-packed-data
+    - developer/compression
+    - developer/frame-algorithms
+    - title: Custom Codec
+      pages:
+        - developer/custom-codec
+        - developer/codec-implementation
+        - developer/codec-shaders
+        - developer/codec-package-definition
+        - developer/codec-validation
+    - developer/udonsharp-notes
+    - developer/testing
+- title: Scripting API
+  pages:
+    - scripting-api/index
+    - title: Core Components
+      pages:
+        - scripting-api/behaviour
+        - scripting-api/encoder
+        - scripting-api/decoder
+        - scripting-api/shader-receive
+        - scripting-api/setup
+    - title: Network API
+      pages:
+        - scripting-api/network-behaviour
+        - scripting-api/transsync
+        - scripting-api/field-compression
+        - scripting-api/network-components
+    - title: Codec API
+      pages:
+        - scripting-api/codec
+        - scripting-api/codec-catalog
+        - scripting-api/decode-common
+        - scripting-api/decode-byte-output
+    - title: Protocol API
+      pages:
+        - scripting-api/protocol
+        - scripting-api/frame-header
+        - scripting-api/network-frame
+- troubleshooting/index

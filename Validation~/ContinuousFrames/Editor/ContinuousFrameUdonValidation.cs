@@ -15,8 +15,9 @@ using VRC.Udon.Common.Interfaces;
 using VRC.Udon.Editor;
 using Object = UnityEngine.Object;
 
-public static class ContinuousFrameUdonValidation
+public static partial class ContinuousFrameUdonValidation
 {
+    public static Func<string, string, IUdonProgram> FrozenProgramProvider;
     const string ProbePath = "Assets/ContinuousFrames/ContinuousFrameProbe.asset";
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -41,9 +42,28 @@ public static class ContinuousFrameUdonValidation
         if (failed) throw new InvalidOperationException("Full client UdonSharp compilation failed");
         ValidateMaterialPreparation();
         AssetDatabase.SaveAssets();
+        WriteProgramManifest();
         SessionState.SetBool("TSMP.ContinuousUdon", true);
         Attach();
         EditorApplication.EnterPlaymode();
+    }
+
+    static void WriteProgramManifest()
+    {
+        var rows = new List<string> { "asset,bytecodeBytes,sha256" };
+        foreach (string path in new[] {
+            "Packages/com.kibalab.tsmp.core/Runtime/Encoder/TSMPEncoder.asset",
+            "Packages/com.kibalab.tsmp.core/Runtime/Decoder/TSMPDecoder.asset",
+            "Packages/com.kibalab.tsmp.core/Runtime/Network/TSMPNetworkHumanoidPoseSync.asset",
+            "Packages/com.kibalab.tsmp.codec.luma4/Runtime/Scripts/TSMPCodecLuma4.asset",
+            "Packages/com.kibalab.tsmp.codec.rgb16/Runtime/Scripts/TSMPCodecRGB16.asset",
+            ProbePath })
+        {
+            var program = AssetDatabase.LoadAssetAtPath<UdonSharpProgramAsset>(path).SerializedProgramAsset.RetrieveProgram();
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                rows.Add(path + "," + program.ByteCode.Length + "," + BitConverter.ToString(sha.ComputeHash(program.ByteCode)).Replace("-", ""));
+        }
+        File.WriteAllLines(Path.Combine(Environment.GetEnvironmentVariable("TSMP_CONTINUOUS_RESULTS"), "udon-programs.csv"), rows);
     }
 
     static void ValidateMaterialPreparation()
@@ -95,10 +115,10 @@ public static class ContinuousFrameUdonValidation
         readonly IUdonProgram code;
         public readonly UdonBehaviour Backing;
 
-        public Program(string path, TSMPCodec codec = null)
+        public Program(string path, TSMPCodec codec = null, ReceiverTiming timing = null, string variant = null)
         {
             var asset = AssetDatabase.LoadAssetAtPath<UdonSharpProgramAsset>(path);
-            code = asset.SerializedProgramAsset.RetrieveProgram();
+            code = FrozenProgramProvider == null ? asset.SerializedProgramAsset.RetrieveProgram() : FrozenProgramProvider(path, variant);
             var vm = UdonEditorManager.Instance.ConstructUdonVM();
             vm.LoadProgram(code);
             Backing = new GameObject(asset.name + " continuous VM").AddComponent<UdonBehaviour>();
@@ -107,7 +127,7 @@ public static class ContinuousFrameUdonValidation
                 throw new InvalidOperationException("Unresolved Udon heap");
             type.GetField("_program", Private).SetValue(Backing, code);
             bool profiling = (Environment.GetEnvironmentVariable("TSMP_CONTINUOUS_FILTER") ?? "").Contains("profile-");
-            type.GetField("_udonVM", Private).SetValue(Backing, profiling ? new TimedVm(vm, code, asset.name) : vm);
+            type.GetField("_udonVM", Private).SetValue(Backing, profiling || timing != null ? new TimedVm(vm, code, asset.name, timing) : vm);
             type.GetField("_udonManager", Private).SetValue(Backing, UdonManager.Instance);
             type.GetField("_isReady", Private).SetValue(Backing, true);
             type.GetField("_hasDoneStart", Private).SetValue(Backing, true);
@@ -123,6 +143,11 @@ public static class ContinuousFrameUdonValidation
         public void Set<T>(string name, T value) => code.Heap.SetHeapVariable(code.SymbolTable.GetAddressFromSymbol(name), value, typeof(T));
         public T Get<T>(string name) => (T)code.Heap.GetHeapVariable(code.SymbolTable.GetAddressFromSymbol(name));
         public object GetOptional(string name) => code.SymbolTable.TryGetAddressFromSymbol(name, out uint address) ? code.Heap.GetHeapVariable(address) : null;
+        public void ObserveApplications(Action<int,double> observer)
+        {
+            var field=typeof(UdonBehaviour).GetField("_udonVM",Private);
+            field.SetValue(Backing,new ApplicationClockVm((IUdonVM)field.GetValue(Backing),code,observer));
+        }
         public void SetAny(string name, object value)
         {
             uint address = code.SymbolTable.GetAddressFromSymbol(name);
@@ -138,7 +163,13 @@ public static class ContinuousFrameUdonValidation
             if ((bool)typeof(UdonBehaviour).GetField("_hasError", Private).GetValue(Backing))
                 throw new InvalidOperationException("Udon VM failed: " + name);
         }
-        public void Dispose() => Object.DestroyImmediate(Backing.gameObject);
+        public void Dispose()
+        {
+            if(Environment.GetEnvironmentVariable("TSMP_EXPLICIT_LIFECYCLE")=="1")
+            foreach(string name in new[]{"_onDisable","_onDestroy"})
+                if(code.EntryPoints.GetExportedSymbols().Contains(name))Call(name);
+            Object.DestroyImmediate(Backing.gameObject);
+        }
     }
 
     sealed class TimedVm : IUdonVM
@@ -146,8 +177,13 @@ public static class ContinuousFrameUdonValidation
         readonly IUdonVM inner;
         readonly Dictionary<uint, string> labels = new Dictionary<uint, string>();
 
-        public TimedVm(IUdonVM vm, IUdonProgram program, string owner)
+        readonly ReceiverTiming timing;
+        readonly bool timeEntries;
+
+        public TimedVm(IUdonVM vm, IUdonProgram program, string owner, ReceiverTiming timing)
         {
+            this.timing = timing;
+            timeEntries = Environment.GetEnvironmentVariable("TSMP_TIMING_PHASES") == "1";
             inner = vm;
             foreach (string name in program.EntryPoints.GetExportedSymbols())
                 labels[program.EntryPoints.GetAddressFromSymbol(name)] = owner + "." + name;
@@ -161,13 +197,57 @@ public static class ContinuousFrameUdonValidation
         public IUdonHeap InspectHeap() => inner.InspectHeap();
         public uint Interpret()
         {
+            if (timing != null)
+            {
+                if (!timeEntries) return timing.Interpret(inner);
+                string entry;
+                if (!labels.TryGetValue(inner.GetProgramCounter(), out entry)) entry = "VM.other";
+                return timing.Interpret(inner, entry);
+            }
             string label;
             if (!labels.TryGetValue(inner.GetProgramCounter(), out label)) label = "VM.other";
             using (ResourceProfile.Time(label)) return inner.Interpret();
         }
     }
 
-    sealed class Loopback : ContinuousFrameValidation.ILoopback
+    // SDK host observation after the real probe callback returns. It preserves
+    // the packaged program, and avoids float-clock ambiguity at gap thresholds.
+    sealed class ApplicationClockVm : IUdonVM
+    {
+        readonly IUdonVM inner;readonly IUdonProgram code;readonly Action<int,double> observer;
+        readonly HashSet<uint> entries=new HashSet<uint>();readonly uint countAddress,idsAddress;int previous;
+        public ApplicationClockVm(IUdonVM vm,IUdonProgram program,Action<int,double> callback)
+        {
+            inner=vm;code=program;observer=callback;
+            foreach(string name in code.EntryPoints.GetExportedSymbols())
+                if(name=="OnTSMPVariableReceived"||name.EndsWith("_OnTSMPVariableReceived"))entries.Add(code.EntryPoints.GetAddressFromSymbol(name));
+            if(entries.Count==0)throw new InvalidOperationException("Probe application entry missing");
+            countAddress=code.SymbolTable.GetAddressFromSymbol("appliedCount");idsAddress=code.SymbolTable.GetAddressFromSymbol("appliedIds");
+            previous=(int)code.Heap.GetHeapVariable(countAddress);
+        }
+        public bool DebugLogging{get=>inner.DebugLogging;set=>inner.DebugLogging=value;}
+        public bool LoadProgram(IUdonProgram program)=>inner.LoadProgram(program);
+        public IUdonProgram RetrieveProgram()=>inner.RetrieveProgram();
+        public void SetProgramCounter(uint counter)=>inner.SetProgramCounter(counter);
+        public uint GetProgramCounter()=>inner.GetProgramCounter();
+        public IUdonHeap InspectHeap()=>inner.InspectHeap();
+        public uint Interpret()
+        {
+            bool application=entries.Contains(inner.GetProgramCounter());uint result=inner.Interpret();
+            if(application)
+            {
+                double now=Time.realtimeSinceStartupAsDouble;int count=(int)code.Heap.GetHeapVariable(countAddress);
+                if(count!=previous)
+                {
+                    if(count!=previous+1)throw new InvalidOperationException("Application observer count discontinuity");
+                    observer(((int[])code.Heap.GetHeapVariable(idsAddress))[count-1],now);previous=count;
+                }
+            }
+            return result;
+        }
+    }
+
+    sealed partial class Loopback : ContinuousFrameValidation.ILoopback, ContinuousFrameValidation.IShowWorkload
     {
         readonly List<Object> owned = new List<Object>();
         readonly List<Program> programs = new List<Program>();
@@ -178,18 +258,33 @@ public static class ContinuousFrameUdonValidation
         readonly ContinuousFrameValidation runner;
         readonly Dictionary<int, Program> codecs = new Dictionary<int, Program>();
         readonly RenderTexture source;
+        readonly string programVariant;
+        readonly string caseName;
 
         public Loopback(ContinuousFrameValidation runner, ContinuousFrameValidation.Case test)
         {
             this.runner = runner;
+            programVariant = test.ProgramVariant;
+            caseName = test.Name;
             string[] names = { "Luma4", "RGB16", "RGB20", "Color256" };
             TSMPCodec native = runner.CloneCodec(test.Codec, owned);
+            if (test.Codec == 1)
+            {
+                native.GetType().GetField("rBits").SetValue(native, test.EncoderRBits);
+                native.GetType().GetField("gBits").SetValue(native, test.EncoderGBits);
+                native.GetType().GetField("bBits").SetValue(native, test.EncoderBBits);
+            }
             var codec = Add("Packages/com.kibalab.tsmp.codec." + names[test.Codec].ToLowerInvariant() + "/Runtime/Scripts/TSMPCodec" + names[test.Codec] + ".asset", native);
             Program luma = test.Codec == 0 ? codec : Add("Packages/com.kibalab.tsmp.codec.luma4/Runtime/Scripts/TSMPCodecLuma4.asset", runner.CloneCodec(0, owned));
             codecs[0] = luma;
             codecs[test.Codec] = codec;
             sender = Add(ProbePath);
             receiver = Add(ProbePath);
+            if(Environment.GetEnvironmentVariable("TSMP_PRECISE_CALLBACKS")=="1")
+            {
+                preciseApplications=new List<KeyValuePair<int,double>>(ContinuousFrameValidation.Capacity);
+                receiver.ObserveApplications((id,time)=>preciseApplications.Add(new KeyValuePair<int,double>(id,time)));
+            }
             sender.Set("networkId", (ushort)1);
             receiver.Set("networkId", (ushort)1);
             receiver.Set("appliedIds", new int[ContinuousFrameValidation.Capacity]);
@@ -201,7 +296,8 @@ public static class ContinuousFrameUdonValidation
             owned.Add(bytes);
             var expand = new Material(runner.expandMaterial);
             owned.Add(expand);
-            encoder = Add("Packages/com.kibalab.tsmp.core/Runtime/Encoder/TSMPEncoder.asset");
+            if (test.IsShow && Environment.GetEnvironmentVariable("TSMP_FROZEN_SENDER") == "1") showSenderTiming = new ReceiverTiming();
+            encoder = Add("Packages/com.kibalab.tsmp.core/Runtime/Encoder/TSMPEncoder.asset", null, showSenderTiming);
             encoder.Set("output", source);
             encoder.Set("autoEncode", false);
             encoder.Set("sampleSize", test.Sample);
@@ -217,7 +313,8 @@ public static class ContinuousFrameUdonValidation
             encoder.Set("bindingMinSendIntervals", new[] { 0f });
             encoder.Call("_onEnable");
 
-            decoder = Add("Packages/com.kibalab.tsmp.core/Runtime/Decoder/TSMPDecoder.asset");
+            if (test.IsShow) showTiming = new ReceiverTiming();
+            decoder = Add("Packages/com.kibalab.tsmp.core/Runtime/Decoder/TSMPDecoder.asset", null, showTiming);
             decoder.Set<Texture>("sourceTexture", source);
             decoder.Set("payloadByteTexture", bytes);
             decoder.Set("readbackPackMaterial", Resources.Load<Material>("TSMPReadbackPack"));
@@ -231,12 +328,13 @@ public static class ContinuousFrameUdonValidation
             decoder.Set("sampleSize", test.Sample);
             decoder.Set("debugLog", true);
             Bind(decoder, receiver);
+            if (test.IsShow) PrepareShow(test);
             decoder.Call("_onEnable");
         }
 
-        Program Add(string path, TSMPCodec codec = null)
+        Program Add(string path, TSMPCodec codec = null, ReceiverTiming timing = null)
         {
-            var program = new Program(path, codec);
+            var program = new Program(path, codec, timing, programVariant);
             programs.Add(program);
             return program;
         }
@@ -263,11 +361,14 @@ public static class ContinuousFrameUdonValidation
         public string Diagnostics => "header=" + decoder.Get<bool>("lastHeaderValid") + ", valid=" + decoder.Get<bool>("lastFrameValid") + ", messages=" + decoder.Get<int>("lastNetworkMessageCount") + ", applied=" + decoder.Get<int>("lastAppliedVariableCount") + ", error=" + decoder.Get<string>("lastError");
         public void Publish(byte[] packet)
         {
+            if (showTiming != null) SetShowFrame(packet[0] | packet[1] << 8 | packet[2] << 16);
             sender.Set("packet", packet);
+            int cue = showTiming != null ? PendingShowCue() : 0;
             uint before = encoder.Get<uint>("frameIndex");
             encoder.Call("EncodeNow");
             if (encoder.Get<uint>("frameIndex") != before + 1)
                 throw new InvalidOperationException("Encoder output failure: " + Error);
+            if (showTiming != null) RecordShowEmission(cue, before);
         }
         public void Decode() => decoder.Call("DecodeNow");
         public void SetAutomatic(bool enabled) => decoder.Set("applyEveryFrame", enabled);
@@ -316,7 +417,12 @@ public static class ContinuousFrameUdonValidation
         public void Dispose()
         {
             RenderTexture.active = null;
+            // This fixture never supplies an external outputTexture. The Udon
+            // encoder creates its public upload Texture2D, whose lifetime is
+            // not handled by destroying the instrumented backing behaviour.
+            var upload=encoder.GetOptional("outputTexture") as Texture2D;
             foreach (var program in programs) program.Dispose();
+            if(upload!=null)Object.DestroyImmediate(upload);
             foreach (var item in owned)
             {
                 if (item is RenderTexture texture) texture.Release();

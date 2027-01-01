@@ -299,6 +299,9 @@ namespace K13A.TSMP.Udon
 
         private void OnDisable()
         {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            _fieldCompression.Dispose();
+#endif
             _decodeSuspended = true;
             ReleaseShaderChannel();
             _predictionValid = false;
@@ -1374,6 +1377,16 @@ namespace K13A.TSMP.Udon
                 if (!NetworkFrameReader.TryReadVariableEntry(_payloadBytes, cursor, bodyEnd, out variableHash, out valueType, out valueOffset, out valueLength, out nextEntryOffset))
                     return FailNetworkFrame("VariableState value is malformed.");
 
+                if (valueType == NetworkFrameProtocol.ValueTypeCompressed)
+                {
+                    int sourceType;
+                    uint format;
+                    if (!CompressionPacket.TryReadFieldHeader(_payloadBytes, valueOffset, valueLength, out sourceType, out format))
+                    {
+                        cursor = nextEntryOffset;
+                        continue;
+                    }
+                }
                 if (_stageShaderFields)
                     _stagedCount = ShaderReceiveAtlas.Stage(ref _stagedFields, _stagedCount, networkId,
                         variableHash, valueType, valueOffset, valueLength);
@@ -1387,6 +1400,10 @@ namespace K13A.TSMP.Udon
 
             return true;
         }
+
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        private readonly DecoderFieldCompression _fieldCompression = new DecoderFieldCompression();
+#endif
 
         private void ApplyVariableValue(ushort networkId, uint variableHash, int valueType, int valueOffset, int valueLength)
         {
@@ -1448,12 +1465,14 @@ namespace K13A.TSMP.Udon
                 _vector3ValueArrays,
                 _quaternionValueArrays,
                 _stringValueArrays,
-                out rejectedValueTypeCount);
+                out rejectedValueTypeCount, _fieldCompression);
 #endif
 
             if (rejectedValueTypeCount > 0)
             {
-                lastError = "Skipped " + rejectedValueTypeCount + " TSMP variable value(s) with mismatched value type.";
+                lastError = valueType == NetworkFrameProtocol.ValueTypeCompressed
+                    ? "Skipped compressed TSMP variable: incompatible field, profile or packet."
+                    : "Skipped " + rejectedValueTypeCount + " TSMP variable value(s) with mismatched value type.";
                 LogTSMPWarning(LogPrefix, lastError, debugLog, 1f);
             }
 
@@ -1486,6 +1505,9 @@ namespace K13A.TSMP.Udon
         // Local-only helper. Rebuild lazily before the next applied network frame.
         public void _InvalidateBindingCache()
         {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            _fieldCompression.Dispose();
+#endif
             _cachedBindingTargetCount = -1;
             _bindingLookupCount = -1;
             _bindingLookupSignature = -1;
@@ -1541,6 +1563,9 @@ namespace K13A.TSMP.Udon
                 return;
             }
 
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            _fieldCompression.Dispose();
+#endif
             _cachedBindingTargetCount = targetCount;
             _rawByteValueArrays = new byte[targetCount][];
             _boolValueArrays = new bool[targetCount][];

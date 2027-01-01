@@ -1,14 +1,12 @@
----
-title: Developer Overview
----
-
 # Developer overview
 
 This section is for developers extending TSMP.
 
 Start with Getting Started if you only need to place the prefab, synchronize built-in components, or debug a scene. Use this section when you need to write code against TSMP.
 
-## What you can extend
+## What you can extend {#what-you-can-extend}
+
+For smaller values start with [field compression](compression.md). Expose a profile choice on a public field or supply a new provider in a separate package. Neither requires a custom raster codec.
 
 | Extension | Use it when | Start here |
 | --- | --- | --- |
@@ -21,7 +19,7 @@ Start with Getting Started if you only need to place the prefab, synchronize bui
 
 For member-level API details, see the separate [Scripting API](../scripting-api/index.md) section.
 
-## Detailed paths
+## Detailed paths {#detailed-paths}
 
 | Goal | Read |
 | --- | --- |
@@ -32,16 +30,20 @@ For member-level API details, see the separate [Scripting API](../scripting-api/
 | Write codec shader passes | [Codec shaders](./codec-shaders.md) |
 | Validate byte recovery and runtime support | [Codec validation](./codec-validation.md) |
 
-## Compatibility goals
+## Compatibility goals {#compatibility-goals}
 
 TSMP code is written to run in two environments:
 
-- Unity C# and editor runtime.
-- UdonSharp compiled runtime.
+:::choice platform required
+::case unity
+Unity C# and editor runtime.
+::case vrchat
+UdonSharp compiled runtime.
+:::
 
 The same component should usually work in both environments. Avoid APIs that UdonSharp cannot compile, and prefer simple fields, arrays, and explicit methods over reflection-heavy runtime logic.
 
-## Design rules for extensions
+## Design rules for extensions {#design-rules-for-extensions}
 
 - Keep scene-facing components explicit and easy to inspect.
 - Use `[TransSync]` fields for data, not side effects.
@@ -51,7 +53,7 @@ The same component should usually work in both environments. Avoid APIs that Udo
 - Keep custom codecs behind the `TSMPCodec` API.
 - Treat the texture path as unreliable and validate with debug counters.
 
-## Namespace layout
+## Namespace layout {#namespace-layout}
 
 | Namespace | Purpose |
 | --- | --- |
@@ -60,11 +62,19 @@ The same component should usually work in both environments. Avoid APIs that Udo
 
 Unity-facing component names keep the `TSMP` prefix. Internal helper types may not.
 
-## Recommended development loop
+## Recommended development loop {#recommended-development-loop}
 
+:::choice platform required
+::case unity
+1. Implement the smallest component or codec path.
+2. Run `Apply Setup`.
+3. Confirm payload bytes and message counts in `TSMPDebugCanvas`.
+4. Test Unity Play mode.
+::case vrchat
 1. Implement the smallest component or codec path.
 2. Run `Apply Setup`.
 3. Confirm payload bytes and message counts in `TSMPDebugCanvas`.
 4. Test Unity Play mode.
 5. Compile UdonSharp.
 6. Test in a real VRChat runtime path when the feature depends on Udon or capture behaviour.
+:::

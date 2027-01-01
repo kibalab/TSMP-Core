@@ -1,12 +1,8 @@
----
-title: FrameHeader API
----
-
 # `FrameHeader`
 
 `FrameHeader` describes the fixed 56-byte header at the start of every TSMP frame. It lets the decoder identify protocol version, codec, payload size, frame index, and layout metadata before reading payload bytes.
 
-## Header validation
+## Header validation {#header-validation}
 
 Header readers validate:
 
@@ -18,7 +14,7 @@ Header readers validate:
 
 If CRC validation fails, the decoder discards the frame and logs a warning. Payload bytes are not decoded from a failed header.
 
-## Important fields
+## Important fields {#important-fields}
 
 | Field | Purpose |
 | --- | --- |
@@ -36,11 +32,11 @@ If CRC validation fails, the decoder discards the frame and logs a warning. Payl
 | `QuantizationMode` | Codec option or legacy quantization byte. |
 | `HeaderCrc32` | CRC32 of header bytes with the CRC field zeroed during calculation. |
 
-## Reserved bytes
+## Reserved bytes {#reserved-bytes}
 
 The header keeps reserved bytes for layout stability. Writers should set reserved bytes to zero. Readers should not attach meaning to reserved bytes unless a later protocol version defines them.
 
-## Writer rule
+## Writer rule {#writer-rule}
 
 The writer always writes a CRC:
 
@@ -49,6 +45,6 @@ The writer always writes a CRC:
 3. Compute CRC over the header bytes before the CRC field.
 4. Write the CRC into the final four bytes.
 
-## Reader rule
+## Reader rule {#reader-rule}
 
 The reader should return a failed status instead of throwing for malformed frames. Runtime decoder code can then set diagnostics and skip payload decode safely.

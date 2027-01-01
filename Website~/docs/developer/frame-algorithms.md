@@ -1,12 +1,8 @@
----
-title: Frame and Payload Algorithms
----
-
 # Frame and payload algorithms
 
 This page describes the runtime data flow at a high level. It is useful when reviewing encoder/decoder changes, adding tests, or debugging why a frame contains fewer messages than expected.
 
-## Encoder frame flow
+## Encoder frame flow {#encoder-frame-flow}
 
 ```text
 EncodeNow
@@ -30,7 +26,7 @@ Important behaviour:
 - Payload copy and FEC are not part of the current wire format.
 - The selected codec supplies payload start row, capacity, symbol mode, and option bytes.
 
-## Network payload layout
+## Network payload layout {#network-payload-layout}
 
 ```text
 +-----------------------+-----------------------------+
@@ -58,7 +54,9 @@ Message header:
 | `4` | 2 | Message sequence. |
 | `6` | 2 | Body length. |
 
-## Variable state message
+## Variable state message {#variable-state-message}
+
+Native bindings choose a [representation](compression.md#pipeline) before comparing serialized bytes. Quantized values can remain identical as the input changes. Type 16 and standard fallback share the same hash.
 
 ```text
 +----------------+------------------+------------------+
@@ -79,7 +77,7 @@ The decoder matches variable hash and network ID to a generated binding entry.
 
 Encoder rule: if no variables were written for a behaviour, the message is canceled and the message count is not increased.
 
-## RPC message
+## RPC message {#rpc-message}
 
 ```text
 +----------+----------------+----------------+----------------+
@@ -99,7 +97,7 @@ The decoder resolves the method name through payload data and dispatches the eve
 
 RPC events are repeated by the encoder for a small number of frames to tolerate texture frame loss.
 
-## Header validation
+## Header validation {#header-validation}
 
 Decoder validation order:
 
@@ -111,7 +109,7 @@ Decoder validation order:
 
 CRC is calculated over header bytes `0..51`. The stored CRC is at bytes `52..55`. A mismatch discards the frame before payload processing.
 
-## Decode flow
+## Decode flow {#decode-flow}
 
 The following is the cold/fallback path. The default predicted path runs both byte passes before a single readback and validates the current header before accepting its payload. A metadata or exact payload-length mismatch reuses the frozen image for ordinary payload decoding; a CRC failure discards the frame. No custom codec change or wire-format change is required. See [predicted readback](../scripting-api/decoder.md#predicted-readback) for comparison fields, buffer layout and ownership.
 
@@ -130,7 +128,7 @@ Update / decode tick
 
 Malformed payload data stops further processing and records diagnostics. This does not roll back variables or RPC effects already applied earlier in the payload; whole-frame transactional application is a separate issue.
 
-### GPU preparation within each byte pass
+### GPU preparation within each byte pass {#gpu-preparation-within-each-byte-pass}
 
 Both the header pass (Luma4) and the selected payload codec use this sequence:
 
@@ -157,7 +155,7 @@ The copy adds one full-image GPU Blit per accepted decode attempt and 4, 8 or 16
 
 See the [implementation guide](./codec-implementation.md), [shader guide](./codec-shaders.md), and [preparation API](../scripting-api/codec.md#runtime-decode-preparation) for the hook, material setup, lifecycle and fallback contract.
 
-## Where to add tests
+## Where to add tests {#where-to-add-tests}
 
 Add protocol tests around:
 

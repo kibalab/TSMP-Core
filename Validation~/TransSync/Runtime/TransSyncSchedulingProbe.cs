@@ -1,6 +1,7 @@
 using K13A.TSMP;
 using K13A.TSMP.Udon;
 
+[TSMPCompression("test.absent")]
 public sealed class TransSyncSchedulingProbe : TSMPNetworkBehaviour
 {
     public bool highEnabled;
@@ -10,6 +11,11 @@ public sealed class TransSyncSchedulingProbe : TSMPNetworkBehaviour
     public bool pacedEnabled;
     public bool pollEnabled;
     public bool bytesEnabled;
+    public bool prefixEnabled;
+    public int used;
+    [TransSync("prefix", EnabledBy = nameof(prefixEnabled), LengthBy = nameof(used))]
+    [Compressable(Capacity = 1024)]
+    public byte[] prefix = new byte[1024];
     public bool textEnabled;
     public int captures;
 #if !UDONSHARP && !COMPILER_UDONSHARP
@@ -30,6 +36,7 @@ public sealed class TransSyncSchedulingProbe : TSMPNetworkBehaviour
     [TransSync("poll", SendOnChange = false, MinSendInterval = .25f, EnabledBy = nameof(pollEnabled))]
     public int poll = 60;
     [TransSync("bytes", EnabledBy = nameof(bytesEnabled))]
+    [Compressable(Lossless = true, Capacity = 1000)]
     public byte[] bytes = new byte[] { 1, 2, 3 };
     [TransSync("text", EnabledBy = nameof(textEnabled))]
     public string text = "hello";

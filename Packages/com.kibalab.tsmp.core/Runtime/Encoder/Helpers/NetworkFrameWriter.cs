@@ -183,8 +183,9 @@ namespace K13A.TSMP
                 if (!TransSyncMetadata.IsFieldEnabled(behaviour, field))
                     continue;
 
-                object value = field.FieldInfo.GetValue(behaviour);
-                int nextOffset = NetworkValueEntryWriter.WriteVariableValue(buffer, cursor, field.VariableHash, (int)field.ValueType, value);
+                int nextOffset = NetworkValueEntryWriter.WriteField(buffer, cursor, behaviour, field);
+                if (nextOffset == cursor)
+                    continue;
                 if (nextOffset < 0)
                 {
                     failedFieldIndex = i;

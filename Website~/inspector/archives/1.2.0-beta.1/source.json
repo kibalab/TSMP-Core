@@ -1,0 +1,18 @@
+{
+  "com.kibalab.tsmp.core": {
+    "tag": "refs/tags/v1.2.0-beta.1",
+    "commit": "b54730256f6427302b59650dbf9de3208bb38838"
+  },
+  "com.kibalab.tsmp.codec.luma4": {
+    "commit": "25094459c81b6b7a9de74cbc5ffec216d01a5445"
+  },
+  "com.kibalab.tsmp.codec.color256": {
+    "commit": "72e89724c72a0edfc6ffe2dfcc3a56da7bae4af0"
+  },
+  "com.kibalab.tsmp.codec.rgb16": {
+    "commit": "0e52fdf180f6fcf8960bb1f5db864a77eb9d5958"
+  },
+  "com.kibalab.tsmp.codec.rgb20": {
+    "commit": "20000b2f552fe8ba0606bba60037e0aa42e9a06b"
+  }
+}

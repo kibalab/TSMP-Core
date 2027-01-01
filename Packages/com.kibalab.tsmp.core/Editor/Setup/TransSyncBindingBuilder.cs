@@ -530,6 +530,7 @@ namespace K13A.TSMP.Editor
             var sendOnChange = new List<bool>();
             var minSendIntervals = new List<float>();
             var sentEvents = new List<string>();
+            var lengthFields = new List<string>();
             var collisions = new Dictionary<BindingKey, BindingOwner>();
             TSMPNetworkVrchatAvatarPoseSync[] avatarPoseSyncs = Object.FindObjectsOfType<TSMPNetworkVrchatAvatarPoseSync>(true);
 
@@ -549,6 +550,10 @@ namespace K13A.TSMP.Editor
                     FieldInfo field = fields[f];
                     TransSyncAttribute sync = field.GetCustomAttribute<TransSyncAttribute>(true);
                     if (sync == null || sync.Direction == NetworkSyncDirection.ReceiveOnly)
+                        continue;
+
+                    if (!string.IsNullOrEmpty(sync.LengthBy) &&
+                        TransSyncMetadata.ResolveLengthField(behaviour.GetType(), field, sync) == null)
                         continue;
 
                     if (!IsTransSyncFieldEnabled(behaviour, sync, field))
@@ -583,6 +588,7 @@ namespace K13A.TSMP.Editor
                     sendOnChange.Add(sync.SendOnChange);
                     minSendIntervals.Add(TransSyncSendScheduler.NormalizeInterval(sync.MinSendInterval));
                     sentEvents.Add(sync.SentEvent ?? string.Empty);
+                    lengthFields.Add(sync.LengthBy ?? string.Empty);
                 }
             }
 
@@ -600,6 +606,7 @@ namespace K13A.TSMP.Editor
             SetFieldValue(encoder, nameof(TSMPEncoder.bindingSendOnChange), sendOnChange.ToArray());
             SetFieldValue(encoder, nameof(TSMPEncoder.bindingMinSendIntervals), minSendIntervals.ToArray());
             SetFieldValue(encoder, nameof(TSMPEncoder.bindingSentEvents), sentEvents.ToArray());
+            SetFieldValue(encoder, nameof(TSMPEncoder.bindingLengthFields), lengthFields.ToArray());
             EditorUtility.SetDirty(encoder);
             bindingCount = targets.Count;
             return true;

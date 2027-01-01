@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Inspector</title>
+  <link rel="stylesheet" href="./object.css">
+  <link rel="stylesheet" href="./view.css">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./skin.css">
+  <link rel="stylesheet" href="./materials.css">
+  <link rel="stylesheet" href="./popups.css">
+  <link rel="stylesheet" href="./color-picker.css">
+  <link rel="stylesheet" href="./context.css">
+  <link rel="stylesheet" href="./project.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div class="page-name">
+        <h1 id="title" data-copy="title">Web Inspector</h1>
+        <span id="version"></span>
+      </div>
+      <div class="tools">
+        <div class="mode" role="group" data-aria="scope" aria-label="Inspector view">
+          <button type="button" id="full" data-copy="full" aria-pressed="true">Full object</button>
+          <button type="button" id="single" data-copy="single" aria-pressed="false">Component</button>
+        </div>
+        <select id="theme" data-aria="theme" aria-label="Theme">
+          <option value="dark" data-copy="dark">Dark</option>
+          <option value="light" data-copy="light">Light</option>
+        </select>
+        <button type="button" id="reset" data-copy="reset">Reset</button>
+        <button type="button" id="toggle-project" data-copy="project" aria-pressed="true" aria-controls="project">Project</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <nav class="hierarchy" data-aria="objects" aria-label="GameObjects">
+        <h2 data-copy="hierarchy">Hierarchy</h2>
+        <input id="filter" type="search" data-aria="search" aria-label="Search objects" placeholder="Search" autocomplete="off">
+        <div id="tree"></div>
+        <select id="mobile" data-aria="selectObject" aria-label="Select an object"></select>
+      </nav>
+      <section id="project" data-aria="project" aria-label="Project"></section>
+      <section class="stage" data-aria="inspector" aria-label="Inspector">
+        <select id="component" data-aria="selectComponent" aria-label="Select a component" hidden></select>
+        <div id="panel"></div>
+      </section>
+    </div>
+    <p id="status" data-copy="loading" role="status">Loading the Inspector…</p>
+    <details id="issues" hidden>
+      <summary id="issue-title" data-copy="issues">Diagnostics</summary>
+      <ul id="messages"></ul>
+    </details>
+    <noscript>
+      <p>This Inspector requires JavaScript.</p>
+      <p lang="ko">이 인스펙터를 사용하려면 JavaScript가 필요합니다.</p>
+      <p lang="ja">このインスペクターには JavaScript が必要です。</p>
+    </noscript>
+  </main>
+</body>
+</html>

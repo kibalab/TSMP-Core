@@ -15,6 +15,7 @@ $results = (Resolve-Path -LiteralPath $ResultsDirectory).Path
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ContinuousFrameProbe.cs') -Destination $scripts
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ContinuousFrameValidation.cs') -Destination $scripts
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ResourceProfile.cs') -Destination $scripts
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'MeasurementMath.cs') -Destination $scripts
 $env:TSMP_CONTINUOUS_RESULTS = $results
 $env:TSMP_CONTINUOUS_FILTER = $Filter
 $env:TSMP_CONTINUOUS_REVISION = git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD
@@ -25,6 +26,8 @@ if ($Mode -eq 'Udon') {
     $editor = Join-Path $scripts 'Editor'
     [IO.Directory]::CreateDirectory($editor) | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Editor/ContinuousFrameUdonValidation.cs') -Destination $editor
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Editor/ShowWorkload.cs') -Destination $editor
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Editor/FrozenUdonComparison.cs') -Destination $editor
     $method = 'ContinuousFrameUdonValidation.Run'
 }
 $log = Join-Path $results 'Editor.log'

@@ -1,7 +1,3 @@
----
-title: TSMPDecodeCommon.cginc
----
-
 # `TSMPDecodeCommon.cginc`
 
 `TSMPDecodeCommon.cginc` is the shared shader include for TSMP codec decode passes. It declares the common source texture uniforms, vertex input/output structs, a default vertex function, block sampling helpers, and YCoCg conversion helpers.
@@ -14,7 +10,7 @@ Include path:
 #include "Packages/com.kibalab.tsmp.core/Runtime/Codecs/Common/Shaders/cgincs/TSMPDecodeCommon.cginc"
 ```
 
-## Texture inputs
+## Texture inputs {#texture-inputs}
 
 | Symbol | Type | Purpose |
 | --- | --- | --- |
@@ -23,7 +19,7 @@ Include path:
 
 Decode shaders should use point-like sampling for exact byte recovery. The helpers call `SampleLevel(..., 0.0)` to avoid mip selection.
 
-## Common uniforms
+## Common uniforms {#common-uniforms}
 
 | Uniform | Purpose |
 | --- | --- |
@@ -40,7 +36,7 @@ Decode shaders should use point-like sampling for exact byte recovery. The helpe
 
 These values are assigned by the decoder/material setup path. Custom codecs should not guess them from texture dimensions when the uniforms are available.
 
-## Vertex structs
+## Vertex structs {#vertex-structs}
 
 The include defines:
 
@@ -60,7 +56,7 @@ struct v2f
 
 Use these when the decode pass only needs position and UV. If your shader needs custom interpolators, define your own structs in a separate pass instead of relying on this default shape.
 
-## `vert(appdata v)`
+## `vert(appdata v)` {#vertappdata-v}
 
 ```hlsl
 v2f vert(appdata v)
@@ -68,9 +64,9 @@ v2f vert(appdata v)
 
 Default vertex function. It writes clip-space position with `UnityObjectToClipPos(v.vertex)` and forwards `v.uv`.
 
-## Pixel sampling helpers
+## Pixel sampling helpers {#pixel-sampling-helpers}
 
-### `SampleRgbAtTopLeftPixel(float2 pixel)`
+### `SampleRgbAtTopLeftPixel(float2 pixel)` {#samplergbattopleftpixelfloat2-pixel}
 
 Samples `_MainTex` at the center of the given source pixel and returns RGB.
 
@@ -81,7 +77,7 @@ float rawY = (pixel.y + 0.5) / _SourceHeight;
 float uvY = lerp(rawY, 1.0 - rawY, _FlipY);
 ```
 
-### `SampleLumaAtTopLeftPixel(float2 pixel)`
+### `SampleLumaAtTopLeftPixel(float2 pixel)` {#samplelumaattopleftpixelfloat2-pixel}
 
 Samples RGB at a pixel and returns average luma:
 
@@ -91,9 +87,9 @@ dot(rgb, float3(0.33333334, 0.33333334, 0.33333334))
 
 This is a simple channel average, not perceptual luma.
 
-## Block sampling helpers
+## Block sampling helpers {#block-sampling-helpers}
 
-### `SampleBlockRgb(float blockX, float blockY)`
+### `SampleBlockRgb(float blockX, float blockY)` {#sampleblockrgbfloat-blockx-float-blocky}
 
 Samples a square region centered inside the block and returns the average RGB.
 
@@ -105,19 +101,19 @@ Sample size rule:
 
 The loop is capped at `8x8`, so codec sampling stays predictable.
 
-### `SampleBlockLuma(float blockX, float blockY)`
+### `SampleBlockLuma(float blockX, float blockY)` {#sampleblocklumafloat-blockx-float-blocky}
 
 Same as `SampleBlockRgb`, but returns average luma.
 
-### `SampleBlockByIndex(float blockIndex)`
+### `SampleBlockByIndex(float blockIndex)` {#sampleblockbyindexfloat-blockindex}
 
 Converts a linear block index to `(blockX, blockY)` using `_ActiveWidthBlocks`, then calls `SampleBlockRgb`.
 
-### `SampleLumaBlockByIndex(float blockIndex)`
+### `SampleLumaBlockByIndex(float blockIndex)` {#samplelumablockbyindexfloat-blockindex}
 
 Converts a linear block index to `(blockX, blockY)`, then calls `SampleBlockLuma`.
 
-## Payload block helper
+## Payload block helper {#payload-block-helper}
 
 ```hlsl
 float PayloadBlockIndex(int symbolIndex)
@@ -131,7 +127,7 @@ _StartBlock + symbolIndex
 
 Use this to map codec symbol indices to payload block indices without hard-coding the header/payload boundary.
 
-## Integer helper
+## Integer helper {#integer-helper}
 
 ```hlsl
 int FloorDivNonNegative(int value, float divisor)
@@ -139,7 +135,7 @@ int FloorDivNonNegative(int value, float divisor)
 
 Returns `floor(value / divisor)` for non-negative values. Use it when mapping byte indices to symbol indices.
 
-## Color conversion helpers
+## Color conversion helpers {#color-conversion-helpers}
 
 ```hlsl
 float3 TSMP_RgbToYCoCg(float3 c)
@@ -155,7 +151,7 @@ The include also defines compatibility aliases:
 
 Use the `TSMP_` names in new shader code when possible to avoid macro/name conflicts.
 
-## Common use with `TSMPDecodeByteOutput.cginc`
+## Common use with `TSMPDecodeByteOutput.cginc` {#common-use-with-tsmpdecodebyteoutputcginc}
 
 A typical decode shader uses `TSMPDecodeCommon.cginc` for sampling helpers, implements `DecodeByte(int byteIndex)`, then includes `TSMPDecodeByteOutput.cginc` to write the byte output texture.
 

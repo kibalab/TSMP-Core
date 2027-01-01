@@ -10,6 +10,14 @@ Existing scene instances retain their original prefab through `Samples/Legacy/TS
 
 Windows x64 Mono (managed stripping disabled) is validated with Unity 2022.3.22f1. VRChat player capture requires the SDK; Animator-based humanoid capture and pose reception do not. IL2CPP and stripping require separate validation of reflection-based fields and RPC methods. See the installation guide for local package paths and migration details.
 
+## Optional field compression
+
+UPM and VPM install TSMP Compression ANDC (`com.kibalab.tsmp.compression.andc`) with Core. This adapter installs the ANDC library (`com.kibalab.andc`). Both packages must be available from your configured sources. For local checkouts, include all three packages in the project manifest. Only the adapter assembly references both Core and ANDC.
+
+In native Unity, mark a field `[TransSync, Compressable]` and choose a compatible profile in the component's **Compression** settings. **Field Compression** overrides individual fields. No encoder changes or custom byte buffers are needed. Standard fields do not require a provider.
+
+Upgrade receivers before enabling compressed traffic. For VRChat, consume compressed data through the shader channel, not CPU Udon variables. See the manual under **Scripting API > Field compression** for the wire format, a shader example and provider requirements.
+
 ## Requirements
 
 - Unity 2022.3
@@ -22,4 +30,6 @@ https://kibalab.github.io/TSMP-Core/
 
 ## Release Status
 
-TSMP Core 1.1.0 adds shader access to received fields and optional GPU skinning for humanoid poses and facial expressions. The wire format is unchanged. Install Luma4 alongside Core. See CHANGELOG.md for upgrade instructions and measured receiver costs.
+TSMP Core 1.2.0 installs TSMP Compression ANDC 0.1.0 and ANDC 0.2.0. Install Luma4 alongside Core. Compression is opt-in. Upgrade receivers and rebuild their shaders first: older receivers may reject NetworkFrame 1.1 compressed fields. See CHANGELOG.md for packet details.
+
+This release includes the native color sender upload improvements and UdonSharp serialization fixes from 1.2.0-beta.1. [Release notes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)

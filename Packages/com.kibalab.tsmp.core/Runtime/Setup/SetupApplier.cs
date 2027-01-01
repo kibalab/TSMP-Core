@@ -151,6 +151,7 @@ namespace K13A.TSMP
             SetField(encoder, nameof(TSMPEncoder.bindingSendOnChange), snapshot.SendOnChange);
             SetField(encoder, nameof(TSMPEncoder.bindingMinSendIntervals), snapshot.MinSendIntervals);
             SetField(encoder, nameof(TSMPEncoder.bindingSentEvents), snapshot.SentEvents);
+            SetField(encoder, nameof(TSMPEncoder.bindingLengthFields), snapshot.LengthFields);
 #endif
         }
 

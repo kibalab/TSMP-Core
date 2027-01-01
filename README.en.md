@@ -97,6 +97,8 @@ Core provides the scene runtime and setup workflow. Separate codec packages prov
 
 TSMP Core 1.1.0 adds direct shader access to received fields and optional GPU skinning for humanoid poses and facial expressions. The wire format is unchanged. [Release notes](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0).
 
+Core 1.2.0-beta.1 reduces native color sender texture uploads on supported frame sizes and fixes codec settings copied into Udon. [Beta changes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+
 Report bugs and suggest improvements in [Issues](https://github.com/kibalab/TSMP-Core/issues). For code and documentation contributions, see the [contributing guide](CONTRIBUTING.md).
 
 ---

@@ -8,7 +8,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.
 const packagesRoot = join(repositoryRoot, 'Packages');
 const outputDirectory = join(repositoryRoot, 'dist', 'packages');
 const sitePackageDirectory = join(repositoryRoot, 'Website~', 'build', 'packages');
-const siteBaseUrl = process.env.DOCUSAURUS_BASE_URL || '/';
+const siteBaseUrl = process.env.SITE_BASE_URL || '/TSMP-Core/';
 
 await rm(outputDirectory, { recursive: true, force: true });
 await mkdir(outputDirectory, { recursive: true });

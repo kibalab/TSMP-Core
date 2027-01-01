@@ -1,5 +1,6 @@
 ---
-title: TSMPEncoder
+help:
+  tsmp.encoder: how-to-use-it
 ---
 
 # TSMPEncoder
@@ -10,14 +11,14 @@ Most users configure it through `TSMPSetup` instead of editing every field direc
 
 Automatic fields honor [TransSync send scheduling](../scripting-api/transsync.md#priority-sendonchange-and-minsendinterval). Unchanged values normally refresh once per second. A stationary scene can therefore stop incrementing the frame index between refreshes; this is expected. To repeat one component's state more frequently without changing every component's refresh interval, select [Send Mode: Always](./network-behaviour.md#send-mode) on that component. Minimum intervals and capacity still apply.
 
-## What you need
+## What you need {#what-you-need}
 
 - An output `RenderTexture`.
 - The Luma4 handler selected through `TSMPSetup`.
 - At least one enabled TSMP network component, or a queued RPC call.
 - Enough payload capacity for the selected data.
 
-## How to use it
+## How to use it {#how-to-use-it}
 
 1. Assign the output texture through `TSMPSetup`.
 2. Choose Luma4 through the Codec tab.
@@ -27,7 +28,13 @@ Automatic fields honor [TransSync send scheduling](../scripting-api/transsync.md
 
 The output texture should visibly change when payload data changes. If it stays flat or only shows a static pattern, check setup references and payload diagnostics.
 
-## What the output should look like
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPEncoder
+target: inspector.encoder
+:::
+
+## What the output should look like {#what-the-output-should-look-like}
 
 A healthy TSMP output usually has:
 
@@ -37,7 +44,9 @@ A healthy TSMP output usually has:
 
 Old blocks should not remain after changing settings or payload size. If they do, make sure output clearing is enabled and the output render texture is the one being displayed.
 
-## Payload and capacity
+## Payload and capacity {#payload-and-capacity}
+
+The encoder has no global compressor switch. Set [Compression](../guides/compression.md) on a sending component or field. Reducing the serialized value leaves more room in the current frame; it does not increase the displayed codec capacity.
 
 The encoder builds one payload per frame. Payload contains:
 
@@ -54,7 +63,7 @@ High-bandwidth sources include:
 - Many active players.
 - Many independent transform objects.
 
-## RPC use
+## RPC use {#rpc-use}
 
 From a `TSMPNetworkBehaviour`, call:
 
@@ -72,7 +81,7 @@ Targets:
 | `Remote` | Does not run locally. | Runs after decode. |
 | `All` | Runs immediately. | Runs again after decode. |
 
-## Runtime diagnostics
+## Runtime diagnostics {#runtime-diagnostics}
 
 Important fields and warnings:
 
@@ -85,7 +94,7 @@ Important fields and warnings:
 | `Failed to write TSMP value` | A field could not be encoded. |
 | Missing codec or output texture | The encoder cannot produce a valid frame. |
 
-## Common fixes
+## Common fixes {#common-fixes}
 
 | Symptom | Try this |
 | --- | --- |

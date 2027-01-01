@@ -58,13 +58,15 @@ Encoder がシーンのデータをピクセルに変換し、キャプチャ・
 
 2. **TSMP Core** と **TSMP Codec Luma4** を一緒にインストールし、インポートが完了するまで待ちます。
 
+Core をインストールすると、TSMP Compression ANDC（`com.kibalab.tsmp.compression.andc`）と、その依存先の ANDC 本体（`com.kibalab.andc`）も自動でインストールされます。登録先に両方のパッケージが必要です。圧縮を使うかどうかはコンポーネントやフィールドごとに選べます。
+
 Core はシーンランタイムとセットアップを、別のコーデックパッケージはピクセルエンコードを担当します。
 
 <details>
 <summary><strong>VRCSDK のない通常の Unity で使う場合</strong></summary>
 
 - 通常の Unity 対応を含む Core と Luma4 のリビジョンを使用します。
-- Unity Package Manager の **Add package from disk** で各パッケージの `package.json` を選択します。
+- Unity Package Manager の **Add package from disk** で Core と Luma4 の `package.json` を選択します。レジストリに依存パッケージがない場合は、`Packages/manifest.json` にアダプターと ANDC 本体を含む 4 パッケージのローカルパスをまとめて指定します。
 - 下記と同じ Controller プレハブを使用します。コンポーネントとバインディングは自動準備されます。
 - 検証済みの構成は Windows x64、Mono、managed stripping 無効です。リフレクション・stripping の制限と IL2CPP の検証範囲は[インストールガイド](https://kibalab.github.io/TSMP-Core/ja/docs/getting-started/installation)を参照してください。
 
@@ -95,7 +97,7 @@ Core はシーンランタイムとセットアップを、別のコーデック
 
 [最新の正式リリース](https://github.com/kibalab/TSMP-Core/releases/latest) · [すべてのリリース](https://github.com/kibalab/TSMP-Core/releases)
 
-TSMP Core 1.1.0 では、受信した値をシェーダーから直接読み取れるようになりました。ヒューマノイドのポーズと表情には GPU スキニングも選べます。通信フォーマットに変更はありません。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0)。
+TSMP Core 1.2.0 では、通常の Unity から送信するフィールドやポーズごとに圧縮を選べます。TSMP Compression ANDC 0.1.0 と ANDC 0.2.0 が一緒にインストールされます。圧縮を有効にする前に受信側を更新し、シェーダーを再ビルドしてください。1.2.0-beta.1 の送信処理の最適化と UdonSharp の修正も含みます。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)
 
 不具合や改善案は [Issues](https://github.com/kibalab/TSMP-Core/issues) にお寄せください。コード・ドキュメントへの貢献は[貢献ガイド](CONTRIBUTING.md)を参照してください。
 

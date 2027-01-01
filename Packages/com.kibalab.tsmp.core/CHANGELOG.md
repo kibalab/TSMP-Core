@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0
+
+- Install TSMP Compression ANDC 0.1.0 with Core. The adapter installs ANDC 0.2.0. Profiles are opt-in and the video codec remains independent.
+- Select profiles for native humanoid poses, blend shapes and local transform arrays. Use matching models and settings at both ends. Compatible GPU skin meshes on the same Animator share one decoded pose palette.
+- Includes the native encoder upload improvements and Udon serialization fixes from 1.2.0-beta.1.
+
+- Native Unity: select optional compression profiles for `[TransSync, Compressable]` fields. `[TSMPCompression("provider.id")]` selects a class preference. Per-field settings override the component default. Standard values do not require a provider.
+- **Update receivers first.** NetworkFrame 1.1 adds variable-only type 16. Little-endian entry: `hash:u32 | 16:u8 | length:u16 | originalType:u8 | 80:hex | 01:hex | formatId:u32 | providerPacket:N`, where `length = 7 + N` and N is positive. An ANDC Vector3 array starts its value with `0D 80 01 41 4E 44 43`. Old receivers may reject the entire frame. Frames without type 16 remain 1.0. The 56-byte raster header, RPC types and specialized type-8 packets are unchanged.
+- Native receivers restore compatible values before callbacks. Udon CPU bindings skip type 16; shader channels expose its body through `TSMPTryGetCompressedField`.
+
+## 1.2.0-beta.1
+
+- Reuse native sender raster and header option buffers for compatible codecs. Eligible outputs use a block-grid staging texture with point-sampled expansion.
+- Preserve native codec capability flags when Unity copies a prefab into its Udon program. Report an invalid header configuration on an empty Udon sender frame.
+- Add matched-workload show benchmarks for cue and duet traffic, including missing frames, time without receiver updates and failed-run traces.
+
 ## 1.1.0
 
 ### Shader receive and humanoid rendering

@@ -1,12 +1,8 @@
----
-title: Codec Shaders
----
-
 # Codec shaders
 
 A TSMP codec shader converts between payload bytes and visible frame pixels. The default Luma4 codec is available as a reference path, but custom codecs can use their own materials and shader passes.
 
-## Encode side
+## Encode side {#encode-side}
 
 An encode shader or material usually receives:
 
@@ -20,7 +16,7 @@ An encode shader or material usually receives:
 
 The encode result must leave the header readable and place payload symbols at the layout reported by the codec.
 
-## Decode side
+## Decode side {#decode-side}
 
 A decode shader or material usually receives:
 
@@ -35,7 +31,7 @@ The decoder reads only the payload byte count from the header. Unused pixels sho
 
 For decode shaders that output recovered bytes to an RGBA byte texture, see the [`TSMPDecodeByteOutput.cginc` scripting API](../scripting-api/decode-byte-output.md).
 
-## Preparation shader and byte shader
+## Preparation shader and byte shader {#preparation-shader-and-byte-shader}
 
 A LUT-enabled codec uses two different outputs:
 
@@ -46,7 +42,7 @@ A LUT-enabled codec uses two different outputs:
 
 The order is material configuration, `PrepareDecode(source, material)`, preparation Blit when enabled, then byte Blit. Preparation must use the same source, sample size, block coordinates and orientation as that byte pass. See the [Luma4 C# hook and ownership rules](./codec-implementation.md) and [TSMPCodec API](../scripting-api/codec.md#runtime-decode-preparation).
 
-### 1. Share the calibration calculation
+### 1. Share the calibration calculation {#1-share-the-calibration-calculation}
 
 For Luma4, each of the 16 symbols is measured from two reference blocks on row 1. Put this function after `TSMPDecodeCommon.cginc` in a codec-local include, and include it from both shaders:
 
@@ -69,7 +65,7 @@ float CalibrationLuma(int symbol)
 
 The enabled path uses an integer texel `Load`, avoiding interpolation between entries. The disabled path keeps the original sample positions, averaging and `float` precision. Keep the payload symbol classifier unchanged: replacing its input with lower-precision calibration is not a byte-preserving optimization.
 
-### 2. Write every preparation texel
+### 2. Write every preparation texel {#2-write-every-preparation-texel}
 
 Create a preparation shader with the standard source/block/sample/flip properties, `Cull Off`, `ZWrite Off`, `ZTest Always`, target 3.5 and the common vertex function. Include `TSMPDecodeCommon.cginc`, then the calibration function above. Its fragment entry is:
 
@@ -85,7 +81,7 @@ Use a 16x1 destination for this example. Raster position identifies the entry ev
 
 The preparation shader must **not** compile the LUT keyword variant and must **not** include `TSMPDecodeByteOutput.cginc`. It always samples the original image and writes float calibration values. In particular, never read `_CalibrationLut` while rendering to it. No blending, sRGB conversion, mipmaps, Half conversion or RGBA8 byte packing belongs in this pass.
 
-### 3. Keep both byte-decode variants
+### 3. Keep both byte-decode variants {#3-keep-both-byte-decode-variants}
 
 In the byte shader's `Properties`, declare `[HideInInspector] _CalibrationLut ("Calibration LUT", 2D) = "black" {}`. In its program, add:
 
@@ -97,7 +93,7 @@ Include the same calibration function, keep the existing `DecodeByte(int byteInd
 
 The preparation and byte materials must be separate. The helper copies byte-material properties into the preparation material but does not replace its shader. Assign both materials on the codec prefab and keep their shader references in the package.
 
-### 4. Validate the whole pair
+### 4. Validate the whole pair {#4-validate-the-whole-pair}
 
 Compare the original path with the preparation-plus-byte path, not just the cost of the final byte shader. Include tiny payloads: an extra Blit can outweigh the sampling saved. Luma4 uses the original path for effective sample size 1 and preparation for larger samples.
 
@@ -105,13 +101,13 @@ Compare exact decoded bytes on clean and perturbed colors, both Y orientations, 
 
 LUT allocation is reused, but its contents are refreshed per enabled pass. `TSMPDecoder` provides its frozen input snapshot to both preparation and byte shaders. LUT preparation does not take another source snapshot and does not reuse calibration values across decode operations. Custom codec callers must keep their input image stable themselves.
 
-## Shader include paths
+## Shader include paths {#shader-include-paths}
 
 Package shaders should use package-stable include paths. Relative include paths that depend on a scene folder are fragile when the package is moved between project and package locations.
 
 Prefer includes that still work when the package is installed as a VPM package.
 
-## Precision rules
+## Precision rules {#precision-rules}
 
 - Keep header sampling exact.
 - Avoid filtering on payload symbols.
@@ -119,7 +115,7 @@ Prefer includes that still work when the package is installed as a VPM package.
 - Clear or overwrite every output pixel used by the current payload.
 - Leave unused output pixels deterministic when possible to avoid visible stale blocks.
 
-## Material properties
+## Material properties {#material-properties}
 
 Custom codecs should document their shader properties. Common properties include:
 
@@ -134,7 +130,7 @@ Custom codecs should document their shader properties. Common properties include
 
 Use stable property names so editor setup and runtime code can assign values without special cases.
 
-## Validation
+## Validation {#validation}
 
 Before shipping a codec shader:
 
