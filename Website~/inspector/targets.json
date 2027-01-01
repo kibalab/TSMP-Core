@@ -13,6 +13,8 @@
   "avatar": ["Avatar Sync", "TSMPNetworkVrchatAvatarPoseSync"],
   "avatar-rig": ["Avatar Rig", "TSMPNetworkVrchatAvatarPoseRig"],
   "network": ["Identity", "TSMPNetworkIdentity"],
+  "stage-lights": ["Stage Lights", "StageLightSync"],
+  "transform-array": ["Transform Array", "TSMPNetworkTransformArraySync"],
   "debug": ["Debug Canvas", "TSMPDebugCanvas"],
   "transsync": ["TransSync Debug Canvas", "TSMPTransSyncDebugCanvas"],
   "spout": ["Spout Output", "TSMPSpoutOutput"],

@@ -65,6 +65,8 @@ This test proves the minimal end-to-end path before high-bandwidth pose data is 
 
 ## Protocol tests {#protocol-tests}
 
+Send a [compressed field](compression.md#contract), then a standard fallback at the same hash. Confirm callbacks see the declared type. A wrong format must not replace the last good value. Repeat in a Player to detect provider stripping.
+
 - Valid frame header passes CRC validation.
 - Mutated header byte fails CRC validation.
 - Empty `VariableState` messages are not counted.

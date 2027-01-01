@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory)] [string]$InspectorRoot,
     [string]$CoreRoot = "$PSScriptRoot\..\..\..",
     [string]$CodecRoot,
+    [string]$AndcRoot,
+    [string]$AdapterRoot,
     [string]$EditorRoot = "$env:ProgramFiles\Unity\Hub\Editor",
     [string]$NewtonsoftRoot = "$env:LOCALAPPDATA\Unity\cache\packages\packages.unity.com\com.unity.nuget.newtonsoft-json@3.2.1",
     [switch]$BakeWindow,
@@ -13,6 +15,8 @@ $ErrorActionPreference='Stop'
 $InspectorRoot=(Resolve-Path -LiteralPath $InspectorRoot).Path
 $CoreRoot=(Resolve-Path -LiteralPath $CoreRoot).Path
 if(!$CodecRoot){$CodecRoot=Split-Path -Parent $CoreRoot}
+if(!$AndcRoot){$AndcRoot=Join-Path (Split-Path -Parent $CodecRoot) 'TNMC'}
+if(!$AdapterRoot){$AdapterRoot=Join-Path $CodecRoot 'TSMPCompression-ANDC'}
 $editor = "$EditorRoot\$Version\Editor"
 $project = "$InspectorRoot\.validation\tora-probe-$Version"
 if (!(Test-Path -LiteralPath "$editor\Unity.exe")) { throw "Unity $Version unavailable" }
@@ -33,7 +37,9 @@ $deps['com.unity.ugui'] = (Get-Content -Raw -LiteralPath "$editor\Data\Resources
 # Pin each package to the documented revision. git archive reads the committed
 # files without checking out a branch or modifying any source checkout.
 $refs=@{
-    'Core'='9e26ac3eb30ad8cb833347e3c00b39d1d0945b34'
+    'Core'='8329dec37ca021fea10a93141ba9de2824cd6428'
+    'ANDC'='1b691adedc74f07984591dab188a68aefb460064'
+    'Adapter'='31aa603f33563d4a6ce0ce51c77edfcddd4ea0a2'
     'Luma4'='25094459c81b6b7a9de74cbc5ffec216d01a5445'
     'Color256'='72e89724c72a0edfc6ffe2dfcc3a56da7bae4af0'
     'RGB16'='0e52fdf180f6fcf8960bb1f5db864a77eb9d5958'
@@ -41,9 +47,16 @@ $refs=@{
 }
 foreach($entry in $refs.GetEnumerator()){
     $core=$entry.Key -eq 'Core'
-    $repository=if ($core) { $CoreRoot } else { "$CodecRoot\TSMPCodec-$($entry.Key)" }
-    $name=if ($core) { 'com.kibalab.tsmp.core' } else { "com.kibalab.tsmp.codec.$($entry.Key.ToLowerInvariant())" }
+    $repository,$name=switch($entry.Key) {
+        'Core' { $CoreRoot; 'com.kibalab.tsmp.core' }
+        'ANDC' { $AndcRoot; 'com.kibalab.andc' }
+        'Adapter' { $AdapterRoot; 'com.kibalab.tsmp.compression.andc' }
+        default { "$CodecRoot\TSMPCodec-$($entry.Key)"; "com.kibalab.tsmp.codec.$($entry.Key.ToLowerInvariant())" }
+    }
     $spec=@("Packages/$name")
+    if ($entry.Key -in 'ANDC','Adapter'){
+        $spec=@("Packages/$name/Runtime","Packages/$name/Shaders","Packages/$name/package.json")
+    }
     if ($core){
         $spec=@("Packages/$name/Editor","Packages/$name/Runtime","Packages/$name/Shaders","Packages/$name/package.json","Packages/$name/Samples/TSMPController.prefab*","Packages/$name/Samples/TSMPExample.meta","Packages/$name/Samples/TSMPExample/EncodedOutput.renderTexture*","Packages/$name/Samples/TSMPExample/PayloadResult.renderTexture*")
     }
@@ -63,6 +76,7 @@ foreach ($entry in @(@($NewtonsoftRoot,'com.unity.nuget.newtonsoft-json'), @($we
     }
 }
 Copy-Item -LiteralPath "$PSScriptRoot\ToraProbe.cs" -Destination "$project\Assets\Editor" -Force
+Copy-Item -LiteralPath "$PSScriptRoot\StageLightSync.cs" -Destination "$project\Assets" -Force
 $method='ToraProbe.Run'
 if($BakeWindow) {
     Copy-Item -LiteralPath "$PSScriptRoot\BakeWindowCapture.cs" -Destination "$project\Assets\Editor" -Force

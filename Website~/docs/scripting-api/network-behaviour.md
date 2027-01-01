@@ -11,6 +11,7 @@ Use this when a component should participate in TSMP message routing. It provide
 | Field | Type | Use |
 | --- | --- | --- |
 | `networkId` | `ushort` | Routes payload messages to this behaviour. |
+| `fieldCompression` | `FieldCompressionSettings` | Native Unity only. Component selection and [per-key overrides](field-compression.md#setup). |
 | `sendMode` | `SendMode` | Component-wide override of automatic fields' change filtering. Defaults to `Default`. |
 | `receiveInterpolation` | `ReceiveInterpolationMode` | Controls receive behaviour. |
 | `continuousInterpolationRate` | `float` | Smoothing rate for continuous receive mode. |

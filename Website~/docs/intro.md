@@ -56,6 +56,8 @@ TSMP includes Luma4 as the default codec. The user-facing setup path uses Luma4 
 
 ## What TSMP is good at {#what-tsmp-is-good-at}
 
+Sending large arrays or detailed poses? [Optional compression](guides/compression.md) changes the bytes of selected values, without replacing the video codec or changing the rest of the scene.
+
 - Mirroring object transforms through a texture stream.
 - Synchronizing data between instances.
 - Replaying avatar pose data with transport delay.

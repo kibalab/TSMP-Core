@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.network: network-id
+  tsmp.stage-lights: compression
 ---
 
 # TSMPNetworkBehaviour
@@ -24,15 +25,26 @@ help:
 
 手動 ID は高度なオプションとして扱います。インスペクターは、誤って変更されるのを防ぐために、デフォルトでフィールドをロックします。
 
-:::unity-inspector
-source: "@shared/inspector/main.json"
-component: TSMPNetworkIdentity
-target: inspector.network
+## 圧縮の設定 {#compression}
+
+**Send Mode** は送信のタイミング、**Compression** は値の格納方法を決めます。圧縮可能なフィールドまたは対応するパケットがある場合だけ **Receive Interpolation** の下に表示されます。
+
+:::choice platform required
+::case unity
+このカスタムコンポーネントで `Field Compression (2)` を開きます。Positions と Flags は設定の継承、個別プロファイル、**None** を選べます。Cue は通常のフィールドです。`Default (ANDC)` は全体設定ではなく例のクラスの指定です。
+::case vrchat
+`Standard (Udon CPU)` は読み取り専用です。スクリプトへの受信には標準形式を使います。上部でネイティブ Unity に切り替えると送信側のフィールド設定を試せます。
 :::
 
-## Send Mode {#send-mode}
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: StageLightSync
+target: inspector.stage-lights
+:::
 
-圧縮できるフィールドや専用パケットがある場合に [Compression](../scripting-api/field-compression.md) が表示されます。
+[プロファイルの選択とサイズ制限](../guides/compression.md) · [サンプルコード](../developer/compression.md#example)
+
+## Send Mode {#send-mode}
 
 **送信側のコンポーネント**で、Network ID のすぐ下にある **Send Mode** を選びます。スクリプトを編集したり、他のコンポーネントにも影響するエンコーダーの再送間隔を変えたりする必要はありません。
 
@@ -99,3 +111,13 @@ SendTransRPC(nameof(ToggleObject), RPCTarget.All);
 3. ネットワーク ID が送信者と一致します。
 4. `TSMPSetup` はコンポーネントの追加後に適用されました。
 5. デコーダのメッセージ数がゼロより大きい。
+
+## TSMPNetworkIdentity {#identity}
+
+ID だけを保持する別の MonoBehaviour です。Send Mode、補間、圧縮の設定は上の StageLightSync インスペクターで確認してください。
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkIdentity
+target: inspector.network
+:::

@@ -28,6 +28,8 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
 ## `[TransSync]` キー {#transsync-keys}
 
+`[TransSync("positions")]` と一緒に `[Compressable(Capacity = 32)]` を付けると `Vector3[]` を手でパックせずに済みます。キーは[フィールド設定](compression.md#example)の識別にも使います。
+
 ```csharp
 [TransSync("health.current")]
 public int health;

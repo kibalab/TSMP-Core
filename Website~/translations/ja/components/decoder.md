@@ -54,6 +54,8 @@ target: inspector.decoder
 
 ## 有効なデコードはどのようなものですか {#what-valid-decode-looks-like}
 
+フレームが正常でも対象が[圧縮値](../guides/compression.md#verify)を読めないことがあります。通常の Unity は受信コンポーネントのプロファイルを合わせ、Udon CPU には標準値を送ります。ラスターコーデックの変更ではプロファイルの不一致は直りません。
+
 `TSMPDebugCanvas` では、デコーダが動作していると次のように表示されるはずです。
 
 - `valid=yes`

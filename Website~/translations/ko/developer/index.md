@@ -6,6 +6,8 @@
 
 ## 확장할 수 있는 것 {#what-you-can-extend}
 
+값의 크기를 줄이려면 [필드 압축](compression.md)부터 살펴보세요. 공개 필드에 프로필 선택을 제공하거나 새 압축기를 별도 패키지로 구현합니다. 새 래스터 코덱은 필요 없습니다.
+
 | 확장 | 사용 시점 | 시작 위치 |
 | --- | --- | --- |
 | Custom synchronized component | 기본 sync component가 필요한 데이터를 다루지 못할 때. | [Custom network behaviour](./custom-network-behaviour.md) |

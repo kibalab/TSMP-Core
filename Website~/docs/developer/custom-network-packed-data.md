@@ -4,6 +4,8 @@ Use a `[TransSync] byte[]` field when you need precise control over bandwidth. T
 
 ## Packet layout {#packet-layout}
 
+Consider [typed field compression](compression.md) first. Pack manually if several columns must share a count, order and update boundary. Do not wrap already compressed packets again.
+
 Start every packet with a version byte:
 
 | Offset | Value |

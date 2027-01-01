@@ -26,6 +26,7 @@
 - title: ガイド
   pages:
     - guides/texture-transport
+    - guides/compression
     - guides/shader-receive
     - guides/gpu-skinning
     - guides/obs-spout-loopback
@@ -39,6 +40,7 @@
         - developer/custom-network-variables
         - developer/custom-network-rpc
         - developer/custom-network-packed-data
+    - developer/compression
     - developer/frame-algorithms
     - title: カスタムコーデック
       pages:

@@ -4,6 +4,8 @@ Use this for a **visual copy** of a performer in a world. The sender uses the re
 
 ## Bake the receiver {#bake-the-receiver}
 
+For [compressed poses](compression.md#choose) select the sender's pose profile and root space in the bake window. Re-bake after changing the model, tolerance or root space. Leave Blend Shapes on **None**: the built-in expression pass reads standard v1, not compressed arrays.
+
 1. Enable a **Shader Channel** on the receiving decoder. The decoder and codec must already receive valid frames.
 2. In Edit Mode, place the receiver's valid Humanoid Animator in its rest pose. Select a child SkinnedMeshRenderer. Its model must have **Read/Write Enabled**, exposed bone transforms and at most four weights per vertex. All weighted bones must be at or below Hips. Use positive uniform scale on the Animator and its parents, and on the transforms between the Animator and Hips.
 3. Open **TSMP → Bake Humanoid GPU Skin**, or **Bake Humanoid GPU Skin** in the decoder Inspector to preselect that decoder. Choose the receiving Animator and Source Renderer. Assign the sender pose component and decoder to read their Network ID and shader channel, or leave either reference empty and enter the corresponding value manually (for example, when the sender is in a different project). The values are baked into the asset; re-bake if the sender ID or channel changes. Set **Motion Margin** to cover the performer's travel on each side of the mesh (Animator-local units). With World root motion, put the receiver near the stage. Unity culls against these fixed bounds, not the animated vertices.

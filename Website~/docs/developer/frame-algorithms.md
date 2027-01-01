@@ -56,6 +56,8 @@ Message header:
 
 ## Variable state message {#variable-state-message}
 
+Native bindings choose a [representation](compression.md#pipeline) before comparing serialized bytes. Quantized values can remain identical as the input changes. Type 16 and standard fallback share the same hash.
+
 ```text
 +----------------+------------------+------------------+
 | Variable count | Variable value 0 | Variable value N |

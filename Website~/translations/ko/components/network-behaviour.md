@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.network: network-id
+  tsmp.stage-lights: compression
 ---
 
 # TSMPNetworkBehaviour
@@ -24,15 +25,26 @@ ID 할당과 갱신은 `TSMPSetup`을 사용하세요. 고정 mapping이 꼭 필
 
 Manual ID는 고급 옵션으로 취급하세요. Inspector는 실수로 바꾸는 것을 막기 위해 기본적으로 필드를 잠급니다.
 
-:::unity-inspector
-source: "@shared/inspector/main.json"
-component: TSMPNetworkIdentity
-target: inspector.network
+## 압축 설정 {#compression}
+
+**Send Mode**는 언제 보낼지, **Compression**은 값을 어떤 형식으로 담을지 결정합니다. 압축 가능한 필드나 전용 패킷이 있는 컴포넌트에서만 **Receive Interpolation** 아래에 표시됩니다.
+
+:::choice platform required
+::case unity
+아래 사용자 컴포넌트에서 `Field Compression (2)`를 펼쳐 보세요. Positions와 Flags는 컴포넌트 설정을 상속하거나 개별 프로필 또는 **None**을 선택할 수 있습니다. Cue는 일반 필드입니다. `Default (ANDC)`는 전역 설정이 아니라 예제 클래스의 기본값입니다.
+::case vrchat
+`Standard (Udon CPU)`는 읽기 전용입니다. 스크립트 콜백은 일반 형식을 사용하세요. 송신 측 필드별 선택은 상단에서 네이티브 Unity로 전환하면 시험할 수 있습니다.
 :::
 
-## Send Mode {#send-mode}
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: StageLightSync
+target: inspector.stage-lights
+:::
 
-압축 가능한 필드 또는 전용 패킷이 있는 컴포넌트에는 [Compression](../scripting-api/field-compression.md)이 표시됩니다.
+[프로필 선택과 바이트 제한](../guides/compression.md) · [예제 코드](../developer/compression.md#example)
+
+## Send Mode {#send-mode}
 
 **송신 컴포넌트**의 Network ID 바로 아래에 있는 **Send Mode**에서 송신 방식을 선택하세요. 스크립트를 수정하거나 다른 컴포넌트까지 영향을 받는 인코더의 재전송 간격을 바꿀 필요가 없습니다.
 
@@ -99,3 +111,13 @@ Target:
 3. Network ID가 sender와 일치하는지.
 4. Component 추가 후 `TSMPSetup`을 적용했는지.
 5. Decoder message count가 0보다 큰지.
+
+## TSMPNetworkIdentity {#identity}
+
+ID만 저장하는 별도 MonoBehaviour입니다. Send Mode, 보간, 압축 옵션은 이 컴포넌트가 아니라 위의 StageLightSync 인스펙터에서 확인하세요.
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkIdentity
+target: inspector.network
+:::

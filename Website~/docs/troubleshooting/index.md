@@ -30,6 +30,8 @@ Check that encoder frame index increases and payload bytes are greater than zero
 
 ## Output changes, but receiver does not move {#output-changes-but-receiver-does-not-move}
 
+**Only one compressed field stopped?** First switch its sender to **None**. If standard values work, check the [receiver type](../guides/compression.md#requirements), key, profile, capacity, error settings and Byte Limit. If the entire frame stops when enabling compression, check for a receiver predating type 16. A missing menu can simply mean that no field opted in.
+
 Check:
 
 1. Decoder input is the captured texture.

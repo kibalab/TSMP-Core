@@ -86,6 +86,8 @@ Message body는 다음 중 하나입니다.
 
 ## Variable state body {#variable-state-body}
 
+[압축 필드](../scripting-api/field-compression.md#wire)는 해시를 유지하고 값 타입 16을 사용합니다. 길이는 7바이트 압축 헤더를 포함합니다. 일반 형식으로 대체하면 원래 타입으로 돌아갑니다. 패킹된 포즈와 배열은 타입 8을 유지합니다. 외부 프레임 헤더로는 압축기를 판별하지 않습니다.
+
 Variable state message는 하나의 network behaviour에 대한 하나 이상의 field 값을 담습니다.
 
 ```text

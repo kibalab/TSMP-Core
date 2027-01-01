@@ -54,6 +54,8 @@ Leave **Validate Binding Cache On Receive** enabled if your scene changes bindin
 
 ## What valid decode looks like {#what-valid-decode-looks-like}
 
+A valid frame can contain a [compressed value](../guides/compression.md#verify) the target cannot read. In native Unity confirm the receiving component has the matching profile. For Udon CPU reception use standard values. Changing the raster codec cannot fix a profile mismatch.
+
 In `TSMPDebugCanvas`, a working decoder should show:
 
 - `valid=yes`

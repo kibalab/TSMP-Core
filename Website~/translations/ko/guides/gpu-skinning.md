@@ -4,6 +4,8 @@
 
 ## 수신 모델 베이크하기 {#bake-the-receiver}
 
+[압축 포즈](compression.md#choose)는 베이크 창에서 송신기와 같은 포즈 프로필과 루트 공간을 선택합니다. 모델, 허용 오차 또는 루트 공간을 바꾸면 다시 베이크하세요. 기본 표정 패스는 압축 배열이 아닌 일반 v1을 읽으므로 Blend Shapes 압축은 **None**으로 둡니다.
+
 1. 수신 디코더에서 **Shader Channel**을 켭니다. 먼저 디코더와 코덱에서 정상 프레임을 받고 있어야 합니다.
 2. Edit Mode에서 수신 모델의 유효한 Humanoid Animator를 기본 자세로 놓고 자식 SkinnedMeshRenderer를 선택하세요. 원본 모델은 **Read/Write Enabled**이고 본 Transform에 접근할 수 있어야 하며, 정점당 가중치는 최대 4개입니다. 가중치가 있는 본은 Hips 또는 그 하위에 있어야 합니다. Animator 및 그 상위, Animator와 Hips 사이의 Transform은 양수 균일 스케일을 사용하세요.
 3. **TSMP → Bake Humanoid GPU Skin**을 엽니다. 디코더 인스펙터의 **Bake Humanoid GPU Skin**으로 열면 해당 디코더가 미리 선택됩니다. 수신 Animator와 Source Renderer를 지정하세요. 송신 포즈 컴포넌트와 디코더를 지정하면 Network ID와 채널을 읽습니다. 송신자가 다른 프로젝트에 있는 경우처럼 참조할 수 없는 쪽은 비워 두고 값을 직접 입력하세요. 이 값은 에셋에 저장되므로 ID나 채널이 바뀌면 다시 베이크하세요. **Motion Margin**은 메시의 각 방향으로 추가할 이동 여유 범위입니다(Animator 로컬 단위). World 루트 모션이면 수신 모델을 무대 근처에 두세요. Unity는 셰이더가 옮긴 정점이 아닌 고정 범위로 컬링합니다.

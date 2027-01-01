@@ -39,6 +39,8 @@ public class ExampleCounterSync : TSMPNetworkBehaviour
 
 ## エンコーディングのライフサイクル {#encoding-lifecycle}
 
+[プロファイル圧縮](compression.md#example)では元の値をここで用意します。通常の Unity はコールバック後にプロファイルを適用します。
+
 エンコーダは `TSMPBeforeEncode()` フィールドを読み取る前に `[TransSync]` を呼び出します。
 
 これを使用して次のことを行います。

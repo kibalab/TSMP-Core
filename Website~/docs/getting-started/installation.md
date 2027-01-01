@@ -63,6 +63,8 @@ Wait for package import and the SDK's script compilation to finish, then use the
 
 ## Add the controller {#add-the-controller}
 
+Optional: first verify standard transmission. For a native sender that needs smaller fields, follow [compression setup](../guides/compression.md#requirements). The controller and Luma4 do not install a compression provider.
+
 In both ordinary Unity and VRChat, drag `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab` into your scene. No conversion command or manual Apply Setup step is needed. Setup creates the required components and discovers installed codecs automatically.
 
 The shared sample initially connects Encoder output directly to Decoder input for a local loopback. Assign Decoder Source Texture when you are ready to receive an external stream. SDK presence never changes your chosen input or codec.

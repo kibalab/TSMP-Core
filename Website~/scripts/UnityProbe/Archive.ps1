@@ -38,6 +38,7 @@ if (!(Test-Path -LiteralPath $marker) -or (Get-Content -Raw -LiteralPath $marker
 # Columns are Luma4, Color256, RGB16 and RGB20, in that order. Codec repositories
 # have independent releases. In particular RGB20's beta counter is ahead by one.
 $pins = [ordered]@{
+    '1.2.0-beta.1' = '25094459c81b6b7a9de74cbc5ffec216d01a5445 72e89724c72a0edfc6ffe2dfcc3a56da7bae4af0 0e52fdf180f6fcf8960bb1f5db864a77eb9d5958 20000b2f552fe8ba0606bba60037e0aa42e9a06b'
     '1.1.0'        = '1.1.0 2.1.0 2.1.0 2.1.0'
     '1.0.0'        = '1.0.0 2.0.0 2.0.0 2.0.0'
     '0.3.0-beta.3' = '0.0.4-beta.2 0.0.3-beta.4 0.0.3-beta.4 0.0.3-beta.5'
@@ -121,10 +122,12 @@ function Export-ArchiveInspector([string]$Version) {
     for ($i=0; $i -lt $repos.Count; $i++) {
         $repo = if (!$i) { $CoreRoot } else { "$CodecRoot\TSMPCodec-$($repos[$i])" }
         $name = if (!$i) { 'com.kibalab.tsmp.core' } else { 'com.kibalab.tsmp.codec.'+$repos[$i].ToLowerInvariant() }
-        $ref = 'refs/tags/v'+$versions[$i]
+        $pinnedCommit = $versions[$i] -match '^[0-9a-f]{40}$'
+        $ref = if ($pinnedCommit) { $versions[$i] } else { 'refs/tags/v'+$versions[$i] }
         $sha = git -C $repo rev-parse --verify "$ref^{commit}"
         if ($LASTEXITCODE -or $sha -notmatch '^[0-9a-f]{40}$') { throw "Missing $name $ref" }
-        $commits[$name] = @{tag=$ref;commit=$sha}
+        $commits[$name] = @{commit=$sha}
+        if (!$pinnedCommit) { $commits[$name].tag=$ref }
         $spec = @("Packages/$name")
         if (!$i) {
             $spec = @("Packages/$name/Editor","Packages/$name/Runtime","Packages/$name/Shaders","Packages/$name/package.json","Packages/$name/Samples/TSMPController.prefab*","Packages/$name/Samples/TSMPExample.meta","Packages/$name/Samples/TSMPExample/EncodedOutput.renderTexture*","Packages/$name/Samples/TSMPExample/PayloadResult.renderTexture*")
@@ -148,7 +151,7 @@ function Export-ArchiveInspector([string]$Version) {
         if ($meta.name -ne $name -or $meta.version -ne $versions[$i]) { throw "Incorrect package identity for $name $ref" }
     }
     [IO.File]::WriteAllText("$result\source.json",($commits | ConvertTo-Json -Depth 5))
-    $source = Get-Content -Raw -LiteralPath "$PSScriptRoot\ToraProbe.cs"
+    $source = "#define TSMP_ARCHIVE`n" + (Get-Content -Raw -LiteralPath "$PSScriptRoot\ToraProbe.cs")
     if ($Version -in '0.0.1','0.0.2','0.0.3-beta.1') {
         $source = $source -replace '(?m)^.*AddComponent<TSMPTransSyncDebugCanvas>.*$', ''
     }

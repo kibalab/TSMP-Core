@@ -65,6 +65,8 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 
 ## Protocol tests {#protocol-tests}
 
+같은 해시로 [압축 필드](compression.md#contract)와 일반 대체 값을 순서대로 보냅니다. 콜백에서 선언한 타입인지 확인하고 잘못된 포맷이 마지막 정상 값을 덮어쓰지 않는지 확인하세요. Player에서 반복해 압축기가 빌드에서 제거되지 않았는지도 확인합니다.
+
 - Valid frame header가 CRC validation을 통과합니다.
 - 변조된 header byte가 CRC validation에 실패합니다.
 - Empty `VariableState` message가 count되지 않습니다.

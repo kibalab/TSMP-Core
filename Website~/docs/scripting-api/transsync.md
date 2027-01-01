@@ -24,6 +24,7 @@ Use [field compression](field-compression.md) for optional per-field encoding. I
 | `SendOnChange` | `bool` | `true` | Sends the first sample, then samples whose encoded contents differ from the last successful output. Unchanged-value refresh is controlled by the encoder. `false` sends whenever the minimum interval permits. |
 | `MinSendInterval` | `float` | `0` | Minimum seconds between successful outputs for this field, using unscaled real time. `0` adds no interval limit; negative or non-finite values are treated as `0`. |
 | `EnabledBy` | `string` | `null` | Name of a `bool` field or property on the same component. When `Apply Setup` builds bindings and the member is false, this field is omitted from the generated binding table. |
+| `LengthBy` | `string` | `null` | Name of a public `int` field holding the valid prefix length of a `byte[]`. Only those bytes enter standard or compressed transmission. |
 
 Use a clear, stable key such as `transform.packed`, `animator.bytes`, or `counter.value`. Do not use a key that changes at runtime.
 
@@ -145,7 +146,7 @@ For high-frequency data, prefer packed `byte[]` fields.
 
 ## Binding rebuilds {#binding-rebuilds}
 
-`Key`, `Direction`, value type, `EnabledBy`, `Priority`, `SendOnChange`, and `MinSendInterval` affect generated bindings. After changing any of them, run `Apply Setup` on `TSMPSetup`.
+`Key`, `Direction`, value type, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, and `MinSendInterval` affect generated bindings. After changing any of them, run `Apply Setup` on `TSMPSetup`.
 
 :::choice platform required
 ::case unity

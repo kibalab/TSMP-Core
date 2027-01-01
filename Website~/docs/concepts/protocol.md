@@ -86,6 +86,8 @@ Message bodies are either:
 
 ## Variable state body {#variable-state-body}
 
+A [compressed field](../scripting-api/field-compression.md#wire) keeps its hash and uses value type 16. Its length includes the seven-byte envelope. A standard fallback restores the original type. Packed pose and array packets instead keep type 8. The outer frame header does not identify the compressor.
+
 Variable state messages contain one or more field values for one network behaviour.
 
 ```text

@@ -1,5 +1,7 @@
 # Trans Sync Media Protocol
 
+[압축 선택과 설정](guides/compression.md) · [압축기 구현](developer/compression.md)
+
 :::choice platform required
 ::case unity
 TSMP는 오브젝트의 위치와 포즈를 텍스처 프레임에 기록합니다. 다른 Unity 씬에서 이 프레임을 읽어 움직임을 재현할 수 있습니다.

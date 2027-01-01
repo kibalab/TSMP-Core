@@ -1,5 +1,7 @@
 # Field compression
 
+[Interactive setup](../guides/compression.md#try-it) · [Implement a provider](../developer/compression.md#provider)
+
 Use a compressor for selected fields without changing the video codec, replacing the encoder or writing an `ArrayStream`. Update receivers **before** sending compressed values. An older decoder that rejects type 16 can drop the entire network frame, including other fields and RPCs.
 
 ## Setup {#setup}
@@ -37,6 +39,8 @@ public sealed class StageLightSync : TSMPNetworkBehaviour
 The example moves the receiver to the first position. It does not rely on callback order. Native Unity restores the declared type before each callback. With Receive Interpolation set to None the target stays untouched. Packed Humanoid Pose, Transform Array and BlendShapes use their existing specialized profiles in the same section, not a second compression pass.
 
 ## Limits and fallback {#limits}
+
+`FieldCompressionSettings.Resolve(key, preference, out options)` resolves an explicit override first, then the component mode, then the preferred provider. An override stored with `FieldCompressionMode.Default` inherits the profile but can still define its own `maxBytes` and `fallbackToStandard`. This is why two inherited fields can behave differently.
 
 - `[TransSync]` still controls direction, priority, timing and `LengthBy` (valid prefix of a `byte[]`). Change detection compares serialized bytes, so different inputs in the same quantization bin can be suppressed. A sent event confirms local output only.
 - `[Compressable]` is spelled exactly this way. `Lossless = true` or `MaxError = 0` requires exact data. `-1` uses the profile; positive values limit the provider's error. ANDC uses degrees for rotations and absolute error per component for floating-point values. Integer, boolean, byte and string data remain lossless.

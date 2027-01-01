@@ -1,5 +1,7 @@
 # フィールド単位の圧縮
 
+[インスペクターで試す](../guides/compression.md#try-it) · [プロバイダーの実装](../developer/compression.md#provider)
+
 映像コーデックやエンコーダーを変更したり、`ArrayStream` を自分で作成したりせず、必要なフィールドだけを圧縮できます。**先に受信側を更新してください。** 型 16 を認識しない旧デコーダーは、他のフィールドや RPC を含むネットワークフレーム全体を破棄する場合があります。
 
 ## 設定 {#setup}
@@ -37,6 +39,8 @@ public sealed class StageLightSync : TSMPNetworkBehaviour
 この例では受信オブジェクトを配列の先頭の座標に移動します。他のフィールドの受信順序には依存しません。通常の Unity では宣言した型に復元した後でフィールドごとにコールバックが実行されます。Receive Interpolation が None の場合は受信対象を変更しません。Humanoid Pose、Transform Array、BlendShapes は同じ位置から従来の専用プロファイルを選び、二重には圧縮しません。
 
 ## 制限と標準形式への切り替え {#limits}
+
+`FieldCompressionSettings.Resolve(key, preference, out options)` は個別指定、コンポーネント、優先プロバイダーの順で解決します。`FieldCompressionMode.Default` のフィールドはプロファイルを継承しても `maxBytes` と `fallbackToStandard` を個別指定できます。両方 Inherit でも挙動が異なる場合があります。
 
 - `[TransSync]` が方向、優先度、送信間隔、`LengthBy`（`byte[]` の先頭からの有効長）を制御します。変更判定はシリアライズ後のバイト列を比較するため、量子化結果が同じなら入力を少し変えても送信されない場合があります。送信イベントはローカルでの出力成功を表します。
 - 属性の綴りは `[Compressable]` です。`Lossless = true` または `MaxError = 0` は可逆圧縮です。`-1` はプロファイルの既定値を使い、正の値は許容誤差の上限になります。ANDC は回転を角度（度）、浮動小数点値を成分ごとの絶対誤差で評価します。整数、真偽値、バイト列、文字列は可逆です。

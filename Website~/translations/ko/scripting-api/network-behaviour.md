@@ -11,6 +11,7 @@ Component가 TSMP message routing에 참여해야 할 때 사용합니다. Netwo
 | Field | Type | 용도 |
 | --- | --- | --- |
 | `networkId` | `ushort` | Payload message를 이 behaviour로 route합니다. |
+| `fieldCompression` | `FieldCompressionSettings` | 일반 Unity 전용. 컴포넌트 설정과 [키별 재정의](field-compression.md#setup)를 저장합니다. |
 | `sendMode` | `SendMode` | 자동 필드의 변경 감지 정책을 컴포넌트 단위로 재정의합니다. 기본값은 `Default`입니다. |
 | `receiveInterpolation` | `ReceiveInterpolationMode` | Receive behaviour를 제어합니다. |
 | `continuousInterpolationRate` | `float` | Continuous receive mode의 smoothing rate. |

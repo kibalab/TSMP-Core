@@ -123,6 +123,20 @@ try{
     await previous.tab('Codec');
     const ref=await previous.child.locator('a.wi-reference').getAttribute('href');
     assert.match(ref,/v1\.1\.0\/ja\/components\/setup\/index\.html#tabs$/);
+    await go(path('ko/guides/compression/')+'?platform=vrchat');
+    const sample=await inspect('stage-lights');
+    assert.equal(await sample.field('Compression').inputValue(),'Standard (Udon CPU)');
+    assert(await sample.field('Compression').isDisabled());
+    await axis.first().click();
+    await mode('unity');
+    await sample.panel.locator('select[aria-label="Compression"]').waitFor();
+    await sample.panel.getByRole('button',{name:'Field Compression (2)',exact:true}).click();
+    assert.equal(await sample.field('Byte Limit').count(),2);
+    await sample.field('Compression').selectOption({label:'None'});
+    assert.equal(await sample.field('Byte Limit').count(),0);
+    await sample.panel.locator('select[aria-label="Positions"]').selectOption({label:'ANDC Fields'});
+    assert.equal(await sample.field('Byte Limit').count(),1);
+    await snap(view+'-compression');
     console.log(view,'edition, language, runtime persistence, clamp, search and local help OK');
   }
   if(!external){
@@ -195,6 +209,12 @@ try{
     if(url!==current)await go(base+url+'?platform=unity');
     current=url;
     const {panel,child}=await inspect(key);
+    if(['humanoid','blendshapes','transform-array'].includes(key)){
+      await panel.getByLabel('Compression',{exact:true}).selectOption({index:1});
+      await panel.getByLabel('Automatic Budget',{exact:true}).uncheck();
+      assert.equal(await panel.getByLabel('Packet Byte Limit',{exact:true}).inputValue(),'256');
+      await panel.getByLabel('Compression',{exact:true}).selectOption({label:'None'});
+    }
     if(key==='humanoid'){
       await panel.getByRole('button',{name:'Clear',exact:true}).click();
       await panel.getByRole('button',{name:'Hips',exact:true}).click();

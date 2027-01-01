@@ -14,9 +14,12 @@ TSMP には、一般的な VRChat 世界同期ケースをカバーするいく�
 
 ## コンポーネントの概要 {#component-overview}
 
+通常の Unity の Humanoid Pose、Blend Shapes、Transform Array は `compression`、`packetByteLimit`（0 は自動）、`fallbackToStandard` を公開します。[パケットとフィールドの設定](../guides/compression.md#choose)を参照してください。単体 Transform の Compression Mode とは別です。
+
 | 成分 | 同期するもの |
 | --- | --- |
 | `TSMPNetworkTransformSync` | 位置、回転、スケール、圧縮範囲、およびオプションの Rigidbody 状態を変換します。 |
+| `TSMPNetworkTransformArraySync` | 順序付きのローカル位置・回転・スケール。通常の Unity 専用です。 |
 | `TSMPNetworkHumanoidPoseSync` | 選択された人型のボーンとルート モーションの位置。 |
 | `TSMPNetworkBlendShapesSync` | 1 つの `SkinnedMeshRenderer` に対して選択されたブレンドシェイプ ウェイト。 |
 | `TSMPNetworkVrchatAvatarPoseSync` | VRChat アバター プール再生用のプレーヤー トラッキング ポーズ。 |

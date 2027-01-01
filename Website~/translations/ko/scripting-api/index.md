@@ -29,6 +29,8 @@ using UnityEngine;
 
 ## API categories {#api-categories}
 
+[필드 압축](field-compression.md): `[Compressable]`, `[TSMPCompression]`, 프로필 선택, 타입 16과 셰이더 접근.
+
 | Page | 용도 |
 | --- | --- |
 | `TSMPBehaviour` | Base behaviour, Udon/Mono bridge methods, logging helpers. |

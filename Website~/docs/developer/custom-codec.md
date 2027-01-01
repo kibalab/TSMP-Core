@@ -190,4 +190,6 @@ The encoder should not reference your codec class directly. It should discover a
 
 ## When to write a custom codec {#when-to-write-a-custom-codec}
 
+For fewer bytes per field implement a [compression provider](compression.md#provider). The raster codec handles only the resulting bytes.
+
 Write a custom codec only when the default Luma4 path cannot satisfy the transport requirements. If the problem is setup, capacity, or OBS filtering, a new codec will not fix it.

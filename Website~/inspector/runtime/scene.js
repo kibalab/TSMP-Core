@@ -3,6 +3,7 @@ import { reflect } from './reflection.js';
 import { library, unknown } from './library.js';
 import { world, vec, components, vectorType } from './world.js';
 import { GUI } from './gui.js';
+import { compressionHost } from './compression.js';
 import { MaterialHost, materialAPI, restoreMaterial } from './materials.js';
 import { toolkit, drawTree } from './toolkit.js';
 
@@ -137,7 +138,7 @@ function makeEditor(r,target) {
   return editor;
 }
 
-export function createScene(data) {
+export function createScene(data, platform='unity') {
   if(!data.il?.methods||!data.objects?.length)throw Error('Invalid portable inspector export');
   const editors=new Map(),saved=new Map();
   const original=data.objects.slice();
@@ -146,7 +147,9 @@ export function createScene(data) {
   const originalIcons={...data.textureIcons};
   const r={data,entities:new Map(),pending:[],logs:[],diagnostics:[],onChange:null};
   r.warn=s=>{if(!r.diagnostics.includes(s)&&r.diagnostics.length<100)r.diagnostics.push(s);};
+  let compression;
   const native=(m,self,args,raw,create)=>{
+    if(compression?.handles(m))return compression.draw(r.gui);
     if(r.gui?.material){
       const result=r.gui.material.external(m,self,args);
       if(result!==unknown)return result;
@@ -172,7 +175,8 @@ export function createScene(data) {
     throw new Unsupported('Unsupported API '+m.owner+'.'+m.name);
   };
   function initialize(){
-    r.vm=new Machine(data.il,native);
+    compression=compressionHost(data,platform,field=>decode(r,field,new Map()));
+    r.vm=new Machine(compression?.il??data.il,native);
     r.vm.onWrite=(target,field)=>{
       if(r.gui?.event && r.gui.target===target && target.$entity.fields.some(p=>p.name===field.name))r.gui.dirty=true;
     };

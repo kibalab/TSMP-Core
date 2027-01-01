@@ -4,6 +4,8 @@ TSMP 컴포넌트는 Unity C#과 UdonSharp 양쪽에서 사용되도록 작성�
 
 ## Compile symbols {#compile-symbols}
 
+[관리 코드 압축기](compression.md)는 Udon VM이 아닌 일반 Unity에서 실행합니다. 월드에서는 스크립트 콜백에 일반 값을 사용하고 시각 효과에는 [셰이더 리더](../scripting-api/field-compression.md#shader)를 쓸 수 있습니다.
+
 중요한 symbol:
 
 | Symbol | 의미 |

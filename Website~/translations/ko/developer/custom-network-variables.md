@@ -28,6 +28,8 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
 ## `[TransSync]` keys {#transsync-keys}
 
+`[TransSync("positions")]` 옆에 `[Compressable(Capacity = 32)]`를 붙이면 `Vector3[]`를 직접 패킹하지 않아도 됩니다. 키를 바꾸면 [필드 재정의](compression.md#example)를 찾는 기준도 바뀝니다.
+
 ```csharp
 [TransSync("health.current")]
 public int health;

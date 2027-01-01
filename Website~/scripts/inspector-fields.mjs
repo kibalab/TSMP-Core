@@ -9,6 +9,10 @@ import {captureId,capturePath,unity} from './site-settings.mjs';
 
 export const targets=JSON.parse(readFileSync(join(site,'inspector/targets.json'),'utf8'));
 export const archives=[...new Set(Object.keys(sources).map(captureId))];
+export function available(version,key){
+  if(key==='stage-lights'||key==='transform-array')return version==='main';
+  return key!=='transsync'||!['0.0.1','0.0.2','0.0.3-beta.1'].includes(version);
+}
 const hidden=/secret|password|token|path|streamKey|url|credential/i;
 export function resolveTarget(data,key){
   const [owner,component]=targets[key];
@@ -20,9 +24,10 @@ export function resolveTarget(data,key){
 // A disconnected custom editor silently falls back to the default serialized
 // form. Check each tagged binding, including the inherited toggle inspector.
 export function verifyEditors(data,version){
-  for(const key of ['setup','encoder','decoder','transform','animator','blendshapes','toggle','timeline','humanoid','avatar','avatar-rig']){
+  for(const key of ['setup','encoder','decoder','transform','transform-array','stage-lights','animator','blendshapes','toggle','timeline','humanoid','avatar','avatar-rig']){
+    if(!available(version,key))continue;
     const component=resolveTarget(data,key);
-    const editor=(key==='toggle'?'TSMPNetworkBehaviour':targets[key][1])+'Editor';
+    const editor=(key==='toggle'||key==='stage-lights'?'TSMPNetworkBehaviour':targets[key][1])+'Editor';
     const entry=data.il.methods[component?.onGUI];
     assert.equal(component?.editor?.split('.').at(-1),editor,version+' '+key+' custom editor');
     assert.equal(entry?.owner,component.editor,version+' '+key+' method owner');
@@ -35,9 +40,22 @@ export function projectFields(data,version){
   const components={};
   for(const [key,route] of Object.entries(targets)){
     const component=resolveTarget(data,key);
-    if(!component && key==='transsync' && ['0.0.1','0.0.2','0.0.3-beta.1'].includes(version))continue;
+    if(!available(version,key))continue;
     assert(component,version+' missing '+key);
     const fields={};
+    const menu=component.compressionMenu;
+    if(menu){
+      const names=ids=>ids.map(id=>data.compressionProfiles.find(p=>p.id===id).name);
+      const choice=(label,options)=>({label,type:'select',options,value:options[0]});
+      if(menu.packet.length)fields.compression=choice('Compression',['None',...names(menu.packet)]);
+      if(menu.fields.length){
+        const ids=[...new Set(menu.fields.flatMap(f=>f.profiles))];
+        fields.fieldCompression=choice('Compression',[menu.preferred?'Default ('+menu.preferred+')':'Default','None',...names(ids)]);
+        for(const [i,f] of menu.fields.entries()){
+          fields['override'+i]=choice(f.label,['Inherit','None',...names(f.profiles)]);
+        }
+      }
+    }
     for(const f of component.fields){
       if(f.readOnly||f.hidden||f.isArray||hidden.test(f.name)||!/^[a-zA-Z][a-zA-Z0-9_]{0,62}$/.test(f.name))continue;
       const label=f.label || f.name;

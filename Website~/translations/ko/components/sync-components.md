@@ -1,6 +1,7 @@
 ---
 help:
   tsmp.transform: transform-sync
+  tsmp.transform-array: transform-array
   tsmp.humanoid: humanoid-pose-sync
   tsmp.avatar: vrchat-avatar-pose-sync
   tsmp.avatar-rig: vrchat-avatar-pose-sync
@@ -17,6 +18,8 @@ TSMP로 보낼 오브젝트에 다음 컴포넌트를 추가합니다.
 이 컴포넌트를 추가, 제거, 이동한 뒤에는 `Apply Setup`을 실행하세요.
 
 ## Transform sync {#transform-sync}
+
+여기서 **Compression Mode**는 Transform 한 개를 위한 내장 패킹 옵션입니다. [선택형 압축 프로필](../guides/compression.md)과는 별개입니다.
 
 `TSMPNetworkTransformSync`는 GameObject 위치, 회전, 스케일, 선택적 Rigidbody 움직임에 사용합니다.
 
@@ -46,7 +49,26 @@ component: TSMPNetworkTransformSync
 target: inspector.transform
 :::
 
+## Transform 배열 동기화 {#transform-array}
+
+같은 로컬 좌표계를 쓰는 여러 소품에는 `TSMPNetworkTransformArraySync`를 사용하세요. 양쪽 **Targets**에 같은 순서로 대상을 넣습니다. 한 행은 로컬 위치, 회전, 스케일로 구성되며 속도는 포함하지 않습니다. 빈 항목이 있으면 그룹 전체가 갱신되지 않습니다.
+
+:::choice platform required
+::case unity
+아래에서 **Compression → ANDC Arrays**를 선택하고 벡터 범위와 회전 허용 오차를 확인하세요. 실제 재생 중 **Encoded Bytes**를 비교합니다. 미리보기에는 대상 하나가 들어 있습니다.
+::case vrchat
+이 컴포넌트는 일반 Unity 전용입니다. 아래 예시는 Udon 컴포넌트가 아니라 Unity 송신기입니다. 우동 CPU로 수신하려면 오브젝트별로 Transform Sync를 사용하세요.
+:::
+
+:::unity-inspector
+source: "@shared/inspector/main.json"
+component: TSMPNetworkTransformArraySync
+target: inspector.transform-array
+:::
+
 ## Humanoid pose sync {#humanoid-pose-sync}
+
+기본 포즈 전송은 **Compression → None**으로 둡니다. 일반 Unity에서 **ANDC Pose**를 선택했다면 양쪽에 동일한 모델을 지정하고 모델 관절을 전부 포함하세요. **Root Sync Space**, 본의 부모 구조와 기본 자세도 같아야 합니다. **Automatic Budget**을 끄면 포즈 전체의 제한을 설정할 수 있습니다. [프로필 설정](../guides/compression.md#choose)과 [GPU 베이크](../guides/gpu-skinning.md)를 참고하세요.
 
 **Auto Resolve Bones**를 사용하는 고정 무대 리그는 **Cache Fixed Receive Rig**를 켜면 본의 부모 참조를 재사용합니다. 본을 다른 부모 아래로 옮기거나 기존 본 ID 배열의 원소를 바꾼 뒤에는 `InvalidateReceiveRig()`를 호출하세요. 자주 바뀌는 리그는 기본값인 꺼짐이 적합합니다.
 
@@ -105,6 +127,8 @@ target: inspector.avatar-rig
 :::
 
 ## Blend shape sync {#blend-shape-sync}
+
+일반 Unity의 **Compression → ANDC Arrays**는 인덱스와 가중치를 함께 담습니다. 가중치에 맞춰 **Scalar Range**를 0~100으로 설정하세요. 수신 시에도 선택한 인덱스만 반영합니다. 기본 GPU BlendShape 리더 또는 우동 CPU를 쓰는 경우에는 **None**을 유지하세요.
 
 `TSMPNetworkBlendShapesSync`는 얼굴 표정 또는 mesh shape key에 사용합니다.
 

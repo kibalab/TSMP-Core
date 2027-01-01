@@ -1,5 +1,7 @@
 # 필드별 압축
 
+[인스펙터 실습](../guides/compression.md#try-it) · [압축기 구현](../developer/compression.md#provider)
+
 영상 코덱이나 인코더를 바꾸거나 `ArrayStream`을 직접 만들지 않고 특정 필드만 압축할 수 있습니다. **수신기부터 업데이트하세요.** 타입 16을 모르는 구버전 디코더는 다른 필드와 RPC를 포함한 네트워크 프레임 전체를 거부할 수 있습니다.
 
 ## 설정 {#setup}
@@ -37,6 +39,8 @@ public sealed class StageLightSync : TSMPNetworkBehaviour
 예제는 수신 오브젝트를 첫 번째 좌표로 이동합니다. 다른 필드가 먼저 들어온다고 가정하지 않습니다. 일반 Unity에서는 선언한 타입으로 값을 복원한 뒤 해당 필드의 콜백을 호출합니다. Receive Interpolation이 None이면 수신 대상을 변경하지 않습니다. Humanoid Pose, Transform Array, BlendShapes는 같은 위치에서 기존 전용 프로필을 설정하며 이중 압축하지 않습니다.
 
 ## 제한과 원본 전환 {#limits}
+
+`FieldCompressionSettings.Resolve(key, preference, out options)`는 필드 명시값, 컴포넌트 모드, 선호 압축기 순으로 결정합니다. `FieldCompressionMode.Default`인 필드도 프로필만 상속할 뿐 `maxBytes`와 `fallbackToStandard`는 별도로 지정할 수 있습니다. 두 필드가 모두 Inherit여도 동작이 달라질 수 있는 이유입니다.
 
 - `[TransSync]`는 방향, 우선순위, 주기와 `LengthBy`(`byte[]` 앞부분의 유효 길이)를 담당합니다. 변경 검사는 직렬화된 바이트를 비교하므로 양자화 결과가 같다면 값이 조금 바뀌어도 전송하지 않을 수 있습니다. 전송 이벤트는 로컬 출력 성공만 의미합니다.
 - 정확한 표기는 `[Compressable]`입니다. `Lossless = true` 또는 `MaxError = 0`이면 무손실입니다. `-1`은 프로필 기본값, 양수는 허용 오차의 상한입니다. ANDC는 회전은 각도(도), 실수는 성분별 절대 오차로 판단합니다. 정수, 불리언, 바이트, 문자열은 무손실입니다.

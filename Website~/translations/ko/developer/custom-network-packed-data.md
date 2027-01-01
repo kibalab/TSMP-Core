@@ -4,6 +4,8 @@ Bandwidth를 직접 제어해야 한다면 `[TransSync] byte[]` field를 사용�
 
 ## Packet layout {#packet-layout}
 
+먼저 [타입을 유지한 필드 압축](compression.md)을 검토하세요. 여러 열이 개수와 순서, 갱신 단위를 공유해야 한다면 직접 묶습니다. 압축된 패킷은 다시 감싸지 마세요.
+
 모든 packet은 version byte로 시작하세요.
 
 | Offset | Value |

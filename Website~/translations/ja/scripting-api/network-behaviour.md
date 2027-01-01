@@ -11,6 +11,7 @@ TSMP 同期動作の基本タイプ。
 | 分野 | タイプ | 使用 |
 | --- | --- | --- |
 | `networkId` | `ushort` | ペイロード メッセージをこの動作にルーティングします。 |
+| `fieldCompression` | `FieldCompressionSettings` | 通常の Unity 専用。コンポーネント設定と[キーごとの上書き](field-compression.md#setup)を保持します。 |
 | `sendMode` | `SendMode` | 自動フィールドの変更検出をコンポーネント単位で上書きします。既定値は `Default` です。 |
 | `receiveInterpolation` | `ReceiveInterpolationMode` | コントロールは動作を受け取ります。 |
 | `continuousInterpolationRate` | `float` | 連続受信モードの平滑化率。 |

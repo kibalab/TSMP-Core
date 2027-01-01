@@ -56,6 +56,8 @@ Message header:
 
 ## Variable state message {#variable-state-message}
 
+일반 Unity의 바인딩은 직렬화 바이트를 비교하기 전에 [값 표현](compression.md#pipeline)을 결정합니다. 입력이 달라져도 양자화 결과는 같을 수 있습니다. 타입 16과 대체 원본의 해시는 같습니다.
+
 ```text
 +----------------+------------------+------------------+
 | Variable count | Variable value 0 | Variable value N |

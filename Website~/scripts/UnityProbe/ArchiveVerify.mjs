@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {available} from '../inspector-fields.mjs';
 
 const [result, version, coreRoot, ...flags] = process.argv.slice(2);
 assert.match(version, /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/);
@@ -13,9 +14,10 @@ const source = JSON.parse(readFileSync(join(result, 'source.json')));
 assert.equal(source['com.kibalab.tsmp.core'].tag, 'refs/tags/v' + version);
 for (const [pkg, info] of Object.entries(source)) {
     assert.match(pkg, /^com\.kibalab\.tsmp\.(?:core|codec\.\w+)$/);
-    assert.match(info.tag, /^refs\/tags\/v\d+\.\d+\.\d+(?:-beta\.\d+)?$/);
+    const pinned = version === '1.2.0-beta.1' && pkg.includes('.codec.');
+    if (!pinned) assert.match(info.tag, /^refs\/tags\/v\d+\.\d+\.\d+(?:-beta\.\d+)?$/);
     assert.match(info.commit, /^[a-f0-9]{40}$/);
-    assert.deepEqual(Object.keys(info).sort(),['commit','tag']);
+    assert.deepEqual(Object.keys(info).sort(),pinned ? ['commit'] : ['commit','tag']);
 }
 // git archive checks out platform line endings on Windows. Compare normalized
 // source and the controller prefab to Git blobs after Unity has imported them.
@@ -70,13 +72,15 @@ for (const o of data.objects) {
 const reference = JSON.parse(readFileSync(join(folder,data.version,'inspector.json')));
 assert.deepEqual(data.skin, reference.skin, 'Unity 2022.3.22f1 inspector skin mismatch');
 for (const component of reference.objects.filter(o => !o.external && o.editor && o.type.startsWith('K13A.TSMP.'))) {
+    const key = Object.keys(targets).find(k => targets[k][1] === component.type.split('.').at(-1));
+    if (key && !available(version, key)) continue;
     const found = types.find(o => o.type.split('.').at(-1) === component.type.split('.').at(-1));
     assert(found?.editor?.startsWith('K13A.TSMP.') && found.onGUI >= 0, 'Missing tagged custom editor for ' + component.type);
 }
 const noCanvas = ['0.0.1','0.0.2','0.0.3-beta.1'].includes(version);
 assert.equal(types.length, noCanvas ? 19 : 20);
 for (const [key, [owner, type]] of Object.entries(targets)) {
-    if (noCanvas && key === 'transsync') continue;
+    if (!available(version, key)) continue;
     const go = data.objects.find(o => !o.external && o.type === 'UnityEngine.GameObject' && o.name === owner);
     assert.ok(go, 'Missing object ' + owner);
     if (!type) continue;

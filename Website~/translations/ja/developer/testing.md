@@ -65,6 +65,8 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 
 ## プロトコルのテスト {#protocol-tests}
 
+同じハッシュで[圧縮フィールド](compression.md#contract)と標準の代替値を順に送ります。コールバックで宣言型を確認し、不正な形式で最後の正常値が変わらないことを検証します。Player でも試し、ビルド時のクラス除去を検出します。
+
 - 有効なフレーム ヘッダーは CRC 検証に合格します。
 - 変更されたヘッダー バイトは CRC 検証に失敗します。
 - 空の `VariableState` メッセージはカウントされません。

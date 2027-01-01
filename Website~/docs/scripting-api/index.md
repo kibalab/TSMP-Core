@@ -29,6 +29,8 @@ using UnityEngine;
 
 ## API categories {#api-categories}
 
+[Field compression](field-compression.md): `[Compressable]`, `[TSMPCompression]`, profile selection, type 16 and shader access.
+
 | Page | Use it for |
 | --- | --- |
 | `TSMPBehaviour` | Base behaviour, Udon/Mono bridge methods, logging helpers. |

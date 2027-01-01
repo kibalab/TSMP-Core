@@ -4,6 +4,8 @@
 
 ## 受信モデルをベイクする {#bake-the-receiver}
 
+[圧縮ポーズ](compression.md#choose)の場合はベイク画面で送信側と同じポーズプロファイルとルート空間を選びます。モデル、許容誤差、ルート空間を変えたら再ベイクします。標準の表情処理は圧縮配列ではなく標準 v1 を読むので Blend Shapes の圧縮は **None** にします。
+
 1. 受信側デコーダーの **Shader Channel** を有効にします。先にデコーダーとコーデックで正常なフレームを受信できる状態にしてください。
 2. Edit Mode で受信モデルの有効な Humanoid Animator を基準姿勢にし、その子の SkinnedMeshRenderer を選びます。モデルは **Read/Write Enabled** でボーン Transform が公開され、ウェイトは頂点あたり 4 個以下である必要があります。ウェイトを持つボーンは Hips またはその子孫に限ります。Animator とその祖先、Animator と Hips の間の Transform には正の均一スケールを使用してください。
 3. **TSMP → Bake Humanoid GPU Skin** を開きます。デコーダーの Inspector にある **Bake Humanoid GPU Skin** から開くと、そのデコーダーが選択されます。受信側の Animator と Source Renderer を指定します。送信側のポーズコンポーネントとデコーダーを指定すると Network ID とチャンネルが読み込まれます。送信側が別のプロジェクトにある場合など、参照できない側は空欄のまま値を直接入力します。ID とチャンネルはアセットに焼き込まれるため、変更後は再度ベイクしてください。 **Motion Margin** はメッシュの各方向へ加える移動範囲（Animator ローカル単位）です。World ルートモーションでは受信モデルをステージ付近に配置してください。カリングには変形後の頂点ではなく、この固定範囲が使われます。

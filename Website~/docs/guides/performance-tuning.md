@@ -18,6 +18,8 @@ Do not tune by visual smoothness alone. A transport issue and a payload issue ca
 
 ## Reduce payload first {#reduce-payload-first}
 
+Distinguish fewer updates from fewer bytes per update. Use **On Change** for static values. For constantly moving positions compare **None** and a [compression profile](compression.md#verify) at the same cadence. Check CPU time as well as bytes. Small values often cost less in their original form.
+
 :::choice platform required
 ::case unity
 | Source | Action |

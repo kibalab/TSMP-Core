@@ -63,6 +63,8 @@ https://vpm.kiba.red/
 
 ## 컨트롤러 배치 {#add-the-controller}
 
+일단 기본 형식으로 송수신을 확인하세요. 일반 Unity 송신기에서 필드 크기를 줄여야 한다면 [압축 설정](../guides/compression.md#requirements)을 참고하세요. 컨트롤러와 Luma4를 설치해도 압축기는 자동으로 추가되지 않습니다.
+
 일반 Unity와 VRChat 모두 `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`을 씬에 드래그하세요. 변환 메뉴나 수동 Apply Setup 작업은 필요하지 않습니다. Setup이 필요한 컴포넌트를 생성하고 설치된 코덱을 자동으로 찾습니다.
 
 공용 샘플은 처음에 로컬 루프백을 위해 인코더 출력을 디코더 입력으로 직접 연결합니다. 외부 스트림을 받을 때는 디코더의 **Source Texture**를 지정하세요. SDK 유무에 따라 선택한 입력이나 코덱이 바뀌지 않습니다.

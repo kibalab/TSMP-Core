@@ -24,6 +24,7 @@ public int syncedValue;
 | `SendOnChange` | `bool` | `true` | 初回と、最後に出力に成功した内容から変化した値を送信します。変化のない値の再送はエンコーダーの設定に従います。`false` は最小間隔ごとに送信します。 |
 | `MinSendInterval` | `float` | `0` | このフィールドの出力成功間に設ける最小秒数です。timeScale に依存しない実時間を使います。`0` は間隔制限なしで、負数や非有限値も `0` として扱います。 |
 | `EnabledBy` | `string` | `null` | 同じ component にある `bool` field または property の名前です。`Apply Setup` が binding を作るとき、その member が false の場合、この field は generated binding table から除外されます。 |
+| `LengthBy` | `string` | `null` | `byte[]` の先頭からの有効長を保持する公開 int フィールド名です。標準・圧縮送信ともその範囲だけ使います。 |
 
 `transform.packed`、`animator.bytes`、`counter.value` などの明確で安定したキーを使用します。実行時に変更されるキーは使用しないでください。
 
