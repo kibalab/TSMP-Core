@@ -20,6 +20,9 @@ namespace K13A.TSMP.Editor
 
             DrawTSMPNetworkSection(true);
             DrawProperty("targetRenderer");
+#if !UDONSHARP
+            CompressionInspector.Draw<TSMPArrayCompression>(serializedObject);
+#endif
             DrawProperty("validateBlendShapeCacheOnReceive");
 
             SerializedProperty encodedCount = serializedObject.FindProperty("encodedBlendShapeCount");
@@ -27,6 +30,7 @@ namespace K13A.TSMP.Editor
             {
                 if (encodedCount != null)
                     EditorGUILayout.PropertyField(encodedCount);
+                DrawProperty("encodedBlendShapeBytes");
             }
 
             serializedObject.ApplyModifiedProperties();
