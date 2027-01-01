@@ -15,9 +15,29 @@ namespace K13A.TSMP.Udon
         public bool validateBlendShapeCacheOnReceive = true;
         [HideInInspector] public int blendShapeCount;
         [HideInInspector] public int encodedBlendShapeCount;
+        [HideInInspector] public int encodedBlendShapeBytes;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+        public TSMPArrayCompression compression;
+        [Min(0)] public int packetByteLimit;
+        [Tooltip("Allow standard packets on compression failure or when smaller.")]
+        public bool fallbackToStandard = true;
+        [System.NonSerialized] public string lastCompressionError;
+        private ArrayStream _stream;
+        private int[] _indices;
+        private float[] _weights;
+
+        private void PrepareStream()
+        {
+            if (_stream != null && _stream.Matches(compression, MaxEncodedBlendShapes)) return;
+            _stream?.Dispose();
+            _indices ??= new int[MaxEncodedBlendShapes];
+            _weights ??= new float[MaxEncodedBlendShapes];
+            _stream = new ArrayStream(compression, "blendshapes.packed", _indices, _weights);
+        }
+#endif
 
         [HideInInspector]
-        [TransSync("blendshapes.packed")]
+        [TransSync("blendshapes.packed", LengthBy = nameof(encodedBlendShapeBytes))]
 #if UDONSHARP || COMPILER_UDONSHARP
         [FieldChangeCallback(nameof(BlendShapeBytes))]
 #endif
@@ -59,6 +79,10 @@ namespace K13A.TSMP.Udon
 
         private void OnDisable()
         {
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            _stream?.Dispose();
+            _stream = null;
+#endif
             ClearContinuousTargets();
         }
 
@@ -105,6 +129,35 @@ namespace K13A.TSMP.Udon
 
             int count = targetRenderer != null ? _selectedBlendShapeCount : 0;
             int requiredBytes = BlendShapeHeaderBytes + count * BlendShapeEntryBytes;
+            encodedBlendShapeBytes = requiredBytes;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            lastCompressionError = null;
+            if (compression)
+            {
+                PrepareStream();
+                for (int i = 0; i < count; i++)
+                {
+                    _indices[i] = _validBlendShapeIndices[i];
+                    _weights[i] = Mathf.Clamp(targetRenderer.GetBlendShapeWeight(_indices[i]), 0f, 100f);
+                }
+                int size = _stream.Encode(count, packetByteLimit, out byte[] packet);
+                lastCompressionError = _stream.Error;
+                if (size > 0 && (!fallbackToStandard || size < requiredBytes))
+                {
+                    blendShapeBytes = packet;
+                    encodedBlendShapeBytes = size;
+                    encodedBlendShapeCount = count;
+                    return;
+                }
+                if (!fallbackToStandard || (packetByteLimit > 0 && requiredBytes > packetByteLimit))
+                {
+                    blendShapeBytes = System.Array.Empty<byte>();
+                    encodedBlendShapeCount = 0;
+                    encodedBlendShapeBytes = -1;
+                    return;
+                }
+            }
+#endif
             if (blendShapeBytes == null || blendShapeBytes.Length != requiredBytes)
                 blendShapeBytes = new byte[requiredBytes];
 
@@ -136,34 +189,62 @@ namespace K13A.TSMP.Udon
             encodedBlendShapeCount = written;
         }
 
-        private void ApplyBlendShapes()
+        private bool ApplyBlendShapes()
         {
             if (!IsTSMPActive() || blendShapeBytes == null || blendShapeBytes.Length < BlendShapeHeaderBytes)
-                return;
+                return false;
 
-            if (blendShapeBytes[0] != BlendShapeVersion)
-                return;
+            int count;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+            bool compressed = blendShapeBytes[0] == CompressionPacket.Marker;
+            if (compressed)
+            {
+                if (!compression) return false;
+                PrepareStream();
+                count = _stream.Decode(blendShapeBytes, blendShapeBytes.Length);
+                lastCompressionError = _stream.Error;
+                if (count < 0) return false;
+                for (int i = 0; i < count; i++)
+                    if (!float.IsFinite(_weights[i])) return false;
+            }
+            else
+#endif
+            {
+                if (blendShapeBytes[0] != BlendShapeVersion) return false;
+                count = blendShapeBytes[1];
+                if (blendShapeBytes.Length < BlendShapeHeaderBytes + count * BlendShapeEntryBytes) return false;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                lastCompressionError = null;
+#endif
+            }
 
             ResolveRenderer();
             RefreshBlendShapeCount();
             RebuildBlendShapeLookupIfNeeded(false);
 
             if (targetRenderer == null)
-                return;
-
-            int count = blendShapeBytes[1];
-            int requiredBytes = BlendShapeHeaderBytes + count * BlendShapeEntryBytes;
-            if (blendShapeBytes.Length < requiredBytes)
-                return;
+                return false;
 
             int cursor = BlendShapeHeaderBytes;
             bool appliedAny = false;
             bool continuous = receiveInterpolation == ReceiveInterpolationMode.Continuous && !_snapNextReceive;
             for (int i = 0; i < count; i++)
             {
-                int index = Binary.ReadUInt16LE(blendShapeBytes, cursor);
-                cursor += 2;
-                int value = blendShapeBytes[cursor++];
+                int index;
+                float value;
+#if !UDONSHARP && !COMPILER_UDONSHARP
+                if (compressed)
+                {
+                    index = _indices[i];
+                    value = Mathf.Clamp(_weights[i], 0f, 100f);
+                }
+                else
+#endif
+                {
+                    index = Binary.ReadUInt16LE(blendShapeBytes, cursor);
+                    cursor += 2;
+                    value = blendShapeBytes[cursor++];
+                }
 
                 if (!IsSelectedBlendShape(index) || !IsValidBlendShapeIndex(index))
                     continue;
@@ -181,7 +262,7 @@ namespace K13A.TSMP.Udon
                     continue;
                 }
 
-                if (targetRenderer.GetBlendShapeWeight(index) == (float)value)
+                if (targetRenderer.GetBlendShapeWeight(index) == value)
                 {
                     appliedAny = true;
                     continue;
@@ -193,6 +274,7 @@ namespace K13A.TSMP.Udon
 
             if (_snapNextReceive && appliedAny)
                 _snapNextReceive = false;
+            return true;
         }
 
         public override void OnTSMPVariableReceived()
@@ -202,8 +284,8 @@ namespace K13A.TSMP.Udon
             if (receiveInterpolation == ReceiveInterpolationMode.None)
                 return;
 
-            ApplyBlendShapes();
-            OnTSMPVariableChanged(lastVariableHash);
+            if (ApplyBlendShapes())
+                OnTSMPVariableChanged(lastVariableHash);
         }
 
         private void ResolveRenderer()
