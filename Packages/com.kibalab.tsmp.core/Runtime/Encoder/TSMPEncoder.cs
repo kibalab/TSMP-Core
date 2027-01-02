@@ -149,6 +149,8 @@ namespace K13A.TSMP
         private readonly List<EncoderNativeFrameBuilder.QueuedRpc> _queuedRpcs = new List<EncoderNativeFrameBuilder.QueuedRpc>(16);
         private readonly Dictionary<System.Type, TransSyncMetadata.Cache> _bindingCache = new Dictionary<System.Type, TransSyncMetadata.Cache>();
         private readonly EncoderNativeSendState _sendState = new EncoderNativeSendState();
+        public int FieldStatisticsCount => _sendState.FieldCount;
+        public FieldSendStatistics GetFieldStatistics(int index) => _sendState.GetFieldStatistics(index);
         private System.Action<string> _onRpcRejected;
         private double _sendTime;
         private uint _sendStreamId;

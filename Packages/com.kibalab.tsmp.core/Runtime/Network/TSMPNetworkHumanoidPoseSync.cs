@@ -82,6 +82,8 @@ namespace K13A.TSMP.Udon
         [Tooltip("Send the standard packet if compression fails and the packet fits the byte limit.")]
         public bool fallbackToStandard = true;
         [System.NonSerialized] public string lastCompressionError;
+        protected internal override int? PackedCompressionLimit(string fieldName) =>
+            compression && fieldName == nameof(poseBytes) ? packetByteLimit : null;
         private PoseStream _sender;
         private PoseStream _receiver;
 #endif

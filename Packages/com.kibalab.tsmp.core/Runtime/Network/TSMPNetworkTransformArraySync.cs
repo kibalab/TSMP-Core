@@ -18,6 +18,8 @@ namespace K13A.TSMP.Udon
         [HideInInspector] public int encodedBytes;
         [HideInInspector, TransSync(Key, LengthBy = nameof(encodedBytes))] public byte[] transformBytes;
         [NonSerialized] public string lastCompressionError;
+        protected internal override int? PackedCompressionLimit(string fieldName) =>
+            compression && fieldName == nameof(transformBytes) ? packetByteLimit : null;
 
         private Vector3[] _positions, _scales;
         private Quaternion[] _rotations;

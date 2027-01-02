@@ -24,6 +24,14 @@
 
 ## Diagnostics {#diagnostics}
 
+일반 Unity에서는 **Diagnostics → Field Statistics**를 펼치세요. 코드에서는 0부터
+`encoder.FieldStatisticsCount - 1`까지 `encoder.GetFieldStatistics(index)`로 조회합니다.
+목록 번호 대신 `NetworkId`와 `VariableHash`로 구분하세요. 바인딩이 교체되거나 송신 상태가 초기화되면 통계도 초기화됩니다.
+
+- `Sent`, `Compressed`, `StandardFallbacks`는 송신이 확정된 값만 셉니다. 더 작은 표준 표현을 선택한 경우도 대체 전송입니다. 미변경 및 주기 제한은 실패가 아닙니다.
+- `LastBytes`, `MeanBytes`, `PeakBytes`, `TotalBytes`는 압축 접두사를 포함하고 변수 항목 및 메시지 헤더는 제외합니다.
+- `Rejected`는 인코딩 시 값을 준비하지 못한 횟수입니다. 이 중 명시적 `ByteLimit`이 설정된 횟수가 `RejectedWithLimit`입니다. 입력이나 프로필 오류도 원인이 될 수 있습니다. `FrameDeferrals`는 값이 준비됐으나 프레임 잔여 공간이 부족했던 횟수입니다. 네트워크 손실 통계가 아닙니다.
+
 ### Luma4 GPU 인코딩 {#luma4-gpu-encoding}
 
 Luma4는 헤더와 payload를 RGBA 바이트로 올린 뒤 GPU에서 작은 심볼 텍스처를 만들고 블록을 확장해 `output`에 기록합니다. 팔레트·니블 순서·CRC·패킷 구조는 바뀌지 않습니다. 심볼 이미지는 매번 다시 그려 payload가 줄어도 잔상이 남지 않습니다.
