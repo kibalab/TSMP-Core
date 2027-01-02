@@ -43,6 +43,8 @@ namespace K13A.TSMP
 
 #if !COMPILER_UDONSHARP && !UDONSHARP
         public TSMPNetworkBehaviour[] networkBehaviours;
+        [Tooltip("Retry compressed fields that exceed the remaining payload with a smaller byte budget. May increase encode time.")]
+        public bool fitRemainingPayload;
 #endif
 
         [HideInInspector] public Texture2D outputTexture;
@@ -438,6 +440,7 @@ namespace K13A.TSMP
                 _sendStreamId = streamId;
             }
             _sendTime = GetSendTime();
+            _sendState.FitRemainingPayload = fitRemainingPayload;
             string error;
             bool result = EncoderNativeFrameBuilder.BuildNetworkPayload(
                 _networkBehaviours,
