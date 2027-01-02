@@ -5,15 +5,11 @@ help:
 
 # TSMPDecoder
 
+디코더에 수신 텍스처를 연결합니다. Setup이 관리하는 씬에서는 외부 입력을 `Decoder Source Override`에 지정합니다.
+
 ## 헤더와 본문 직접 출력 {#combined-byte-output}
 
-`useCombinedByteOutput`의 기본값은 `true`입니다. 예측 경로에서 지원 코덱은 복원한 56바이트 헤더와 본문을 전용 RGBA8 readback 텍스처에 직접 출력합니다. 별도 합치기 패스와 본문 중간 출력이 줄어듭니다. 원본 스냅샷, 헤더 CRC 검사, 정확한 길이 비교와 같은 이미지에서의 폴백은 유지됩니다. 전송 데이터그램은 바뀌지 않으며 일정 수신율을 보장하는 기능은 아닙니다.
-
-셰이더가 `_TSMPHeaderTex`와 `_TSMPHeaderPixels`를 모두 구현해야 사용됩니다. 지원하지 않는 기존 코덱은 별도 합치기 경로를 유지합니다. 비교용 스위치는 Diagnostics > Advanced Decode에 있습니다. `combinedByteOutputCount`는 제출 횟수이며 이후 거절되거나 재처리된 예측도 포함합니다. 실제 수신 프레임 수가 아닙니다. `ResetDecodeDiagnostics()`로 초기화합니다.
-
-`TSMPDecoder`는 수신자 쪽에서 사용합니다. TSMP 입력 텍스처를 읽고 디코딩된 메시지를 일치하는 씬 오브젝트에 적용합니다.
-
-대부분의 decode 문제는 입력 텍스처가 변형 없는 TSMP 이미지를 담고 있지 않아서 발생합니다. Receiver component를 바꾸기 전에 texture path를 먼저 확인하세요.
+`Use Combined Byte Output`은 켜 둡니다. 지원하는 셰이더는 예측 경로에서 헤더와 본문을 함께 출력합니다. 기존 셰이더는 별도 패킹 단계를 거칩니다. [읽기 방식](../scripting-api/decoder.md#combined-byte-output)을 참고하세요.
 
 ## 필요한 것 {#what-you-need}
 
@@ -29,7 +25,7 @@ help:
 2. Sender와 같은 Luma4 경로를 사용합니다.
 3. `TSMPSetup`을 통해 payload byte texture를 지정하거나 auto-size합니다.
 4. 씬 오브젝트에 적용할 때는 수신 컴포넌트의 바인딩을 확인합니다. 머티리얼에서만 읽는 필드에는 수신 바인딩이 필요하지 않습니다.
-5. `Apply Setup`을 클릭합니다.
+5. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 6. 로그 또는 `TSMPDebugCanvas`로 frame status를 확인합니다.
 
 셰이더로 읽으려면 디코더의 **Shader Channel**을 지정하고 [머티리얼에서 TSMP 데이터 읽기](../guides/shader-receive.md)를 따라 하세요. CPU만 사용하는 수신기는 채널을 **Off**로 두면 됩니다.
@@ -54,18 +50,7 @@ target: inspector.decoder
 
 ## 정상 decode 상태 {#what-valid-decode-looks-like}
 
-프레임이 정상이어도 수신 대상이 [압축 값](../guides/compression.md#verify)을 못 읽을 수 있습니다. 일반 Unity는 수신 컴포넌트의 프로필을 맞추고 우동 CPU는 일반 값을 사용하세요. 프로필 불일치는 래스터 코덱을 바꿔도 해결되지 않습니다.
-
-`TSMPDebugCanvas`에서 정상 decoder는 다음을 보여야 합니다.
-
-- `valid=yes`
-- `header=yes`
-- 시간이 지나며 바뀌는 frame index.
-- 데이터가 전송 중일 때 0보다 큰 payload size.
-- 전송 중인 데이터 종류와 맞는 message count.
-- 안정적인 재생 중 낮은 loss.
-
-Frame은 valid인데 object가 움직이지 않으면 network ID, receive interpolation, receiver object active state를 확인하세요.
+새 프레임과 [실제 수신값](../troubleshooting/index.md#quick-diagnosis-order)을 대조합니다. [압축 필드](../guides/compression.md#verify)는 프로필 호환성도 확인합니다. 셰이더가 압축 패킷을 읽어도 Udon CPU 수신에는 표준 데이터가 필요합니다.
 
 ## Decode 순서 {#decode-order}
 

@@ -1,47 +1,25 @@
 # Troubleshooting
 
-Work from the sender outward: encoder, texture transport, decoder, then receiver objects.
-
-Do not start by changing every component. TSMP gives you enough diagnostics to identify the failing stage.
+Use the [local loopback](../getting-started/quickstart.md) to isolate transport failures.
 
 ## Quick diagnosis order {#quick-diagnosis-order}
 
-1. TX frame index increases.
-2. TX payload bytes are greater than zero.
-3. The encoded image reaches the receiver input texture.
-4. RX header is valid.
-5. RX frame is valid.
-6. RX message count is greater than zero.
-7. Receiver objects are enabled and receive interpolation is not `None`.
+Change a known value or send a new RPC. Check these in order:
 
-Stop at the first failed step and debug there.
+1. TX advances. With no completed message the encoder leaves the last image in place.
+2. RX reads the intended image and a **new** frame index. A duplicate can still show `valid=yes`.
+3. Set `Diagnostics → Advanced Decode → Decode Safety Mode` to `Off` for application. `Parse Only` can count messages without applying them.
+4. For variables, check `Applied Variables` and the destination value. For an RPC, check the method's effect. Counts alone do not prove delivery.
 
 ## Output is a flat gray texture {#output-is-a-flat-gray-texture}
 
-Likely causes:
-
-- Encoder output is not assigned.
-- Luma4 handler is not assigned.
-- No enabled TSMP network component is sending data.
-- Setup was not applied after adding components.
-- Editor-time encode is disabled.
-
-Check that encoder frame index increases and payload bytes are greater than zero.
+In Play mode check the encoder output, selected codec and active bindings. Send a fresh RPC or change a field. In Edit mode check whether editor encoding is enabled before diagnosing the capture path.
 
 ## Output changes, but receiver does not move {#output-changes-but-receiver-does-not-move}
 
+First check `Last Error` and `valid` on a new frame. `msg` is read before all messages are validated. After switching from `Parse Only` to `Off`, send a new value. If the frame parses but the value is missing, check the Network ID, key, type, receive direction and active state.
+
 **Only one compressed field stopped?** First switch its sender to **None**. If standard values work, check the [receiver type](../guides/compression.md#requirements), key, profile, capacity, error settings and Byte Limit. If the entire frame stops when enabling compression, check for a receiver predating type 16. A missing menu can simply mean that no field opted in.
-
-Check:
-
-1. Decoder input is the captured texture.
-2. Decoder `header=yes` and `valid=yes`.
-3. Decoder message count is greater than zero.
-4. Receiver objects have matching TSMP components.
-5. Receive interpolation is not `None`.
-6. `Apply Setup` was run after the latest scene changes.
-
-If RX message count is zero, debug the encoder and transport. If RX message count is non-zero, debug receiver bindings and active state.
 
 ## CRC mismatch {#crc-mismatch}
 
@@ -66,7 +44,7 @@ Fix in this order:
 2. Reduce selected humanoid bones or blend shapes.
 3. Avoid full avatar pose sync unless it is required.
 4. Increase output capacity.
-5. Run `Apply Setup`.
+5. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 
 If this appears only when another player joins, check avatar pose sync and per-player payload growth.
 
@@ -106,7 +84,7 @@ Verify:
 3. `TSMPSetup` has refreshed the codec catalog.
 4. The selected codec list is not empty.
 
-After fixing package import, click `Refresh Codecs` and `Apply Setup`.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 
 ## Script compilation fails {#udonsharp-compile-fails}
 

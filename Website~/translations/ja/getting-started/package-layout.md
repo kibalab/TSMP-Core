@@ -9,37 +9,16 @@ Unity Package Manager で Core と Luma4 をインストールします。
 
 ## デフォルトのパッケージ {#default-package}
 
-`com.kibalab.tsmp` は、VRChat ワールド用の通常の TSMP セットをインストールします。
-
-プロジェクトを開始するとき、またはクイックスタートに従うときにこれを使用します。 Core と Luma4 が一緒にインストールされるため、これは最もエラーが発生しにくいオプションです。
+VPM の一括パッケージ `com.kibalab.tsmp` は Core と Luma4 を一緒に導入します。UPM の場合は[インストール手順](installation.md)を参照してください。
 
 ## コアパッケージ {#core-package}
 
-`com.kibalab.tsmp.core` には、シーン コンポーネントと共有ランタイムが含まれています。
-
-- `TSMPSetup`
-- `TSMPEncoder`
-- `TSMPDecoder`
-- `TSMPDebugCanvas`
-- TSMP ネットワーク同期コンポーネント
-- バインディングとプロトコルのランタイム
-- デバッグおよびストリーミングヘルパー
-- Luma4 が使用する共有コーデック ベース コード
-
-Luma4 が標準のセットアップ パスであるため、コアは通常の TSMP ディストリビューションを通じてデフォルトのコーデック パッケージに依存します。
+`com.kibalab.tsmp.core` は Setup、エンコーダー、デコーダー、ネットワークコンポーネント、診断機能を提供します。依存先の `com.kibalab.tsmp.compression.andc` が `com.kibalab.andc` を導入します。インストールだけではフィールド圧縮は有効になりません。
 
 ## Luma4 コーデック パッケージ {#luma4-codec-package}
 
-`com.kibalab.tsmp.codec.luma4` には、標準セットアップで使用されるデフォルトのコーデック、マテリアル、シェーダー、プレハブ、およびサンプルが含まれています。
-
-新しいプロジェクトを開始する場合は、最初に Luma4 を使用します。シーンがデフォルトのパスで動作することを確認した後でのみ、詳細なテクスチャ設定を変更してください。
+`com.kibalab.tsmp.codec.luma4` が Core に依存します。逆ではありません。ペイロードが別のコーデックでもヘッダーを読むため、デコーダーには Luma4 ハンドラー（ID 0）を残します。
 
 ## サンプル {#samples}
 
-サンプルは、別個のサンプル パッケージではなく、関連するパッケージ内で提供されます。主な開始点は次のとおりです。
-
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-TSMP がパッケージとしてインストールされている場合は、上記のプレハブ パスを使用します。
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`

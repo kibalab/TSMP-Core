@@ -1,7 +1,5 @@
 # Trans Sync Media Protocol
 
-[Compression guide](guides/compression.md) · [Writing a compression provider](developer/compression.md)
-
 :::choice platform required
 ::case unity
 TSMP encodes scene data such as object positions and poses into texture frames. A second Unity scene reads those frames to reproduce the motion.
@@ -21,3 +19,5 @@ Connect the encoder and decoder, select a codec and check the network IDs.
 
 **[Developer guide](./developer/index.md)**  
 Implement a network behaviour, a codec or a shader decoder.
+
+[Compression guide](guides/compression.md) · [Writing a compression provider](developer/compression.md)

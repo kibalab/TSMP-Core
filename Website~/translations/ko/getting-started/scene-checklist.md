@@ -4,11 +4,7 @@ VRChat 테스트, OBS 루프백 녹화, 샘플 씬 공유 전에 이 체크리�
 
 ## 컨트롤러 {#controller}
 
-- 씬에 `TSMPController.prefab`이 있거나, 동등한 `TSMPSetup`, `TSMPEncoder`, `TSMPDecoder`, Luma4 코덱 오브젝트가 있습니다.
-- `TSMPSetup`에 의도한 인코더와 디코더가 지정되어 있습니다.
-- Codec 탭에서 Luma4가 선택되어 있습니다.
-- 마지막 변경 이후 `Apply Setup`을 클릭했습니다.
-- 코덱 런타임 인스턴스가 예상한 컨트롤러 오브젝트 아래에 있고 중복되지 않았습니다.
+컨트롤러에 인코더와 디코더가 하나씩 있고 Luma4 핸들러가 있는지 확인합니다. `TSMPSetup → Debug`에서 오브젝트와 ID를 대조합니다.
 
 ## 텍스처 {#textures}
 
@@ -31,27 +27,12 @@ VRChat 테스트, OBS 루프백 녹화, 샘플 씬 공유 전에 이 체크리�
 
 ## 용량 {#capacity}
 
-- Encoder payload bytes가 usable payload bytes보다 작습니다.
-- Full avatar pose sync는 필요할 때만 사용합니다.
-- Blend shape sync는 선택한 키만 포함합니다.
-- 물리로 움직이는 Transform 오브젝트에는 Rigidbody sync가 켜져 있습니다.
-- 두 번째 플레이어나 다른 동기화 오브젝트를 추가해도 payload가 용량을 넘지 않습니다.
+포즈 변경과 RPC가 겹치는 가장 복잡한 구간을 재생합니다. 평균 페이로드뿐 아니라 전송이 보류된 필드도 확인합니다.
 
 ## 런타임 확인 {#runtime-check}
 
-- Encoder frame index가 증가합니다.
-- Decoder frame index가 전송 지연 뒤 따라옵니다.
-- Decoder header와 frame이 valid입니다.
-- `TSMPDebugCanvas`에서 loss가 낮게 유지됩니다.
-- TX message count가 활성화한 기능과 맞습니다.
-- RX message count가 0에 고정되어 있지 않습니다.
-- Last error가 비어 있거나 원인을 이해할 수 있습니다.
+알고 있는 값을 바꿉니다. 양쪽 프레임 번호가 갱신되고 수신 오브젝트에 새 값이 적용되는지 봅니다. 보낼 메시지가 없으면 새 프레임도 없습니다.
 
-## 디코더를 의심하기 전에 {#before-blaming-the-decoder}
+## 전송 경로 분리 {#before-blaming-the-decoder}
 
-대부분의 TSMP 문제는 최종 적용 단계가 아니라 설정이나 전송 경로에서 발생합니다. 단계별로 확인하세요.
-
-1. 송신자가 0보다 큰 payload를 쓰는가.
-2. 수신자가 유효한 header를 보는가.
-3. 수신자가 message를 보는가.
-4. network ID와 receive mode가 메시지 적용을 허용하는가.
+[직접 연결](quickstart.md)과 [캡처 반환 경로](../guides/obs-spout-loopback.md)를 비교합니다. 두 경로 모두 실패하면 [수신 진단](../troubleshooting/index.md)을 확인합니다.

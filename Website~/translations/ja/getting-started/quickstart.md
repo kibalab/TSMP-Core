@@ -6,21 +6,13 @@ help:
 
 # クイックスタート
 
-このクイックスタートでは、基本的な TSMP 送信者と受信者のセットアップを作成します。
-
-目標はまだパフォーマンスを調整することではありません。最初の目標は、TSMP フレームをエンコード、転送、デコードして、目に見えるオブジェクトに適用できることを証明することです。
+OBS や動画プレイヤーを使わず、1 シーンで確認します。ボタンを一度押すと、ローカル呼び出しと受信した RPC で Cube の表示が二度切り替わります。
 
 ## 1. コントローラープレハブを追加します {#1-add-the-controller-prefab}
 
-通常の Unity と VRChat のどちらでも、次のプレハブをシーンにドラッグします。
+[Core と Luma4 をインストール](installation.md)し、空のシーンに次のプレハブを配置します。
 
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-Setup がエンコーダー、デコーダーとインストール済みコーデックを自動で準備します。変換メニューや実行環境の選択は不要です。要件と Player 設定は [インストール](installation.md) を参照してください。
-
-TSMP を学習しながら、プレハブをまとめておきます。ループバック テストが機能した後は、送信者オブジェクトと受信者オブジェクトの分割が簡単になります。
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -28,35 +20,15 @@ component: TSMPController
 target: inspector.controller
 :::
 
-## 2. テクスチャを割り当てる {#2-assign-textures}
+## 2. ローカル接続を確認する {#2-assign-textures}
 
-トランスポート パスで使用されるテクスチャを割り当てます。
+`TSMPSetup → Setup → Decoder Source Override` は空欄にします。Setup がレンダーテクスチャを作成し、エンコーダーの出力をデコーダーの入力に接続します。Codec タブに `Luma4` が表示されることを確認します。
 
-| テクスチャ | 目的 |
-| --- | --- |
-| エンコーダ出力のレンダリングテクスチャ | `TSMPEncoder` が書くテクスチャ。これは、表示、キャプチャ、またはストリーミングするものです。 |
-| デコーダ入力テクスチャ | `TSMPDecoder` が読み込むテクスチャ。実際のストリームでは、これは元のエンコーダ テクスチャではなく、キャプチャされた TSMP イメージである必要があります。 |
-| ペイロードバイトテクスチャ | エンコードされたピクセルをバイトに変換する際に使用されるデコーダ作業テクスチャ。 `TSMPSetup` でサイズを調整できます。 |
+## 3. スイッチと Cube を作成する {#3-pick-data-to-synchronize}
 
-ローカル テストの場合、出力は、デコーダ入力に到達する前に、Spout、OBS、カメラ キャプチャ セットアップ、または別のループバック パスを介してルーティングされる場合があります。
+表示状態の Cube と、別の有効な GameObject `Switch` を作成します。**Switch** に `TSMPNetworkGameObjectToggle` を追加し、`Target Object` に **Cube** を指定します。自分自身を無効にすると、戻ってきた RPC を受け取れません。
 
-送信側の出力と受信側の入力は同じテクスチャである必要はありません。実際のトランスポートでは、通常、これらはキャプチャ パスによって接続された異なるテクスチャである必要があります。
-
-## 3. 同期するデータを選択する {#3-pick-data-to-synchronize}
-
-送信するオブジェクトに TSMP ネットワーク コンポーネントを追加します。
-
-| 成分 | 用途: |
-| --- | --- |
-| `TSMPNetworkTransformSync` | オブジェクトの位置、回転、スケール、およびオプションの Rigidbody モーション。 |
-| `TSMPNetworkHumanoidPoseSync` | 人型の Animator リグと選択された人型のボーン。 |
-| `TSMPNetworkBlendShapesSync` | 選択した顔またはメッシュのブレンド シェイプ。 |
-| `TSMPNetworkAnimatorSync` | 選択したアニメーター パラメーターとレイヤー状態。 |
-| `TSMPNetworkTimelineSync` | タイムラインまたは `PlayableDirector` の再生状態。 |
-| `TSMPNetworkVrchatAvatarPoseSync` | ライブ VRChat プレーヤーのポーズをアバター インスタンスにミラーリングします。 |
-| `TSMPNetworkGameObjectToggle` | 単純な Interact と TSMP RPC テスト。 |
-
-アクティブなゲームオブジェクト上で有効なコンポーネントのみが参加します。コンポーネントまたはゲームオブジェクトを無効にして、TSMP データの送信と適用を停止します。
+下の Transform インスペクターは手順 6 のモーション確認用です。RPC のテストには不要です。
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -66,50 +38,23 @@ target: inspector.sync-cube
 
 ## 4. 設定を確認する {#4-check-the-setup}
 
-`TSMPSetup` でコーデックと入出力の参照を確認します。コンポーネント、コーデック、バインディングの変更は自動反映され、Play モードやビルドの前にも確認されます。既存の `Apply Setup` ボタンは任意の手動更新であり、必須の手順ではありません。
+`TSMPSetup` の Debug タブに `Switch` があることを確認します。バインディングは再生またはビルド前に更新されます。手動で更新する場合のみ `Apply Setup` を使います。
 
 ## 5. ストリームをテストする {#5-test-the-stream}
 
 :::choice platform required
 ::case unity
-Play モードで実行します。
+Unity UI Button の `On Click ()` に `Switch → TSMPNetworkGameObjectToggle.Interact()` を登録し、再生モードで一度クリックします。
 ::case vrchat
-VRChat ワールドで実行します。
+`Switch` に Collider を追加し、ワールドのローカルテストで一度 Interact します。
 :::
 
-ストリームが機能していると予想される兆候:
+`RPCTarget.All` で Cube がすぐに消え、受信した RPC で再表示されます。間隔が短い場合は、受信側の RPC メソッド（`ToggleObject`）とフレーム番号も確認します。再送が終わり、送信する値がなければフレーム番号は止まります。
 
-- 同期されたオブジェクトが移動すると、エンコーダーの出力テクスチャが変化します。
-- エンコーダのフレーム インデックスが増加します。
-- データが選択されている場合、エンコーダのペイロード バイトは 0 より大きくなります。
-- デコーダは有効なヘッダーと有効なフレームを報告します。
-- 受信側のオブジェクトは、キャプチャ パスの遅延後に更新されます。
-- `TSMPDebugCanvas` は、フレーム インデックス、ペイロード、メッセージ、および損失情報を示します。
+## 6. 受信値を確認する {#recommended-first-test}
 
-キャプチャ ループバックについては、[OBS および Spout ループバック](../guides/obs-spout-loopback.md) を参照してください。
-
-## 推奨される最初のテスト {#recommended-first-test}
-
-:::choice platform required
-::case unity
-通常の Unity では、まず `TSMPNetworkTransformSync` の対象をアニメーションやスクリプトで動かして確認します。 RPC は UI ボタンやスクリプトから `SendTransRPC` を呼び出してテストできます。 Unity 自体は VRChat の Interact イベントを発行しません。
-::case vrchat
-最初に `TSMPNetworkGameObjectToggle` を使用してください。
-
-`RPCTarget.All` を使用すると、Interact は送信側でオブジェクトをすぐに切り替える必要があります。ストリーム遅延の後、デコードされた RPC は再びそれを切り替える必要があります。これは、短いイベント メッセージがパスを通過することを証明します。
-
-それが機能したら、`TSMPNetworkTransformSync` を追加します。次に、ヒューマノイド ポーズや VRChat アバター ポーズなどの高帯域幅コンポーネントを追加します。
-:::
+[ChatChannel](../scripting-api/transsync.md#key) で受信を確認します。`outgoingText` だけを変更し、`incomingText` が同じ値になることを確認します。高速な 2 回の切り替えは見えない場合があり、メソッド名だけでは呼び出しを確認できません。次にローカルで動かしていない対象で [Transform Sync](../components/sync-components.md#transform-sync) を試します。
 
 ## 何も動かない場合 {#if-nothing-moves}
 
-これらを順番に確認してください。
-
-1. `TSMPEncoder` フレーム インデックスが増加します。
-2. エンコーダのペイロード バイトがゼロより大きい。
-3. エンコードされたテクスチャがトランスポート パスに表示されます。
-4. `TSMPDecoder` は `header=yes` と `valid=yes` を報告します。
-5. デコーダのメッセージ数がゼロより大きい。
-6. 受信側オブジェクトには、一致する TSMP ネットワーク コンポーネントがあります。
-7. 受信補間が `None` ではありません。
-8. `TSMPSetup` は最後のシーン変更後に適用されました。
+Cube が消えないときはボタンと対象の接続を、消えたままのときは[受信側の診断](../troubleshooting/index.md)を確認します。両方の呼び出しを確認してから [OBS の戻り経路](../guides/obs-spout-loopback.md) を試します。

@@ -20,7 +20,7 @@ Rules:
 
 - IDs must be unique among active TSMP network behaviours that share a stream.
 - Sender and receiver must agree on IDs.
-- Re-run `Apply Setup` after adding, deleting, or moving components.
+- Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 - If two behaviours share the same network ID, the receiver may apply data to the wrong object or ignore messages.
 
 Treat manual IDs as an advanced option. The Inspector locks the field by default to prevent accidental changes.
@@ -82,7 +82,7 @@ TSMP uses component and GameObject active state as the main on/off switch.
 - Disable the GameObject to stop all TSMP behaviours on it.
 - Re-run setup if you add, remove, or permanently reorganize synced objects.
 
-Temporary runtime enable/disable state is respected during encode and receive. Permanent scene structure changes should be followed by `Apply Setup`.
+Enable or disable the component at runtime without rebuilding bindings.
 
 ## Sending an RPC {#sending-an-rpc}
 

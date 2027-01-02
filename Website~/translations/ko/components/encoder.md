@@ -23,7 +23,7 @@ help:
 1. `TSMPSetup`에서 output texture를 지정합니다.
 2. Codec 탭에서 Luma4를 선택합니다.
 3. Target frame rate를 설정합니다.
-4. `Apply Setup`을 클릭합니다.
+4. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 5. 동기화 오브젝트를 움직이면서 output texture를 확인합니다.
 
 Payload data가 바뀌면 output texture도 눈에 띄게 변해야 합니다. 계속 flat하거나 정적인 패턴만 보인다면 setup reference와 payload diagnostics를 확인하세요.
@@ -101,7 +101,7 @@ Target:
 | 증상 | 시도할 것 |
 | --- | --- |
 | Frame index가 증가하지 않음 | Auto encode를 켜거나 Debug 탭에서 Encode Now를 호출합니다. |
-| Payload가 항상 0 | Enabled TSMP network component를 추가하고 `Apply Setup`을 실행합니다. |
+| Payload가 항상 0 | Udon의 `clearAfterEncode`는 출력 후 텍스처가 아니라 대기 중인 메시지 버퍼와 카운터를 초기화합니다. TX가 0이라고 해서 빈 프레임이었다는 뜻은 아닙니다. |
 | Payload buffer is full | 동기화 데이터를 줄이거나 output capacity를 늘립니다. |
 | RPC가 누락됨 | Frame loss를 확인하고 RPC repeat frames를 유지합니다. |
-| Codec 변경 후 output이 그대로 | `Apply Setup`을 다시 실행하고 output render texture가 clear되는지 확인합니다. |
+| Codec 변경 후 output이 그대로 | 선택한 코덱을 확인하고 새 프레임을 보내세요. |

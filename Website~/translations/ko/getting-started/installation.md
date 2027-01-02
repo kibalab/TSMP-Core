@@ -12,6 +12,8 @@
 
 :::choice platform required
 ::case unity
+Windows 에디터 루프백 확인 조합: Unity 2022.3.22f1, D3D11, [Core](https://github.com/kibalab/TSMP-Core) 1.3.0, [Luma4](https://github.com/kibalab/TSMPCodec-Luma4) 1.0.0, [어댑터](https://github.com/kibalab/TSMPCompression-ANDC) 0.2.0, [ANDC](https://github.com/kibalab/ANDC) 0.3.0.
+
 SDK가 없으면 컴포넌트는 MonoBehaviour로 동작합니다. Animator 기반 휴머노이드 캡처, Transform 동기화, TransSync 변수, RPC는 Unity Editor와 Windows Player에서 사용할 수 있습니다. VRChat 플레이어 정보를 읽으려면 SDK가 필요합니다. 받은 포즈 패킷을 준비된 아바타 리그에 적용할 때는 플레이어 API가 필요하지 않습니다.
 
 **일반 Unity: UPM**
@@ -69,7 +71,7 @@ https://vpm.kiba.red/
 
 일반 Unity와 VRChat 모두 `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`을 씬에 드래그하세요. 변환 메뉴나 수동 Apply Setup 작업은 필요하지 않습니다. Setup이 필요한 컴포넌트를 생성하고 설치된 코덱을 자동으로 찾습니다.
 
-공용 샘플은 처음에 로컬 루프백을 위해 인코더 출력을 디코더 입력으로 직접 연결합니다. 외부 스트림을 받을 때는 디코더의 **Source Texture**를 지정하세요. SDK 유무에 따라 선택한 입력이나 코덱이 바뀌지 않습니다.
+로컬 루프백은 `TSMPSetup → Setup → Decoder Source Override`를 비워 둡니다. 외부 스트림을 받을 때는 이 항목에 반환 텍스처를 지정합니다. 디코더 입력만 지정하면 설정 갱신 때 덮어쓸 수 있습니다.
 
 작업용 텍스처와 머티리얼은 `Assets/TSMPGenerated` 아래에 자동 생성됩니다. 씬과 함께 버전 관리에 포함하세요. 설치된 패키지 리소스를 수정하지 않으면서 컨트롤러마다 독립적인 출력을 유지합니다.
 

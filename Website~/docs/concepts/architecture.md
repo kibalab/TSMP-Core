@@ -17,7 +17,7 @@ The encoder then:
 3. Passes the header and payload to the selected codec.
 4. Writes the resulting pixels into the output render texture.
 
-You normally do not edit this process directly. Add or remove sync components, then run `Apply Setup`.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 
 ## Transport {#transport}
 
@@ -39,23 +39,8 @@ The transport must preserve the TSMP region. Avoid color correction, compression
 
 ## Receiver {#receiver}
 
-On the receiver side, `TSMPDecoder` reads the input texture. It first validates the frame header. If the header is valid and the CRC matches, it decodes the payload bytes and dispatches messages.
-
-The receiver uses:
-
-- Network ID to find the correct `TSMPNetworkBehaviour`.
-- Variable hash to find the correct `[TransSync]` field.
-- RPC hash and method name to dispatch TSMP RPC events.
-
-Sender and receiver scenes must therefore be configured consistently. `TSMPSetup` builds the runtime binding tables that make those IDs line up.
+After validating the header, the decoder parses messages in order. Network ID selects a receiver. A variable also requires a compatible type and [field hash](../scripting-api/protocol.md#hashing-rule). A named RPC invokes a method. A [shader consumer](../guides/shader-receive.md) can read a field without a CPU binding.
 
 ## Failure boundaries {#failure-boundaries}
 
-TSMP is designed to fail closed:
-
-- Invalid header: the frame is discarded.
-- CRC mismatch: the frame is discarded and a warning is logged.
-- Malformed payload: payload processing stops and diagnostics are updated.
-- Missing binding: that value or RPC cannot be applied.
-
-This is why the debug canvas is useful. It shows which stage failed instead of forcing you to infer everything from object motion.
+A bad header prevents dispatch. A missing binding skips the corresponding value. If a later message fails to parse, callbacks already executed are not rolled back. Group values that must be applied together in [one packed field](../developer/custom-network-packed-data.md).

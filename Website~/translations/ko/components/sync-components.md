@@ -15,7 +15,7 @@ help:
 
 TSMP로 보낼 오브젝트에 다음 컴포넌트를 추가합니다.
 
-이 컴포넌트를 추가, 제거, 이동한 뒤에는 `Apply Setup`을 실행하세요.
+Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 
 ## Transform sync {#transform-sync}
 
@@ -204,9 +204,7 @@ target: inspector.timeline
 `TSMPNetworkGameObjectToggle`은 TSMP RPC로 toggle되는 간단한 interactable object입니다.
 :::
 
-`RPCTarget.All` 루프백 테스트에서는 local toggle이 즉시 일어나고, decoded toggle이 stream delay 뒤 한 번 더 일어나야 합니다.
-
-Payload가 매우 작고 delayed RPC 동작을 눈으로 확인하기 쉬우므로 첫 기능 테스트로 권장합니다.
+`Target Object`에 **별도** 오브젝트를 할당하고 RPC를 받을 컨트롤러는 켜 둡니다. 루프백에서 `All`은 로컬에서 한 번, 수신 시 한 번 더 대상을 전환합니다. [Cube 테스트](../getting-started/quickstart.md).
 
 :::unity-inspector
 source: "@shared/inspector/main.json"

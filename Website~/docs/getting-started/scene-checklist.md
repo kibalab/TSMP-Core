@@ -4,11 +4,7 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 
 ## Controller {#controller}
 
-- `TSMPController.prefab` is in the scene, or the scene has equivalent `TSMPSetup`, `TSMPEncoder`, `TSMPDecoder`, and Luma4 codec objects.
-- `TSMPSetup` has the intended encoder and decoder assigned.
-- Luma4 is selected in the Codec tab.
-- `Apply Setup` has been clicked after the latest changes.
-- Codec runtime instances are under the expected controller object and are not duplicated.
+Check that the controller has one encoder, one decoder and the Luma4 handler. Confirm the objects and IDs in `TSMPSetup → Debug`.
 
 ## Textures {#textures}
 
@@ -31,27 +27,12 @@ Use this checklist before testing in VRChat, recording an OBS loopback, or shari
 
 ## Capacity {#capacity}
 
-- Encoder payload bytes are below usable payload bytes.
-- Full avatar pose sync is used only when necessary.
-- Blend shape sync includes only selected keys.
-- Rigidbody sync is enabled for physics-driven transform objects.
-- Adding a second player or another synced object does not push payload usage to capacity.
+Test the busiest cue, including simultaneous pose changes and RPCs. Check deferred fields, not just the average payload.
 
 ## Runtime check {#runtime-check}
 
-- Encoder frame index increases.
-- Decoder frame index follows after transport delay.
-- Decoder header and frame are valid.
-- Loss stays low in `TSMPDebugCanvas`.
-- TX message counts match the features you enabled.
-- RX message counts are not stuck at zero.
-- Last error is empty or clearly understood.
+Change a known value. Check for a new frame index on each end and observe the new value on the receiving object. No pending messages means no new frame.
 
-## Before blaming the decoder {#before-blaming-the-decoder}
+## Isolate the transport {#before-blaming-the-decoder}
 
-Most TSMP issues come from setup or transport, not the final apply step. Check the stages separately:
-
-1. Does the sender write non-zero payload?
-2. Does the receiver see a valid header?
-3. Does the receiver see messages?
-4. Do network IDs and receive modes allow those messages to apply?
+Compare [direct loopback](quickstart.md) with the [captured return](../guides/obs-spout-loopback.md). If both fail, inspect [receiver diagnostics](../troubleshooting/index.md).

@@ -17,11 +17,11 @@ help:
 
 ## 지정할 것 {#what-to-assign}
 
+컨트롤러 프리팹에 포함되어 있지 않으므로 `TSMPDebugCanvas`를 별도로 추가합니다.
+
 - `Encoder`: TX 데이터를 표시하려면 sender `TSMPEncoder`.
 - `Decoder`: RX 데이터를 표시하려면 receiver `TSMPDecoder`.
 - `Target Text`: Unity UI `Text` component.
-
-Encoder, decoder, 또는 둘 다 표시할 수 있습니다.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -48,27 +48,21 @@ target: inspector.debug
 | --- | --- |
 | `RX` bitrate | 추정 received TSMP data rate. |
 | `loss` | 추정 skipped frame percentage. |
-| `valid` | 마지막 decoded frame이 usable인지. |
+| `valid` | 프레임 상태. 건너뛰거나 검사만 해도 참일 수 있습니다. |
 | `header` | Header가 valid인지. |
 | `payload` | Header가 요청한 payload bytes. |
 | `available` | Decoded texture에서 사용 가능한 payload bytes. |
-| `msg` | Payload에서 찾은 network messages. |
+| `msg` | 선언된 메시지 수입니다. |
 | `var` | 적용된 variable values. |
-| `rpc` | 수신된 RPC calls. |
+| `rpc` | 호출 성공 횟수가 아니라 읽은 RPC 수입니다. |
 | `dupFrame` | Decoder가 skip한 duplicate frames. |
 | `dupRpc` | Decoder가 skip한 duplicate RPC calls. |
 
 ## 흔한 상태 읽기 {#reading-common-states}
 
-| 표시 | 가능성 높은 의미 |
-| --- | --- |
-| `TX frame`은 증가하지만 `payload=0` | Encoder는 실행 중이지만 sync 대상으로 선택된 데이터가 없습니다. |
-| `TX payload`가 capacity에 가까움 | 동기화 데이터를 줄이거나 output capacity를 늘리세요. |
-| `RX valid=no` | Receiver가 현재 texture를 decode할 수 없습니다. |
-| `header=no` | TSMP header가 없거나 손상되었습니다. |
-| RX의 `msg=0` | Valid frame은 도착했지만 network message가 없습니다. |
-| `loss`가 높음 | 전송 경로가 frame을 drop하거나 repeat하고 있습니다. |
-| TX의 `rpc`는 증가하지만 RX는 증가하지 않음 | RPC frame이 손실되거나 decoder binding이 맞지 않습니다. |
+Udon의 `clearAfterEncode`는 출력 후 텍스처가 아니라 대기 중인 메시지 버퍼와 카운터를 초기화합니다. TX가 0이라고 해서 빈 프레임이었다는 뜻은 아닙니다.
+
+`header=yes`이면서 `valid=no`이면 지원하지 않는 페이로드 유형이나 레이아웃인지 확인합니다. `msg`는 성공한 이벤트 수가 아니라 선언된 메시지 수입니다. 건너뛴 프레임에서는 이전 카운터가 남을 수 있습니다.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -78,10 +72,4 @@ target: inspector.transsync
 
 ## 디버깅할 때 사용 순서 {#how-to-use-it-while-debugging}
 
-1. TX frame이 증가하는지 확인합니다.
-2. TX payload가 0보다 큰지 확인합니다.
-3. RX header와 valid가 모두 yes인지 확인합니다.
-4. RX message count가 0보다 큰지 확인합니다.
-5. Receiver object가 active이고 receive interpolation이 `None`이 아닌지 확인합니다.
-
-어떤 단계가 실패하면 다음 단계로 넘어가기 전에 그 단계를 먼저 해결하세요.
+입력 하나를 바꾸며 TX와 RX 번호를 비교합니다. 번호가 멈추거나 프레임을 받았는데도 변화가 없다면 [진단 순서](../troubleshooting/index.md#quick-diagnosis-order)를 따르세요.

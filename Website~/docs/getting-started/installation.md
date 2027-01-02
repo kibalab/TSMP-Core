@@ -12,6 +12,8 @@ Choose the installation method for the application you are building. TSMP uses t
 
 :::choice platform required
 ::case unity
+Windows Editor loopback: Unity 2022.3.22f1, D3D11, [Core](https://github.com/kibalab/TSMP-Core) 1.3.0, [Luma4](https://github.com/kibalab/TSMPCodec-Luma4) 1.0.0, [adapter](https://github.com/kibalab/TSMPCompression-ANDC) 0.2.0 and [ANDC](https://github.com/kibalab/ANDC) 0.3.0.
+
 Without the SDK, the components run as MonoBehaviours. Animator-based humanoid capture, Transform synchronization, TransSync fields and RPC can run in Unity Editor and a Windows Player. Capturing VRChat players requires the SDK; receiving their pose packets and playing them on configured avatar rigs does not require player APIs.
 
 **Ordinary Unity: UPM**
@@ -69,7 +71,7 @@ First verify standard transmission. Installing the ANDC profiles does not automa
 
 In both ordinary Unity and VRChat, drag `Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab` into your scene. No conversion command or manual Apply Setup step is needed. Setup creates the required components and discovers installed codecs automatically.
 
-The shared sample initially connects Encoder output directly to Decoder input for a local loopback. Assign Decoder Source Texture when you are ready to receive an external stream. SDK presence never changes your chosen input or codec.
+For a local loopback, leave `TSMPSetup → Setup → Decoder Source Override` empty. For an external stream, assign the return texture there. Setting the input only on the decoder can be overwritten during preparation.
 
 Working textures and materials are prepared automatically under `Assets/TSMPGenerated`. Keep these assets with your scene in version control. They keep controllers independent without modifying installed package resources.
 

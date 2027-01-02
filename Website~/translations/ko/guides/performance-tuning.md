@@ -61,7 +61,7 @@ Receiver 또는 OBS 경로가 따라가지 못하면 frame rate를 높이는 것
 
 1. 동기화 데이터를 줄입니다.
 2. Output texture capacity를 늘립니다.
-3. `Apply Setup`을 다시 실행합니다.
+3. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 4. Payload가 usable capacity보다 낮은지 확인합니다.
 
 모든 capacity 문제를 해상도 증가로 해결하지 마세요. 큰 texture는 render, capture, decode 비용이 큽니다.

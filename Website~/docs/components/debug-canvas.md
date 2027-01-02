@@ -17,11 +17,11 @@ This is important because Inspector fields are not visible in-game. When a strea
 
 ## What to assign {#what-to-assign}
 
+Add `TSMPDebugCanvas` separately; the controller prefab does not include one.
+
 - `Encoder`: the sender `TSMPEncoder`, if this canvas should show TX data.
 - `Decoder`: the receiver `TSMPDecoder`, if this canvas should show RX data.
 - `Target Text`: a Unity UI `Text` component.
-
-You can show encoder, decoder, or both.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -48,27 +48,21 @@ target: inspector.debug
 | --- | --- |
 | `RX` bitrate | Estimated received TSMP data rate. |
 | `loss` | Estimated skipped frame percentage. |
-| `valid` | Whether the last decoded frame was usable. |
+| `valid` | Frame status; true can include a skip or a safety check. |
 | `header` | Whether the header was valid. |
 | `payload` | Payload bytes requested by the header. |
 | `available` | Payload bytes available from the decoded texture. |
-| `msg` | Network messages found in the payload. |
+| `msg` | Declared message count. |
 | `var` | Variable values applied. |
-| `rpc` | RPC calls received. |
+| `rpc` | RPC records parsed, not confirmed calls. |
 | `dupFrame` | Duplicate frames skipped by the decoder. |
 | `dupRpc` | Duplicate RPC calls skipped by the decoder. |
 
 ## Reading common states {#reading-common-states}
 
-| Display | Likely meaning |
-| --- | --- |
-| `TX frame` increases, `payload=0` | Encoder is running, but no data is selected for sync. |
-| `TX payload` near capacity | Reduce synchronized data or increase output capacity. |
-| `RX valid=no` | The receiver cannot decode the current texture. |
-| `header=no` | The TSMP header is missing or damaged. |
-| `msg=0` on RX | A valid frame arrived, but no network messages were decoded. |
-| `loss` is high | The transport path is dropping or repeating frames. |
-| `rpc` increases on TX but not RX | RPC frames are being lost or decoder bindings do not match. |
+In Udon, `clearAfterEncode` clears the pending message buffer and counters after output, not the texture. A zero TX counter alone does not mean the frame was empty.
+
+`header=yes` with `valid=no` can mean the payload type or layout is unsupported. `msg` is a declared count, not a count of successful events. On a skipped frame you may still see counters from an earlier frame.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -78,10 +72,4 @@ target: inspector.transsync
 
 ## How to use it while debugging {#how-to-use-it-while-debugging}
 
-1. Confirm TX frame increases.
-2. Confirm TX payload is greater than zero.
-3. Confirm RX header and valid are both yes.
-4. Confirm RX message count is greater than zero.
-5. Confirm receiver objects are active and receive interpolation is not `None`.
-
-If a step fails, debug that step before moving to the next one.
+Compare the TX and RX indices while changing one input. For a stalled index or an accepted frame with no visible change, follow [the diagnostic steps](../troubleshooting/index.md#quick-diagnosis-order).

@@ -5,23 +5,13 @@ help:
 
 # OBS와 Spout 루프백
 
-Loopback은 한 대의 PC에서 실제 capture path를 테스트할 때 유용합니다.
-
-기대 결과는 즉시 반응이 아니라 지연입니다. 예를 들어 sender-side avatar가 먼저 움직이고, decoded avatar가 OBS 또는 capture delay 뒤에 따라와야 합니다.
+텍스처 두 개를 구분합니다. **A**는 로컬 인코더 출력, **B**는 OBS에서 돌려받은 영상입니다. 먼저 A로 [로컬 루프백](../getting-started/quickstart.md)을 확인합니다.
 
 ## Sender path {#sender-path}
 
-1. Encoder output render texture를 지정합니다.
-2. TSMP output을 screen-space 또는 camera output path로 표시합니다.
-3. 보이는 출력을 Spout으로 보냅니다.
-4. OBS에 Spout source type이 보이지 않는다면 OBS Spout2 plugin을 설치합니다.
-5. OBS에 Spout source를 추가합니다.
-6. Spout source settings에서 TSMP sender를 선택합니다.
-7. OBS가 TSMP 영역을 scale/filter하지 않도록 합니다.
-
-OBS는 Spout source를 기본 built-in source로 포함하지 않습니다. 일반적으로 OBS Spout2 plugin 같은 별도 plugin을 설치해야 Spout input/output을 사용할 수 있습니다.
-
-OBS preview에는 전체 TSMP frame이 보여야 합니다. Preview가 위쪽 header 영역을 crop하면 decoding이 실패합니다.
+1. Windows Unity 송신기에 KlakSpout(`jp.keijiro.klak.spout`)을 설치합니다. `TSMPSpoutOutput`에 인코더를 연결하고 `Prefer Encoder Output`을 켜서 A를 직접 공유합니다.
+2. OBS용 Spout2 플러그인을 설치한 다음 Spout 소스를 추가하고 Unity 송신기를 선택합니다.
+3. 캔버스와 출력 해상도를 A와 맞춥니다. 자르기, 리사이즈, 색상 필터 없이 미리보기에 헤더 전체가 보여야 합니다.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -31,67 +21,27 @@ target: inspector.spout
 
 ## Receiver path {#receiver-path}
 
-1. OBS output을 texture source로 다시 입력합니다.
-2. 그 texture를 `TSMPDecoder`에 지정합니다.
-3. Sender와 호환되는 Luma4 설정을 유지합니다.
-4. `Apply Setup`을 실행합니다.
-5. `TSMPDebugCanvas`를 확인합니다.
+로컬 테스트에서는 OBS의 Spout 출력에 별도 이름을 지정하고 Unity의 Spout 수신기가 새 RenderTexture B에 쓰도록 합니다. Unity가 아니라 **OBS** 송신기를 선택합니다. 스트리밍 경로라면 동영상 플레이어의 출력 텍스처가 B입니다.
 
-OBS를 테스트할 때 decoder에 원본 encoder render texture를 지정하지 마세요. 그러면 검증하려는 경로를 우회하게 됩니다.
+`TSMPSetup → Setup → Decoder Source Override`에 B를 지정합니다. 디코더 입력만 바꾸면 다음 설정 갱신 때 다시 A가 연결될 수 있습니다.
 
-## 권장 첫 테스트 {#recommended-first-test}
+## 6. 수신값 확인 {#recommended-first-test}
 
 :::choice platform required
 ::case unity
-`TSMPNetworkGameObjectToggle`을 사용하세요.
-
-버튼이나 스크립트에서 `Interact()`를 호출합니다.
+Play 중 `ChatChannel.outgoingText`를 바꾸고 `incomingText`를 관찰합니다.
 ::case vrchat
-`TSMPNetworkGameObjectToggle`을 사용하세요.
-
-`TSMPNetworkGameObjectToggle`에서 Interact를 실행합니다.
+Unity에서 움직이는 Transform을 보냅니다. 월드에서 플레이어 영상을 B로 연결하고 로컬 애니메이션이 없는 수신 Transform을 확인합니다.
 :::
-
-`RPCTarget.All`에서는 sender가 즉시 toggle되고, OBS delay 뒤 decoded RPC가 다시 toggle되어야 합니다. 이 테스트는 RPC message가 texture path를 통과하는지 확인합니다.
-
-Local toggle은 되지만 delayed toggle이 되지 않는다면:
-
-- TX `rpc`가 증가해야 합니다.
-- RX `rpc`가 delay 뒤 증가해야 합니다.
-- RX frame loss가 낮아야 합니다.
-- Receiver object가 같은 network ID를 가져야 합니다.
 
 ## 예상 동작 {#expected-behaviour}
 
-Loopback이 동작하면:
-
-- Encoder frame index가 증가합니다.
-- Decoder frame index가 delay 뒤 따라옵니다.
-- Receiver-side transform 또는 avatar가 OBS delay를 두고 따라옵니다.
-- CRC warning이 나타나지 않습니다.
-- Loss가 낮게 유지됩니다.
-- 데이터가 바뀔 때 payload와 message count가 0보다 큽니다.
+입력값을 계속 바꾸면서 **OBS 반환 경로만** 끊습니다. 버퍼가 소진되면 TX는 증가하고 RX는 멈춰야 합니다. 둘 다 증가하면 B가 OBS를 우회하는지 확인합니다. 반환 경로를 복구하고 새 값을 보내세요.
 
 ## Receiver가 움직이지 않을 때 {#if-the-receiver-does-not-move}
 
-확인할 것:
-
-1. OBS가 TSMP 이미지를 보여주는가.
-2. OBS에 plugin을 통해 Spout source가 사용 가능한가.
-3. Receiver input texture가 encoder texture가 아니라 OBS output인가.
-4. 전체 TSMP frame이 보이고 crop되지 않았는가.
-5. Decoder `header=yes`, `valid=yes`인가.
-6. Decoder `msg`가 0보다 큰가.
-7. Receiver component가 enabled이고 receive interpolation이 `None`이 아닌가.
-8. Receiver component 추가 후 `Apply Setup`을 실행했는가.
+A와 B를 비교합니다. 헤더가 없다면 잘린 영역과 입력 소스를 확인합니다. 헤더가 정상이면 [적용된 변수와 바인딩](../troubleshooting/index.md)을 확인합니다.
 
 ## 움직임이 지연되거나 끊길 때 {#if-motion-is-delayed-or-choppy}
 
-일부 지연은 정상입니다. 끊김은 보통 다음을 의미합니다.
-
-- OBS 또는 receiver가 frame을 drop합니다.
-- Encoder frame rate가 transport가 운반할 수 있는 수준보다 높습니다.
-- Payload가 capacity에 가깝습니다.
-- Receiver component가 `Continuous`가 더 적합한데 `Discrete`를 사용 중입니다.
-
-Visual setting을 바꾸기 전에 debug canvas를 확인하세요.
+일정한 움직임에서 프레임 번호를 비교합니다. RX가 번호를 건너뛰면 캡처 주기와 디코더 부하를 확인합니다. 번호가 일정하게 증가하면 지원하는 컴포넌트에서 `Continuous`를 시도합니다. 보간으로 누락된 이벤트를 복원할 수는 없습니다.

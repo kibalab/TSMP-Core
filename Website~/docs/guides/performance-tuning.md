@@ -61,7 +61,7 @@ If `Payload buffer is full` appears:
 
 1. Reduce synchronized data.
 2. Increase output texture capacity.
-3. Re-run `Apply Setup`.
+3. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 4. Confirm payload is below usable capacity.
 
 Avoid solving every capacity issue by increasing resolution. Larger textures cost more to render, capture, and decode.
