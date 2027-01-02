@@ -1,10 +1,12 @@
 # GPU skinning for a humanoid receiver
 
-Use this for a **visual copy** of a performer in a world. The sender uses the regular `TSMPNetworkHumanoidPoseSync`; the receiver renders a baked MeshRenderer from the [shader channel](./shader-receive.md). It does not move scene bones, colliders or attachments. Keep the CPU receiver when other components need those transforms.
+GPU skinning draws a visual copy. It does not update scene bones, colliders or attachments. If Udon needs live bone transforms, send standard poses and keep a CPU receiver as well. Udon CPU skips compressed poses.
 
 ## Bake the receiver {#bake-the-receiver}
 
-For [compressed poses](compression.md#choose) select the sender's pose profile and root space in the bake window. Re-bake after changing the model, tolerance or root space. Leave Blend Shapes on **None**: the built-in expression pass reads standard v1, not compressed arrays.
+For a separate project, import the pose profile, primary v2 model and every alternative in the same order. Select **Pose Compression** and **Root Space** in the receiver bake window to match the sender.
+
+Re-bake when the [pose model](compression.md#choose), tolerance or root space changes. Set Blend Shapes compression to **None**: the expression pass expects standard v1 data.
 
 1. Enable a **Shader Channel** on the receiving decoder. The decoder and codec must already receive valid frames.
 2. In Edit Mode, place the receiver's valid Humanoid Animator in its rest pose. Select a child SkinnedMeshRenderer. Its model must have **Read/Write Enabled**, exposed bone transforms and at most four weights per vertex. All weighted bones must be at or below Hips. Use positive uniform scale on the Animator and its parents, and on the transforms between the Animator and Hips.
@@ -20,7 +22,7 @@ Each mesh keeps its own rig, skin matrices, materials and optional expression da
 
 The GPU decodes `humanoid.pose` once per shared pose and builds a matrix palette per mesh. For example, a body and two outfits use one pose palette and three matrix palettes. Sharing saves decoding work, not bandwidth. The material deforms positions, normals and tangents without per-bone Udon writes or skinning readbacks. The decoder still performs its normal frame validation and readback.
 
-Selected humanoid rotations are applied discretely. Unselected and non-humanoid joints keep their baked local transforms. An omitted pose field retains the last received pose; an unavailable channel or an unsupported pose packet leaves the skeleton at rest. Expressions are independent. The shader does not drive the VRChat player pool, simulate physics or perform CPU receive interpolation.
+Selected joints update without interpolation. Other joints retain their baked local transforms. A missing pose field keeps the last pose. If the rig freezes after the first valid ANDC pose, check model, schema and packet CRC: a rejected update can leave the previous palette visible. If it never moved, check the [channel](shader-receive.md) and Shader Model 4.5 support for the ANDC palette.
 
 ## Stream facial expressions {#stream-facial-expressions}
 
@@ -34,13 +36,13 @@ In a mixed bake, this animates only the generated MeshRenderer. To animate the r
 
 ## Exclude bones from outgoing poses {#exclude-bones-from-outgoing-poses}
 
-On the sender's `TSMPNetworkHumanoidPoseSync`, add roots below Hips to **Excluded Send Bone Roots**. Each root and its descendants are omitted from outgoing poses. For example, choose HairRoot instead of Head to keep head tracking. This works without physics or GPU skinning. The receiver needs no matching list: its rig map still decides which incoming bones to apply. Each omitted mapped rotation saves 6 bytes per pose; unmapped helpers were never sent.
+**Standard pose:** On the sender's `TSMPNetworkHumanoidPoseSync`, add roots below Hips to **Excluded Send Bone Roots**. Each root and its descendants are omitted from outgoing poses. For example, choose HairRoot instead of Head to keep head tracking. This works without physics or GPU skinning. The receiver needs no matching list: its rig map still decides which incoming bones to apply. Each omitted mapped rotation saves 6 bytes per pose; unmapped helpers were never sent.
 
 **Rendering is a separate choice.** If a receiver uses animation, constraints or physics on part of a mesh, add the corresponding **receiver-side** bones to **Keep on Skinned Renderer** when baking. Triangles with any weight in those subtrees stay on the original renderer with their weights, material slots and BlendShape frames. Leave it empty for GPU-only skinning; do not bake an entirely native accessory.
 
-If those bones must follow streamed anchors, drive their actual ancestors and the non-excluded bones influencing the boundary with a **Discrete** CPU pose receiver bound to the sender ID. CPU and shader updates are not frame-locked. To change a baked partition, restore the original mesh and remove the generated renderer before baking again. Changing the send list needs no re-bake; after reparenting bones at runtime, call `InvalidateReceiveRig()`.
+**ANDC:** excluding a joint required by the model can force standard fallback or defer the field. Match the non-Hips joint set, use the same profile at both ends and re-bake when the model changes. Check `lastCompressionError`.
 
-Each side of a split bake keeps only material slots with triangles, in their original order. Extra layers on the original last submesh stay on the side(s) that contain those triangles. If an animation or script changes materials by slot index, update its indices for the baked renderer. Restore the original material list as well as the mesh before re-baking. Existing bakes are not modified automatically.
+For mixed meshes, use a `Discrete` CPU receiver to drive retained anchors. Use standard poses in Udon, or matching profiles on a native receiver. CPU and shader updates are not frame-locked. Before changing the partition, restore the original mesh and material list and remove the old GPU renderer. Call `InvalidateReceiveRig()` after runtime reparenting.
 
 ## Custom materials {#custom-materials}
 

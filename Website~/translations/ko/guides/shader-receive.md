@@ -8,6 +8,8 @@
 2. 디코더의 **Shader Output → Shader Channel**을 **Channel 0**으로 설정합니다. 기본값은 **Off**입니다. 동시에 켜는 디코더마다 다른 채널을 지정하세요. 여러 머티리얼이 같은 채널을 읽는 것은 괜찮습니다.
 3. 아래 예제로 `.shader` 파일을 만듭니다(Built-in Render Pipeline용). **Example/TSMP Channel Monitor**를 사용하는 머티리얼을 만들고 수신 씬의 눈에 보이는 메시 하나에 적용하세요. 머티리얼을 디코더에 등록하거나 ShaderLab Properties에 채널 텍스처를 선언하지 않습니다.
 
+확인할 때 `0`, `0.5`, `1`을 차례로 보내세요. 검정, 회색, 흰색 순으로 보여야 합니다. 오류 색상은 사용하지 않는 ID로 따로 확인합니다.
+
 ```hlsl
 Shader "Example/TSMP Channel Monitor"
 {

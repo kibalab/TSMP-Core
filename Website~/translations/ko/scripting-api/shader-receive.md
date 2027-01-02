@@ -67,6 +67,8 @@ if (TSMPTryGetFloatArray(13u, 0xFEDCBA98u, weights) && TSMPTryReadFloatAt(weight
 
 필드 키는 송신자의 Network ID와 32비트 전송 해시로 구성됩니다. 바인딩이 있으면 **Copy Shader Lookup**으로 HLSL 식을 복사할 수 있습니다. 수신 바인딩이 없다면 C#에서 `StableHash.VariableHash(behaviour.GetType(), fieldName, transSyncKey)`로 계산하세요. 전체 동작 타입 이름, 점, TransSync 키(키가 비어 있으면 필드명)를 연결한 문자열의 해시입니다. `Shader.PropertyToID`와는 다르며 float로 저장하면 하위 비트가 유실될 수 있습니다. `0xFEDCBA98u`와 같은 `uint` 값을 사용하세요.
 
+[StageLightSync 예제](../developer/compression.md#example)의 `K13A.TSMP.Examples.StageLightSync.positions`는 `0x484E2C4Bu`입니다. 클래스를 네임스페이스 밖으로 옮기면 값이 달라집니다.
+
 ## 값 유지와 비용 {#lifetime-and-cost}
 
 SendOnChange로 생략된 필드는 마지막 값을 유지합니다. 한 프레임에 같은 키가 반복되면 마지막 엔트리가 남습니다. 스트림이 바뀌거나 프레임 번호 재시작을 승인하면 이전 필드는 지웁니다. 필터링·거부된 프레임이나 진단 안전 모드의 프레임은 발행하지 않습니다. 디코더를 끄거나 채널을 바꾸면 이전 데이터는 해제됩니다.

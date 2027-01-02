@@ -8,6 +8,8 @@
 2. デコーダーの **Shader Output → Shader Channel** で **Channel 0** を選びます。既定値は **Off** です。同時に動作するデコーダーには別々のチャンネルを割り当ててください。複数のマテリアルが同じチャンネルを読むことはできます。
 3. 以下の例で `.shader` ファイルを作成します（Built-in Render Pipeline 用）。**Example/TSMP Channel Monitor** を使用するマテリアルを作り、受信側のシーンで見えるメッシュに割り当てます。デコーダーへのマテリアル登録や ShaderLab の Properties へのチャンネルテクスチャの宣言は不要です。
 
+`0`、`0.5`、`1` の順に送り、黒、グレー、白になることを確認します。エラー色は未使用の ID を指定して確認します。
+
 ```hlsl
 Shader "Example/TSMP Channel Monitor"
 {

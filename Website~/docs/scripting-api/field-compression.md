@@ -7,36 +7,22 @@ Use a compressor for selected fields without changing the video codec, replacing
 ## Setup {#setup}
 
 1. Install Core on both native Unity endpoints. Core installs `com.kibalab.tsmp.compression.andc`, which installs `com.kibalab.andc`. Only the adapter assembly references both Core and ANDC. Your component needs only a Core reference.
-2. Add the same component on both ends, match Network IDs, configure sending and receiving as for [TransSync](transsync.md), and apply Setup. Only fields with **both** attributes are selectable.
+2. Add the same component on both ends, match Network IDs, configure sending and receiving as for [TransSync](transsync.md). Only fields with **both** attributes are selectable.
 3. Select **Compression** beside the sync controls. **Default** follows the inherited class preference; no preference or provider means standard TSMP. **None** disables the component default. Pick a profile asset or create one under **New**. Installing a package alone does not opt in unmarked fields.
 4. Expand **Field Compression**. A specific profile or **None** overrides the component. **Inherit** follows it. The override is stored under the stable key, not the order of fields. Match the profile and schema on the receiver. Keep `cue` standard.
 
+Use the [StageLightSync class](../developer/compression.md#example) without changing its namespace. Insert this method inside the class to move the receiver only when `positions` arrives.
+
 ```csharp
-using K13A.TSMP;
-using K13A.TSMP.Udon;
-using UnityEngine;
-
-[TSMPCompression("com.kibalab.andc")]
-public sealed class StageLightSync : TSMPNetworkBehaviour
+public override void OnTSMPVariableReceived()
 {
-    [TransSync("positions"), Compressable(MaxError = 0.0005f, Capacity = 32)]
-    public Vector3[] positions = new Vector3[32];
-
-    [TransSync("flags"), Compressable(Lossless = true, Capacity = 128)]
-    public bool[] flags = new bool[128];
-
-    [TransSync("cue")] public int cue;
-
-    public override void OnTSMPVariableReceived()
-    {
-        if (lastVariableHash == StableHash.VariableHash(typeof(StageLightSync), nameof(positions), "positions")
-            && positions != null && positions.Length > 0)
-            transform.localPosition = positions[0];
-    }
+    if (lastVariableHash == StableHash.VariableHash(typeof(StageLightSync), nameof(positions), "positions")
+        && positions != null && positions.Length > 0)
+        transform.localPosition = positions[0];
 }
 ```
 
-The example moves the receiver to the first position. It does not rely on callback order. Native Unity restores the declared type before each callback. With Receive Interpolation set to None the target stays untouched. Packed Humanoid Pose, Transform Array and BlendShapes use their existing specialized profiles in the same section, not a second compression pass.
+`K13A.TSMP.Examples.StageLightSync.positions` → `0x484E2C4B`
 
 ## Limits and fallback {#limits}
 
@@ -51,7 +37,7 @@ The example moves the receiver to the first position. It does not rely on callba
 ## Wire format {#wire}
 
 ```text
-NetworkFrame  1.0: standard only    1.1: at least one compressed entry
+NetworkFrame  1.0: no type 16    1.1: one or more type-16 entries
 VariableState entry (little-endian)
 +0   u32    variableHash
 +4   u8     valueType = 16
@@ -70,6 +56,8 @@ For ANDC `Vector3[]` the value starts with `0D 80 01 41 4E 44 43`. The body is o
 With UdonSharp the CPU path stays standard. Do not use a compressed field to drive Udon variables. A native sender can drive a VRChat shader: enable the decoder's Shader Channel and pass the same channel, Network ID and field hash to the shader. The generic `TSMPTryGetCompressedField(channel, id, hash, type, format, body)` in `TSMP.cginc` checks the envelope and returns a byte view **without** the seven-byte header. The provider validates its own body.
 
 For ANDC, generate the matching layout with an `ANDCFieldCompression` profile in Unity. Save the resulting texture as an asset for a world build. Use a separate schema per distinct field and configuration. Regenerate it after changing key, type, precision or capacity.
+
+In a native Editor utility, `profile` is a `K13A.TSMP.Compression.ANDCFieldCompression` and `material` is the receiving `UnityEngine.Material`. Import `K13A.TSMP` and `UnityEngine`.
 
 ```csharp
 var policy = new CompressableAttribute { MaxError = 0.0005f, Capacity = 32 };

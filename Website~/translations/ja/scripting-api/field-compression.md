@@ -7,36 +7,22 @@
 ## 設定 {#setup}
 
 1. 通常の Unity の送受信側それぞれに Core をインストールします。Core が `com.kibalab.tsmp.compression.andc` を、アダプターが `com.kibalab.andc` を取得します。Core と ANDC の両方を参照するのはアダプターのアセンブリだけです。自作コンポーネントは Core の参照だけで使えます。
-2. 両側に同じコンポーネントを追加し、Network ID を合わせます。[TransSync](transsync.md) と同様に送受信対象を設定し、Setup を適用します。選択できるのは **両方の属性が付いたフィールド** だけです。
+2. 両側に同じコンポーネントを追加し、Network ID を合わせます。[TransSync](transsync.md) と同様に送受信対象を設定します。選択できるのは **両方の属性が付いたフィールド** だけです。
 3. 同期設定の **Compression** でコンポーネントの既定値を選びます。**Default** は継承したクラスの指定に従い、指定やプロバイダーがなければ標準形式を使います。**None** はコンポーネントの既定の圧縮を無効にします。既存のプロファイルを選ぶか **New** で作成することもできます。パッケージを追加しただけでは属性のないフィールドは変わりません。
 4. **Field Compression** を開きます。個別に指定したプロファイルや **None** が優先され、**Inherit** はコンポーネントの設定に従います。設定はフィールドの順番ではなくキーで保持されます。受信側もプロファイルとスキーマを合わせてください。例の `cue` は標準形式のままです。
 
+[StageLightSync クラス](../developer/compression.md#example)の名前空間は変更しません。`positions` を受信したときだけ対象を移動するには、クラス内に次のメソッドを追加します。
+
 ```csharp
-using K13A.TSMP;
-using K13A.TSMP.Udon;
-using UnityEngine;
-
-[TSMPCompression("com.kibalab.andc")]
-public sealed class StageLightSync : TSMPNetworkBehaviour
+public override void OnTSMPVariableReceived()
 {
-    [TransSync("positions"), Compressable(MaxError = 0.0005f, Capacity = 32)]
-    public Vector3[] positions = new Vector3[32];
-
-    [TransSync("flags"), Compressable(Lossless = true, Capacity = 128)]
-    public bool[] flags = new bool[128];
-
-    [TransSync("cue")] public int cue;
-
-    public override void OnTSMPVariableReceived()
-    {
-        if (lastVariableHash == StableHash.VariableHash(typeof(StageLightSync), nameof(positions), "positions")
-            && positions != null && positions.Length > 0)
-            transform.localPosition = positions[0];
-    }
+    if (lastVariableHash == StableHash.VariableHash(typeof(StageLightSync), nameof(positions), "positions")
+        && positions != null && positions.Length > 0)
+        transform.localPosition = positions[0];
 }
 ```
 
-この例では受信オブジェクトを配列の先頭の座標に移動します。他のフィールドの受信順序には依存しません。通常の Unity では宣言した型に復元した後でフィールドごとにコールバックが実行されます。Receive Interpolation が None の場合は受信対象を変更しません。Humanoid Pose、Transform Array、BlendShapes は同じ位置から従来の専用プロファイルを選び、二重には圧縮しません。
+`K13A.TSMP.Examples.StageLightSync.positions` → `0x484E2C4B`
 
 ## 制限と標準形式への切り替え {#limits}
 
@@ -51,7 +37,7 @@ public sealed class StageLightSync : TSMPNetworkBehaviour
 ## パケット形式 {#wire}
 
 ```text
-NetworkFrame  1.0: standard only    1.1: at least one compressed entry
+NetworkFrame  1.0: no type 16    1.1: one or more type-16 entries
 VariableState entry (little-endian)
 +0   u32    variableHash
 +4   u8     valueType = 16
@@ -70,6 +56,8 @@ ANDC の `Vector3[]` の値は `0D 80 01 41 4E 44 43` で始まり、ANDC フレ
 UdonSharp の CPU 経路は標準形式のみを処理します。圧縮値で Udon 変数を直接更新することはできません。通常の Unity から VRChat のシェーダーに送る場合は、デコーダーの Shader Channel を有効にし、チャンネル、Network ID、フィールドハッシュを合わせてください。`TSMP.cginc` の `TSMPTryGetCompressedField(channel, id, hash, type, format, body)` は外側の形式を確認し、**7 バイトのヘッダーを除いた** 本体を返します。本体はプロバイダーが検証します。
 
 ANDC では Unity の `ANDCFieldCompression` プロファイルでレイアウトを作り、ワールドをビルドする前にテクスチャをアセットとして保存します。フィールドと設定の組み合わせごとに対応するスキーマが必要です。キー、型、精度、容量を変更したら再生成してください。
+
+通常の Unity のエディターツールでは `profile` は `K13A.TSMP.Compression.ANDCFieldCompression`、`material` は受信用の `UnityEngine.Material` です。`K13A.TSMP` と `UnityEngine` をインポートします。
 
 ```csharp
 var policy = new CompressableAttribute { MaxError = 0.0005f, Capacity = 32 };

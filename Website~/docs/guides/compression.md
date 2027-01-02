@@ -48,6 +48,6 @@ On a native sender, compare **Diagnostics → Field Statistics** with [Fit Remai
 
 ## Verify the result {#verify}
 
-Match Network IDs and run **Apply Setup**. Start with None, then repeat the same motion with the chosen profile and identical **Send Mode**. Compare payload bytes in [Debug Canvas](../components/debug-canvas.md) and check actual receiving values. A changing frame number alone does not prove that a field was restored.
+Compare the same motion and Send Mode with compression set to **None**, then with the profile. Inspect the received value and bytes, not just TX frame rate. For a `float[]`, type 16 means compressed and 11 means standard. For `poseBytes` inspect the body: `80 01` is the compressed prefix, `04` is the standard v4 pose. Both poses use RawBytes.
 
 Example measurement: 32 animated positions, 128 flags and one cue, Always, 4,096 frames in Unity 2022.3.22f1 on Windows. A complete NetworkFrame went from **555 to 327 bytes**. Mean CPU construction time went from **7.01 to 15.59 μs**. This is a size/CPU trade-off, not a speedup or a video bandwidth measurement. See [performance tuning](performance-tuning.md).

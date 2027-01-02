@@ -8,6 +8,8 @@ Use a received value to drive a material without copying it into a scene compone
 2. In the decoder's **Shader Output → Shader Channel**, select **Channel 0**. The default is **Off**. Give each simultaneously active decoder a different channel; any number of materials can read the same channel.
 3. Create a `.shader` file with the following Built-in Render Pipeline shader. Create a material using **Example/TSMP Channel Monitor** and assign it to a visible mesh on the receiver. Do not add the material to the decoder or declare the channel textures in ShaderLab Properties.
 
+For a known test, send `0`, `0.5` and `1` in that order. Expect black, gray and white. Test an unused ID separately to see the error color.
+
 ```hlsl
 Shader "Example/TSMP Channel Monitor"
 {

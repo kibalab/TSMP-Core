@@ -48,6 +48,6 @@ target: inspector.stage-lights
 
 ## 結果を確認する {#verify}
 
-Network ID を合わせて **Apply Setup** を実行します。None で測り、同じ **Send Mode** と同じ動きでプロファイルを適用して比べます。[Debug Canvas](../components/debug-canvas.md) のペイロードサイズに加え受信側の値も確認してください。フレーム番号が進んでも、値が復元されたとは限りません。
+同じモーションと Send Mode で **None** とプロファイルを比較します。TX フレーム数だけでなく受信値とバイトも確認します。`float[]` は型 16 が圧縮、11 が標準です。`poseBytes` はどちらも RawBytes で、本文の先頭が `80 01` なら圧縮、`04` なら標準 v4 ポーズです。
 
 測定例：Windows の Unity 2022.3.22f1 で動く位置32個、フラグ128個、キュー1個を Always で4,096フレーム送信しました。NetworkFrame 全体は **555 → 327 バイト**、CPU の平均構築時間は **7.01 → 15.59 μs** でした。サイズと CPU 負荷の比較で、配信帯域や全体の高速化を示す数値ではありません。[パフォーマンス調整](performance-tuning.md)も参照してください。
