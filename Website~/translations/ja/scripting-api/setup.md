@@ -88,4 +88,4 @@ public void RefreshInstalledCodecs()
 Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
 ```
 
-プレハブを配置し、トランスポート パスにテクスチャを割り当て、コーデックを選択して、`Apply Setup` を実行します。
+Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。

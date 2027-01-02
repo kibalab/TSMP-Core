@@ -73,7 +73,7 @@ The replacement function must have the same call shape: one `int` index in, one 
 
 ## Output layout {#output-layout}
 
-Each output pixel stores four bytes:
+Each pixel carries up to four payload bytes. The formula below assumes no header prefix. With a prefix use `TSMPReadOutputPrefix` to get the payload-relative `baseByte`.
 
 | Channel | Byte index |
 | --- | --- |

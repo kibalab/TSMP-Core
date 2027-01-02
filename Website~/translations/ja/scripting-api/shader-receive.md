@@ -67,6 +67,8 @@ if (TSMPTryGetFloatArray(13u, 0xFEDCBA98u, weights) && TSMPTryReadFloatAt(weight
 
 キーは送信側のネットワーク ID と通信で使う 32 ビットハッシュの組です。バインディングがある場合は **Copy Shader Lookup** から HLSL 式をコピーできます。受信側にバインディングがない場合は C# の `StableHash.VariableHash(behaviour.GetType(), fieldName, transSyncKey)` で算出してください。名前空間を含む型名、ドット、TransSync キー（空ならフィールド名）を連結した文字列のハッシュです。`Shader.PropertyToID` とは異なります。float に格納すると下位ビットが失われることがあるため、`0xFEDCBA98u` のような `uint` で渡してください。
 
+[StageLightSync の例](../developer/compression.md#example)の `K13A.TSMP.Examples.StageLightSync.positions` は `0x484E2C4Bu` です。クラスを名前空間の外に移すと値が変わります。
+
 ## 値の保持とコスト {#lifetime-and-cost}
 
 SendOnChange で省略されたフィールドは最後の値を保持します。同一フレーム内でキーが重複した場合は最後のエントリーを使用します。ストリームの変更時やフレーム番号の再開始が受理されたときは、以前のフィールドを破棄します。フィルターで除外されたフレーム、不正なフレーム、診断用セーフモードのフレームは公開しません。デコーダーを無効にしたりチャンネルを変更したりすると以前のデータを解放します。

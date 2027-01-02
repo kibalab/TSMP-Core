@@ -1,8 +1,6 @@
 # Frame format
 
-TSMP writes one binary frame into the encoded texture. The codec decides how bytes become pixels; the frame format decides what those bytes mean.
-
-You usually do not need to edit the frame format. Understanding the layout helps when debugging CRC errors, payload capacity, message count, or custom codec work.
+The image contains a 56-byte header and a payload of `PayloadSize` bytes. The diagrams show the logical byte order, not the physical rows of pixels.
 
 ## Whole frame {#whole-frame}
 
@@ -118,14 +116,10 @@ RPC-only frames are valid. This allows a scene to send a short event even when n
 
 ## What to check when debugging {#what-to-check-when-debugging}
 
-- If the frame index changes, the sender is producing frames.
-- If payload size is zero, no synchronized data was written.
-- If CRC fails, the texture path is changing pixels or reading the wrong region.
-- If message count is lower than expected, setup bindings or payload capacity need attention.
-- If TX has RPC messages but RX does not, check frame loss and duplicate-frame handling.
+In Udon, `clearAfterEncode` clears the pending message buffer and counters after output, not the texture. A zero TX counter alone does not mean the frame was empty.
+
+Use the declared `PayloadSize` on the receiver. [Check a new frame](../troubleshooting/index.md#quick-diagnosis-order) before interpreting the counters.
 
 ## Compatibility notes {#compatibility-notes}
 
-The header size remains fixed at 56 bytes. Reserved bytes are kept for future compatibility and should be written as zero by current encoders.
-
-Payload copy and FEC are not part of the current wire format. Current frames carry one payload body.
+The 56-byte header reserves offsets 44–49. Write zeros there. NetworkFrame 1.1 signals type 16 fields. A compressed pose can still travel as RawBytes in 1.0.

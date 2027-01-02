@@ -15,7 +15,7 @@ help:
 
 Add these components to the objects you want TSMP to send.
 
-After adding, removing, or moving any of these components, run `Apply Setup`.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 
 ## Transform sync {#transform-sync}
 
@@ -204,9 +204,7 @@ Call `Interact()` from a button or script.
 Use `TSMPNetworkGameObjectToggle` as a simple interactable object that toggles through TSMP RPC.
 :::
 
-For loopback tests with `RPCTarget.All`, the local toggle happens immediately and the decoded toggle should happen again after the stream delay.
-
-This is the recommended first functional test because it uses very little payload and makes delayed RPC behaviour easy to see.
+Set `Target Object` to a **separate** GameObject. Keep the controller active for the incoming RPC. In a loopback, `All` toggles the target locally and again on reception. [Cube test](../getting-started/quickstart.md).
 
 :::unity-inspector
 source: "@shared/inspector/main.json"

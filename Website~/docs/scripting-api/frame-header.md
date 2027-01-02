@@ -4,15 +4,7 @@
 
 ## Header validation {#header-validation}
 
-Header readers validate:
-
-- TSMP magic.
-- Header size.
-- Protocol major version.
-- Payload size and layout.
-- Header CRC32.
-
-If CRC validation fails, the decoder discards the frame and logs a warning. Payload bytes are not decoded from a failed header.
+`FrameHeaderReader.TryValidate` checks the buffer range, magic, header size, major version and CRC32. The CRC covers bytes 0–51; bytes 52–55 store it. It does not cover the payload. `TSMPDecoder` then checks the codec, payload type and minimum network header length. A valid header can describe an unsupported payload.
 
 ## Important fields {#important-fields}
 
@@ -30,7 +22,7 @@ If CRC validation fails, the decoder discards the frame and logs a warning. Payl
 | `BlockSize` | Codec block size metadata. |
 | `DecodeSampleSize` | Decoder sample size metadata. |
 | `QuantizationMode` | Codec option or legacy quantization byte. |
-| `HeaderCrc32` | CRC32 of header bytes with the CRC field zeroed during calculation. |
+| `HeaderCrc32` | CRC32 of bytes 0–51. Stored at offsets 52–55. |
 
 ## Reserved bytes {#reserved-bytes}
 
@@ -47,4 +39,4 @@ The writer always writes a CRC:
 
 ## Reader rule {#reader-rule}
 
-The reader should return a failed status instead of throwing for malformed frames. Runtime decoder code can then set diagnostics and skip payload decode safely.
+On CRC failure, discard the frame. [Predicted readback](decoder.md#predicted-readback) may already have calculated payload bytes; none are dispatched.

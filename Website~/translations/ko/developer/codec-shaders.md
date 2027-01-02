@@ -4,32 +4,11 @@ TSMP codec shader는 payload bytes와 visible frame pixels 사이를 변환합�
 
 ## Encode side {#encode-side}
 
-Encode shader 또는 material은 보통 다음 input을 받습니다.
-
-| Input | 용도 |
-| --- | --- |
-| Payload byte texture 또는 buffer texture | Encoder가 배치한 source bytes. |
-| Header pixels | Core encoder가 준비한 header area. |
-| Codec option bytes | 작은 codec-specific settings. |
-| Block size | Symbol output용 pixel block dimensions. |
-| Payload size | 그려야 하는 valid bytes 수. |
-
-Encode result는 header를 읽을 수 있게 유지하고, codec이 보고한 layout에 payload symbols를 배치해야 합니다.
+Core는 플러그인용 공통 인코드 셰이더를 바인딩하지 않습니다. Udon에서는 `WriteEncoderPayload`, 일반 Unity에서는 `TryWriteFrame`을 구현합니다. 별도의 GPU 인코더는 직접 입력을 연결하고 헤더와 마커 영역을 보존해야 합니다.
 
 ## Decode side {#decode-side}
 
-Decode shader 또는 material은 보통 다음 input을 받습니다.
-
-| Input | 용도 |
-| --- | --- |
-| Source TSMP frame | Camera, OBS, Spout 등에서 받은 captured texture. |
-| Header metadata | Payload size, block size, sample size, codec option bytes. |
-| Payload layout | Start row/block and block count. |
-| Byte output texture | Readback할 recovered bytes를 저장하는 texture. |
-
-Decoder는 header의 payload byte count만 읽습니다. Unused pixels가 결과에 영향을 주면 안 됩니다.
-
-Recovered bytes를 RGBA byte texture로 출력하는 decode shader는 [`TSMPDecodeByteOutput.cginc` scripting API](../scripting-api/decode-byte-output.md)를 참고하세요.
+`ApplyDecodeOptions()`에서 머티리얼과 레이아웃을 정합니다. 디코더가 원본을 바이트 텍스처에 출력합니다. [샘플링](../scripting-api/decode-common.md)과 [출력](../scripting-api/decode-byte-output.md) include 사이에 `DecodeByte`를 구현합니다.
 
 ## 준비 셰이더와 바이트 셰이더 {#preparation-shader-and-byte-shader}
 
@@ -117,18 +96,13 @@ VPM package로 설치되어도 동작하는 include 방식을 선호하세요.
 
 ## Material properties {#material-properties}
 
-Custom codec은 shader properties를 설명해야 합니다. 흔한 property는 다음과 같습니다.
+디코드할 바이트 수는 `_ByteCount`입니다. 추가 코덱 옵션은 `ApplyDecodeOptions()`에서 직접 연결합니다.
 
-| Property | Meaning |
-| --- | --- |
-| `_MainTex` | Source frame 또는 payload texture. |
-| `_PayloadByteTexture` | Intermediate byte texture. |
-| `_PayloadSize` | Valid payload byte count. |
-| `_BlockSize` | Codec block size. |
-| `_SampleSize` | Decode sample size. |
-| `_CodecOptionBytes` | Codec-specific option vector. |
-
-Editor setup과 runtime code가 special case 없이 assign할 수 있도록 stable property name을 사용하세요.
+```text
+_MainTex    _SourceWidth  _SourceHeight  _FlipY
+_BlockSize  _SampleSize   _StartBlock    _ActiveWidthBlocks
+_ByteCount  _OutputWidth  _OutputHeight
+```
 
 ## Validation {#validation}
 

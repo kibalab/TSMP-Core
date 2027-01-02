@@ -1,6 +1,6 @@
 # UdonSharp メモ
 
-TSMP コンポーネントは、Unity C# と UdonSharp の両方で使用するために作成されています。これは API の形状と実装スタイルに影響します。
+Unity C# のコンパイル成功と Udon のコンパイル成功は別です。SDK 導入済みの環境でも `!COMPILER_UDONSHARP` が有効になるため、この条件だけで通常の Unity 専用機能を判定しないでください。
 
 ## シンボルをコンパイルする {#compile-symbols}
 

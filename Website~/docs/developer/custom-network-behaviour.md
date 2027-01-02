@@ -39,31 +39,11 @@ The `[TransSync]` key should be stable. Changing it changes the variable hash, s
 
 ## Encoding lifecycle {#encoding-lifecycle}
 
-For [profile-based compression](compression.md#example) capture the original value here. Native Unity applies the selected profile after the callback.
-
-The encoder calls `TSMPBeforeEncode()` before reading `[TransSync]` fields.
-
-Use this to:
-
-- Copy scene state into sync fields.
-- Pack multiple values into one `byte[]`.
-- Avoid work when `IsTSMPActive()` is false.
-- Keep expensive calculations outside the decoder path.
-
-Do not call `Apply Setup` or allocate large temporary arrays inside `TSMPBeforeEncode()`. It can run every encoded frame.
+The encoder calls `TSMPBeforeEncode()` **before** reading fields. Populate existing buffers here. The field can still be skipped by scheduling or capacity limits; use [SentEvent](../scripting-api/transsync.md#sentevent) to observe a successful local write.
 
 ## Receiving lifecycle {#receiving-lifecycle}
 
-The decoder sets the received field value, sets `lastVariableHash`, then calls `OnTSMPVariableReceived()`.
-
-Override `OnTSMPVariableReceived()` when you need to:
-
-- Apply a packed byte array.
-- Update target interpolation values.
-- Ignore values when `receiveInterpolation == None`.
-- Apply only the variable that changed.
-
-Call `base.OnTSMPVariableReceived()` if you want the base `lastVariableHash` handling.
+For each applied field, the decoder writes the value and `lastVariableHash`, then calls `OnTSMPVariableReceived()`. The base implementation calls `OnTSMPVariableChanged(lastVariableHash)` unless reception is set to `None`. Do not assume the rest of the fields have arrived.
 
 ## Packed byte arrays {#packed-byte-arrays}
 
@@ -81,13 +61,15 @@ Packed arrays keep payload size predictable and reduce Udon bridge calls. A sing
 
 ## RPC events {#rpc-events}
 
-Use `SendTransRPC` for event-like actions.
+Add these members inside the component and assign `target` to an object outside its own hierarchy. Deactivating the receiver blocks the return RPC.
 
 :::choice platform required
 ::case unity
 Call `Interact()` from a button or script.
 
 ```csharp
+public GameObject target;
+
 public void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -95,11 +77,14 @@ public void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 ::case vrchat
 ```csharp
+public GameObject target;
+
 public override void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -107,7 +92,8 @@ public override void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 :::
@@ -121,7 +107,7 @@ Use RPC for events, not continuous state. Continuous state belongs in `[TransSyn
 After adding a custom behaviour:
 
 1. Add it to a scene or prefab.
-2. Run `Apply Setup`.
+2. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 3. Confirm it receives a network ID.
 4. Confirm its `[TransSync]` fields appear in generated bindings.
 5. Test with `TSMPDebugCanvas` visible.

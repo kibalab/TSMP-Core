@@ -39,31 +39,11 @@ public class ExampleCounterSync : TSMPNetworkBehaviour
 
 ## エンコーディングのライフサイクル {#encoding-lifecycle}
 
-[プロファイル圧縮](compression.md#example)では元の値をここで用意します。通常の Unity はコールバック後にプロファイルを適用します。
-
-エンコーダは `TSMPBeforeEncode()` フィールドを読み取る前に `[TransSync]` を呼び出します。
-
-これを使用して次のことを行います。
-
-- シーンの状態を同期フィールドにコピーします。
-- 複数の値を 1 つの `byte[]` にパックします。
-- `IsTSMPActive()` が false の場合は作業を回避します。
-- 高価な計算をデコーダ パスの外側に置きます。
-
-`Apply Setup` を呼び出したり、`TSMPBeforeEncode()` 内で大きな一時配列を割り当てたりしないでください。すべてのエンコードされたフレームを実行できます。
+エンコーダーはフィールドを読む**前に** `TSMPBeforeEncode()` を呼びます。ここで既存のバッファを更新します。送信間隔や容量によって省略される場合があるため、ローカル出力の成功は [SentEvent](../scripting-api/transsync.md#sentevent) で確認します。
 
 ## 受信ライフサイクル {#receiving-lifecycle}
 
-デコーダは受信したフィールド値を設定し、`lastVariableHash` を設定して、`OnTSMPVariableReceived()` を呼び出します。
-
-次の必要がある場合は `OnTSMPVariableReceived()` をオーバーライドします。
-
-- パックされたバイト配列を適用します。
-- ターゲット補間値を更新します。
-- `receiveInterpolation == None`の場合は値を無視します。
-- 変更された変数のみを適用します。
-
-基本的な `base.OnTSMPVariableReceived()` 処理が必要な場合は、`lastVariableHash` を呼び出します。
+デコーダーは適用するフィールドごとに値と `lastVariableHash` を書き、`OnTSMPVariableReceived()` を呼びます。既定では受信が `None` でなければ `OnTSMPVariableChanged(lastVariableHash)` を呼びます。他のフィールドも届いているとは限りません。
 
 ## パックされたバイト配列 {#packed-byte-arrays}
 
@@ -81,13 +61,15 @@ public class ExampleCounterSync : TSMPNetworkBehaviour
 
 ## RPC イベント {#rpc-events}
 
-イベントのようなアクションには `SendTransRPC` を使用します。
+以下のメンバーをコンポーネント内に追加し、`target` には別の階層のオブジェクトを割り当てます。受信側を無効にすると戻りの RPC を受信できません。
 
 :::choice platform required
 ::case unity
 ボタンやスクリプトから `Interact()` を呼び出します。
 
 ```csharp
+public GameObject target;
+
 public void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -95,11 +77,14 @@ public void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 ::case vrchat
 ```csharp
+public GameObject target;
+
 public override void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -107,7 +92,8 @@ public override void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 :::
@@ -121,7 +107,7 @@ public void ToggleObject()
 カスタム動作を追加した後:
 
 1. シーンまたはプレハブに追加します。
-2. `Apply Setup` を実行します。
+2. Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 3. ネットワーク ID を受信して​​いることを確認します。
 4. `[TransSync]` フィールドが生成されたバインディングに表示されることを確認します。
 5. `TSMPDebugCanvas` を表示してテストします。

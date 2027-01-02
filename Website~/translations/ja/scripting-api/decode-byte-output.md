@@ -73,7 +73,7 @@ int MyCodecDecodeByte(int byteIndex)
 
 ## 出力レイアウト {#output-layout}
 
-各出力ピクセルには 4 バイトが格納されます。
+各ピクセルは本文を最大 4 バイト格納します。下の式はヘッダー接頭部がない場合です。接頭部があれば `TSMPReadOutputPrefix` で本文基準の `baseByte` を取得します。
 
 | チャネル | バイトインデックス |
 | --- | --- |

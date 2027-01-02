@@ -4,38 +4,26 @@ Custom codec package는 독립적으로 install 가능해야 하며 import 후 `
 
 ## Package identity {#package-identity}
 
-Package name은 다음 prefix 아래를 사용하세요.
-
-```text
-com.kibalab.tsmp.codec.yourcodec
-```
-
-Package metadata는 사용자에게 보이는 정보입니다.
+소유한 도메인과 실제 작성자 이름을 사용합니다. 예제의 대상은 Core 1.3.0입니다.
 
 ```json
 {
-  "name": "com.kibalab.tsmp.codec.yourcodec",
-  "displayName": "TSMP Codec YourCodec",
-  "version": "0.0.3-beta.3",
-  "author": {
-    "name": "KIBA_Labs"
-  },
-  "description": "A TSMP codec package.",
+  "name": "com.example.tsmp.codec.mycodec",
+  "displayName": "TSMP Codec MyCodec",
+  "version": "1.0.0",
   "unity": "2022.3",
-  "vpmDependencies": {
-    "com.kibalab.tsmp.core": ">=0.0.1"
-  },
-  "dependencies": {
-    "com.kibalab.tsmp.core": "0.0.3-beta.3"
-  }
+  "author": { "name": "Example" },
+  "description": "Encodes one grayscale byte per block.",
+  "dependencies": { "com.kibalab.tsmp.core": "1.3.0" },
+  "vpmDependencies": { "com.kibalab.tsmp.core": ">=1.3.0" }
 }
 ```
 
 :::choice platform required
 ::case unity
-UPM 설치용 의존성은 `dependencies`에 선언합니다.
+UPM: `dependencies`에 Core 버전을 고정합니다. 로컬 프로젝트에서도 Core와 그 의존 패키지를 찾을 수 있어야 합니다.
 ::case vrchat
-VRChat Creator Companion 설치용 의존성은 `vpmDependencies`에 선언합니다.
+VPM: `vpmDependencies`에 지원하는 Core 버전 범위를 지정합니다. 런타임 어셈블리에 UdonSharp 어셈블리 정의를 추가합니다.
 :::
 
 ## Recommended package contents {#recommended-package-contents}

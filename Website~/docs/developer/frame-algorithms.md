@@ -1,30 +1,19 @@
 # Frame and payload algorithms
 
-This page describes the runtime data flow at a high level. It is useful when reviewing encoder/decoder changes, adding tests, or debugging why a frame contains fewer messages than expected.
+A request to encode does not necessarily produce a frame. The automatic path writes the following data in order.
 
 ## Encoder frame flow {#encoder-frame-flow}
 
 ```text
 EncodeNow
-  -> collect active TSMPNetworkBehaviour targets
-  -> begin network payload
-  -> for each behaviour:
-       call TSMPBeforeEncode
-       write enabled TransSync fields
-       cancel empty VariableState messages
-  -> write queued RPC messages, if any
-  -> patch message count
-  -> write frame header with CRC
-  -> ask codec to draw header and payload into output texture
+  → NetworkFrame header
+  → up to one pending TransRPC
+  → TSMPBeforeEncode → eligible fields → omit empty VariableState
+  → no messages? stop without advancing frameIndex
+  → finalize message count → frame header + CRC32 → raster output
 ```
 
-Important behaviour:
-
-- Empty `VariableState` messages are rolled back.
-- RPC-only frames are allowed.
-- Queued RPCs can repeat for multiple frames.
-- Payload copy and FEC are not part of the current wire format.
-- The selected codec supplies payload start row, capacity, symbol mode, and option bytes.
+A TransRPC queued in the callback waits for a later frame. A receiver dispatches messages in wire order, so an RPC can observe the previous value of a field updated in the same frame.
 
 ## Network payload layout {#network-payload-layout}
 
@@ -99,15 +88,7 @@ RPC events are repeated by the encoder for a small number of frames to tolerate 
 
 ## Header validation {#header-validation}
 
-Decoder validation order:
-
-1. Buffer range.
-2. Magic.
-3. Header size.
-4. Major version.
-5. Header CRC32.
-
-CRC is calculated over header bytes `0..51`. The stored CRC is at bytes `52..55`. A mismatch discards the frame before payload processing.
+`FrameHeaderReader.TryValidate` checks the buffer range, magic, header size, major version and CRC32. The CRC covers bytes 0–51; bytes 52–55 store it. It does not cover the payload. `TSMPDecoder` then checks the codec, payload type and minimum network header length. A valid header can describe an unsupported payload.
 
 ## Decode flow {#decode-flow}
 

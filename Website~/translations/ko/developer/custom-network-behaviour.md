@@ -39,31 +39,11 @@ public class ExampleCounterSync : TSMPNetworkBehaviour
 
 ## Encoding lifecycle {#encoding-lifecycle}
 
-[프로필 압축](compression.md#example)을 쓸 때는 여기서 원본 값을 준비하세요. 일반 Unity에서는 콜백 후에 선택한 프로필을 적용합니다.
-
-Encoder는 `[TransSync]` field를 읽기 전에 `TSMPBeforeEncode()`를 호출합니다.
-
-여기에서 할 일:
-
-- Scene state를 sync field로 복사.
-- 여러 값을 하나의 `byte[]`로 pack.
-- `IsTSMPActive()`가 false일 때 작업 생략.
-- Expensive calculation을 decoder path가 아닌 encode path에 배치.
-
-`TSMPBeforeEncode()`는 encoded frame마다 실행될 수 있습니다. 여기서 `Apply Setup`을 호출하거나 큰 temporary array를 매번 할당하지 마세요.
+인코더는 필드를 읽기 **전에** `TSMPBeforeEncode()`를 호출합니다. 여기서 기존 버퍼를 채웁니다. 전송 주기나 용량 때문에 필드가 빠질 수 있으므로 실제 로컬 출력 성공은 [SentEvent](../scripting-api/transsync.md#sentevent)로 확인합니다.
 
 ## Receiving lifecycle {#receiving-lifecycle}
 
-Decoder는 received field value를 설정하고 `lastVariableHash`를 지정한 뒤 `OnTSMPVariableReceived()`를 호출합니다.
-
-Override할 때:
-
-- Packed byte array를 apply합니다.
-- Target interpolation value를 갱신합니다.
-- `receiveInterpolation == None`이면 값을 무시합니다.
-- 변경된 variable만 적용합니다.
-
-Base의 `lastVariableHash` 처리를 사용하려면 `base.OnTSMPVariableReceived()`를 호출하세요.
+필드가 적용될 때마다 디코더가 값과 `lastVariableHash`를 먼저 기록하고 `OnTSMPVariableReceived()`를 호출합니다. 기본 구현은 수신이 `None`이 아니면 `OnTSMPVariableChanged(lastVariableHash)`를 호출합니다. 다른 필드까지 모두 도착했다고 가정하지 마세요.
 
 ## Packed byte arrays {#packed-byte-arrays}
 
@@ -81,13 +61,15 @@ Packed array는 payload size를 예측 가능하게 만들고 Udon bridge call�
 
 ## RPC events {#rpc-events}
 
-Event-like action에는 `SendTransRPC`를 사용합니다.
+아래 멤버를 컴포넌트 안에 추가하고 `target`에는 별도 계층의 오브젝트를 지정합니다. 수신기를 비활성화하면 돌아오는 RPC를 받지 못합니다.
 
 :::choice platform required
 ::case unity
 버튼이나 스크립트에서 `Interact()`를 호출합니다.
 
 ```csharp
+public GameObject target;
+
 public void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -95,11 +77,14 @@ public void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 ::case vrchat
 ```csharp
+public GameObject target;
+
 public override void Interact()
 {
     SendTransRPC(nameof(ToggleObject), RPCTarget.All);
@@ -107,7 +92,8 @@ public override void Interact()
 
 public void ToggleObject()
 {
-    target.SetActive(!target.activeSelf);
+    if (target != null)
+        target.SetActive(!target.activeSelf);
 }
 ```
 :::
@@ -121,7 +107,7 @@ RPC는 event에 사용하고 continuous state에는 사용하지 마세요. Cont
 Custom behaviour를 추가한 뒤:
 
 1. Scene 또는 prefab에 추가합니다.
-2. `Apply Setup`을 실행합니다.
+2. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 3. Network ID가 할당되었는지 확인합니다.
 4. `[TransSync]` field가 generated bindings에 나타나는지 확인합니다.
 5. `TSMPDebugCanvas`를 켠 상태로 테스트합니다.

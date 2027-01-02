@@ -23,7 +23,7 @@ Automatic fields honor [TransSync send scheduling](../scripting-api/transsync.md
 1. Assign the output texture through `TSMPSetup`.
 2. Choose Luma4 through the Codec tab.
 3. Set the target frame rate.
-4. Click `Apply Setup`.
+4. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 5. Watch the output texture while synchronized objects move.
 
 The output texture should visibly change when payload data changes. If it stays flat or only shows a static pattern, check setup references and payload diagnostics.
@@ -101,7 +101,7 @@ On native Unity senders, open [Diagnostics → Field Statistics](../scripting-ap
 | Symptom | Try this |
 | --- | --- |
 | Frame index does not increase | Enable auto encode or call Encode Now from the Debug tab. |
-| Payload is always zero | Add an enabled TSMP network component and run `Apply Setup`. |
+| Payload is always zero | In Udon, `clearAfterEncode` clears the pending message buffer and counters after output, not the texture. A zero TX counter alone does not mean the frame was empty. |
 | Payload buffer is full | Reduce synced data or increase output capacity. |
 | RPC is missed | Check frame loss and keep RPC repeat frames enabled. |
-| Output looks unchanged after codec change | Re-run `Apply Setup` and confirm the output render texture is cleared. |
+| Output looks unchanged after codec change | Check the selected codec and trigger a new frame. |

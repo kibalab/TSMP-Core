@@ -4,32 +4,11 @@ A TSMP codec shader converts between payload bytes and visible frame pixels. The
 
 ## Encode side {#encode-side}
 
-An encode shader or material usually receives:
-
-| Input | Purpose |
-| --- | --- |
-| Payload byte texture or buffer texture | Source bytes arranged by the encoder. |
-| Header pixels | Header area already prepared by the core encoder. |
-| Codec option bytes | Small codec-specific settings. |
-| Block size | Pixel block dimensions for symbol output. |
-| Payload size | Number of valid bytes to draw. |
-
-The encode result must leave the header readable and place payload symbols at the layout reported by the codec.
+Core does not bind a generic encode shader for plugins. Implement `WriteEncoderPayload` for Udon and `TryWriteFrame` for native Unity. A separate GPU encoder must supply its own inputs and preserve the header and marker regions.
 
 ## Decode side {#decode-side}
 
-A decode shader or material usually receives:
-
-| Input | Purpose |
-| --- | --- |
-| Source TSMP frame | Captured texture from camera, OBS, Spout, or another path. |
-| Header metadata | Payload size, block size, sample size, and codec option bytes. |
-| Payload layout | Start row/block and block count. |
-| Byte output texture | Texture that stores recovered bytes for readback. |
-
-The decoder reads only the payload byte count from the header. Unused pixels should not affect the result.
-
-For decode shaders that output recovered bytes to an RGBA byte texture, see the [`TSMPDecodeByteOutput.cginc` scripting API](../scripting-api/decode-byte-output.md).
+`ApplyDecodeOptions()` selects the material and layout. The decoder blits the source **into** the byte texture. Implement `DecodeByte` between the [sampling](../scripting-api/decode-common.md) and [output](../scripting-api/decode-byte-output.md) includes.
 
 ## Preparation shader and byte shader {#preparation-shader-and-byte-shader}
 
@@ -117,18 +96,13 @@ Prefer includes that still work when the package is installed as a VPM package.
 
 ## Material properties {#material-properties}
 
-Custom codecs should document their shader properties. Common properties include:
+Use `_ByteCount` for the number of bytes to decode. Bind any extra codec options yourself in `ApplyDecodeOptions()`.
 
-| Property | Meaning |
-| --- | --- |
-| `_MainTex` | Source frame or payload texture. |
-| `_PayloadByteTexture` | Intermediate byte texture. |
-| `_PayloadSize` | Valid payload byte count. |
-| `_BlockSize` | Codec block size. |
-| `_SampleSize` | Decode sample size. |
-| `_CodecOptionBytes` | Codec-specific option vector. |
-
-Use stable property names so editor setup and runtime code can assign values without special cases.
+```text
+_MainTex    _SourceWidth  _SourceHeight  _FlipY
+_BlockSize  _SampleSize   _StartBlock    _ActiveWidthBlocks
+_ByteCount  _OutputWidth  _OutputHeight
+```
 
 ## Validation {#validation}
 

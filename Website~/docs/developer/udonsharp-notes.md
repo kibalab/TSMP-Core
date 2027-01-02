@@ -1,6 +1,6 @@
 # UdonSharp notes
 
-TSMP components are written for dual Unity C# and UdonSharp use. This affects API shape and implementation style.
+A successful C# compilation does not test the Udon compiler. `!COMPILER_UDONSHARP` also runs in SDK projects, so do not use it alone to detect a native-only feature.
 
 ## Compile symbols {#compile-symbols}
 

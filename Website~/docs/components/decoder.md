@@ -5,15 +5,11 @@ help:
 
 # TSMPDecoder
 
+Connect the decoder to the received texture. In a scene managed by Setup, use `Decoder Source Override` for external input.
+
 ## Combined byte output {#combined-byte-output}
 
-`useCombinedByteOutput` defaults to `true`. In the predicted path, compatible codec shaders write the 56-byte decoded header and payload directly into the private RGBA8 readback target, removing the separate packing pass and intermediate payload write. The immutable source snapshot, header CRC validation, exact-length prediction check and same-snapshot fallback are unchanged. This does not change the wire datagram or guarantee a delivery rate.
-
-Shaders opt in by implementing both `_TSMPHeaderTex` and `_TSMPHeaderPixels`. Existing codecs without these properties keep the separate packing path. The switch is in Diagnostics > Advanced Decode. `combinedByteOutputCount` counts submissions, including predictions later rejected or retried; it is not a received-frame count. `ResetDecodeDiagnostics()` resets it.
-
-Use `TSMPDecoder` on the receiver side. It reads a TSMP input texture and applies decoded messages to matching scene objects.
-
-Most decode problems are caused by the input texture not containing an unmodified TSMP image. Confirm the texture path before changing receiver components.
+Leave `Use Combined Byte Output` on. Compatible shaders combine header and payload in the predicted path. Older shaders use a separate packing pass. [Readback details](../scripting-api/decoder.md#combined-byte-output).
 
 ## What you need {#what-you-need}
 
@@ -29,7 +25,7 @@ Most decode problems are caused by the input texture not containing an unmodifie
 2. Use the same Luma4 path as the sender.
 3. Assign or auto-size the payload byte texture through `TSMPSetup`.
 4. For scene objects, check that the receiver components have matching bindings. To consume a value only in a material, no receiver binding is required.
-5. Click `Apply Setup`.
+5. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 6. Watch logs or `TSMPDebugCanvas` for frame status.
 
 For shaders, choose a **Shader Channel** in the decoder and follow [Read TSMP data in a material](../guides/shader-receive.md). Leave the channel **Off** for CPU-only receivers.
@@ -54,18 +50,7 @@ Leave **Validate Binding Cache On Receive** enabled if your scene changes bindin
 
 ## What valid decode looks like {#what-valid-decode-looks-like}
 
-A valid frame can contain a [compressed value](../guides/compression.md#verify) the target cannot read. In native Unity confirm the receiving component has the matching profile. For Udon CPU reception use standard values. Changing the raster codec cannot fix a profile mismatch.
-
-In `TSMPDebugCanvas`, a working decoder should show:
-
-- `valid=yes`
-- `header=yes`
-- A frame index that changes over time.
-- A payload size greater than zero when data is being sent.
-- Message counts that match the kind of data being sent.
-- Low loss during steady playback.
-
-If the frame is valid but objects do not move, check network IDs, receive interpolation, and whether receiver objects are active.
+Compare a new frame with the [receiver's actual value](../troubleshooting/index.md#quick-diagnosis-order). For [compressed fields](../guides/compression.md#verify) check profile compatibility. An Udon CPU receiver needs standard data even if the shader can read the compressed packet.
 
 ## Decode order {#decode-order}
 
@@ -80,7 +65,7 @@ The first frame and the fallback path work in stages:
 
 After a valid frame, **Use Predicted Readback** is enabled by default. The decoder can recover the current header and payload together using the previous configuration, reducing two sequential GPU readback waits to one. It still checks the current header before applying any values or RPCs. Changed settings or payload length cause the same captured image to be processed through the fallback path.
 
-No extra material assignment is required. You can disable the optimization under **Diagnostics > Advanced Decode** for comparison. Manual layout and safety modes retain sequential decoding. CRC failures discard the frame even when speculative GPU decoding has already run. This improves processing opportunities, not guaranteed delivery or a fixed receive frame rate.
+No extra material assignment is required. You can disable the optimization under **Diagnostics > Advanced Decode** for comparison. Manual layout and safety modes retain sequential decoding. CRC failures discard the frame even when speculative GPU decoding has already run. Measure the applied frame rate separately from the number of readbacks.
 
 ## Overlapping readbacks {#overlapping-readbacks}
 

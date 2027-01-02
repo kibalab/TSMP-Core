@@ -1,8 +1,6 @@
 # 사용자정의 network RPC
 
-Texture stream을 통해 event를 보내야 한다면 TSMP RPC를 사용합니다. Delayed interaction, toggle, trigger, one-shot state transition에 적합합니다.
-
-TSMP RPC는 method call을 자동 주입하지 않습니다. `TSMPNetworkBehaviour`에서 `SendTransRPC(methodName, target)`을 호출하세요.
+`Ring()`만 호출하면 로컬에서만 소리가 납니다. 이벤트를 보내려면 `SendTransRPC(nameof(Ring), target)`을 호출하세요. 활성 오브젝트에 `BellSync.cs`를 붙이고 클립이 있는 AudioSource를 `bell`에 연결합니다.
 
 ## Minimal RPC component {#minimal-rpc-component}
 
@@ -11,6 +9,7 @@ TSMP RPC는 method call을 자동 주입하지 않습니다. `TSMPNetworkBehavio
 버튼이나 스크립트에서 `Interact()`를 호출합니다.
 
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -34,6 +33,7 @@ public class BellSync : TSMPNetworkBehaviour
 ```
 ::case vrchat
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -60,13 +60,10 @@ public class BellSync : TSMPNetworkBehaviour
 ## `SendTransRPC()` {#sendtransrpc}
 
 ```csharp
-public void SendTransRPC(string methodName, RPCTarget target)
+public virtual bool SendTransRPC(string methodName, RPCTarget target)
 ```
 
-| Parameter | 의미 |
-| --- | --- |
-| `methodName` | Target behaviour에서 실행할 public method name. 가능하면 `nameof(Method)`를 사용하세요. |
-| `target` | `Local`, `Remote`, `All`. |
+메서드명이 비어 있지 않으면 `Local`은 로컬 실행을 요청하고 `true`를 반환합니다. `Remote`와 `All`은 수신 확인이 아니라 인코더 큐에 넣은 결과를 반환합니다. `All`은 로컬에서 먼저 실행하므로 인코더가 없으면 효과가 나타난 뒤에도 `false`를 반환합니다. `All`을 다시 호출하면 로컬 효과도 반복됩니다.
 
 ## `RPCTarget` {#rpctarget}
 
@@ -80,32 +77,19 @@ Sender와 receiver를 OBS 같은 capture path로 loopback하면 `All`은 즉시 
 
 ## Reliability and repeat frames {#reliability-and-repeat-frames}
 
-RPC는 encoder의 `transRpcRepeatFrames` 동안 frame에 노출됩니다. 다음 경우 값을 늘리세요.
-
-- Capture path가 frame을 drop함.
-- OBS나 Spout frame pacing이 불규칙함.
-- Interaction이 씹힘.
-
-빠르게 반복되는 event에는 너무 높은 repeat count를 쓰지 마세요. Receiver가 같은 event를 예상보다 오래 볼 수 있습니다.
+`transRpcRepeatFrames`는 첫 전송을 포함해 해당 이벤트를 담아 출력에 성공한 프레임 수입니다. 같은 이벤트 ID로 재전송하며 수신기는 최근 중복을 무시합니다. 전부 유실돼도 별도 확인이나 추가 재시도는 없습니다. 횟수를 높이면 뒤의 이벤트도 더 오래 기다립니다.
 
 ## Method restrictions {#method-restrictions}
 
 :::choice platform required
 ::case unity
-- Receiving `TSMPNetworkBehaviour`에 method가 있어야 합니다.
-- Event에 data가 필요하면 `[TransSync]` field로 보내세요.
-- Repeat frames 가능성을 고려해 side effect는 가능하면 idempotent하게 만드세요.
+일치하는 수신 컴포넌트에 인자 없는 public 메서드를 선언합니다.
 ::case vrchat
-- Receiving `TSMPNetworkBehaviour`에 method가 있어야 합니다.
-- Udon-safe path에서는 public, argument-free method를 권장합니다.
-- Event에 data가 필요하면 `[TransSync]` field로 보내세요.
-- Repeat frames 가능성을 고려해 side effect는 가능하면 idempotent하게 만드세요.
+인자 없는 public Udon 이벤트를 사용합니다. Interact를 사용할 때는 Collider를 추가합니다.
 :::
+
+대기 중인 RPC가 자동 변수보다 먼저 기록됩니다. `Ring()`에서 다른 필드를 읽으면 이전 값일 수 있습니다. 이벤트와 인자가 함께 도착해야 한다면 일련번호와 데이터를 [하나의 필드](custom-network-packed-data.md)에 넣고 새 번호마다 한 번만 처리합니다.
 
 ## Debug checklist {#debug-checklist}
 
-| Symptom | Check |
-| --- | --- |
-| Local action works but delayed action does not | Encoder `queuedRpcCount`, `rpcMessageCount`, decoder `lastRpcCallCount`. |
-| Event is missed | `transRpcRepeatFrames`를 늘리고 debug canvas에서 frame loss 확인. |
-| Wrong object receives event | `Apply Setup` 실행 후 `networkId` uniqueness 확인. |
+로컬 소리를 배제하려면 `Remote`로 시험합니다. 큐 등록 결과, 수신 오브젝트의 Network ID와 활성 상태, 클립 연결을 확인합니다. RPC를 읽어도 대상이 없을 수 있습니다.

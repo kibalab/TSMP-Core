@@ -11,7 +11,7 @@ Use this page when you need to drive encoding from code, inspect frame counters,
 | `output` | Render texture that receives the encoded frame. The texture size defines the final frame size. |
 | `frameRate` | Maximum automatic encode rate when `autoEncode` is enabled. |
 | `autoEncode` | Encodes on the component update loop. Disable it when another script calls `EncodeNow()`. |
-| `clearAfterEncode` | Clears unused frame pixels after writing the current frame. Enable this when changing codecs or payload size frequently. |
+| `clearAfterEncode` | In Udon, `clearAfterEncode` clears the pending message buffer and counters after output, not the texture. A zero TX counter alone does not mean the frame was empty. |
 | `selectedCodec` | Codec component used to convert payload bytes into pixels. Luma4 is the default codec. |
 | `useBlockSymbolTexture` | Uses the codec block texture path when the selected codec supports it. |
 | `networkBehaviours` | Bound behaviours that can contribute `[TransSync]` data and TSMP RPC messages. |
@@ -153,37 +153,12 @@ This is repeated transmission, not an acknowledged delivery guarantee. An event 
 
 ## Raw variable writer API {#raw-variable-writer-api}
 
-These members are intended for advanced tools and generated code:
+The native and Udon methods do not form a single public writer API. `BeginFrame()` is a Udon method returning `void`. The native `WriteRawBytesVariable` is not its counterpart. To send a byte array in either environment, declare this field on a `TSMPNetworkBehaviour` and fill it in `TSMPBeforeEncode()`. See [PackedPointSync](../developer/custom-network-packed-data.md#example-packet).
 
 ```csharp
-public bool BeginFrame()
-public void ClearFrame()
-public bool BeginVariableState(int networkId)
-public bool WriteRawBytesVariable(uint variableHash, byte[] value)
-public bool EndVariableState()
-public bool BeginRpcCall(int networkId, uint rpcHash)
-public bool WriteStringRpcArgument(string value)
-public bool WriteInt32RpcArgument(int value)
-public bool EndRpcCall()
-public void CancelCurrentMessage()
+[TransSync("point.packed")]
+public byte[] pointBytes = new byte[13];
 ```
-
-Use this flow for a custom variable message:
-
-```csharp
-if (encoder.BeginFrame() &&
-    encoder.BeginVariableState(networkId) &&
-    encoder.WriteRawBytesVariable(variableHash, payload))
-{
-    encoder.EndVariableState();
-}
-else
-{
-    encoder.CancelCurrentMessage();
-}
-```
-
-For normal components, `[TransSync]` is simpler and less error-prone.
 
 ## Runtime rules {#runtime-rules}
 

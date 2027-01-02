@@ -54,31 +54,11 @@ sendMode = SendMode.Always;
 
 ## ライフサイクルメソッド {#lifecycle-methods}
 
-| 方法 | いつ呼び出されるか |
-| --- | --- |
-| `TSMPBeforeEncode()` | エンコーダーが `[TransSync]` フィールドを読み取る前。 |
-| `OnTSMPVariableReceived()` | デコーダが同期フィールドを適用した後。 |
-| `OnTSMPVariableChanged(uint variableHash)` | 基本受信ハンドラーから。 |
-| `OnTSMPRpcReceived()` | デコーダが TSMP RPC をディスパッチした後。 |
-| `OnTSMPRpc(uint rpcHash)` | 基本 RPC 受信ハンドラーから。 |
+デコーダーは適用するフィールドごとに値と `lastVariableHash` を書き、`OnTSMPVariableReceived()` を呼びます。既定では受信が `None` でなければ `OnTSMPVariableChanged(lastVariableHash)` を呼びます。他のフィールドも届いているとは限りません。
 
-典型的なカスタム コンポーネント フロー:
+RPC は指定名のメソッドを実行します。有効なメソッド名がない経路では代わりに `OnTSMPRpcReceived()` を呼び、既定の実装が `OnTSMPRpc(lastRpcHash)` を呼びます。名前付き RPC の実行後に毎回呼ばれるわけではありません。
 
-```csharp
-public override void TSMPBeforeEncode()
-{
-    packedBytes = BuildPacket();
-}
-
-public override void OnTSMPVariableReceived()
-{
-    if (receiveInterpolation == ReceiveInterpolationMode.None)
-        return;
-
-    ApplyPacket(packedBytes);
-    OnTSMPVariableChanged(lastVariableHash);
-}
-```
+[TSMPBeforeEncode()](../developer/custom-network-behaviour.md#encoding-lifecycle)
 
 ## ユーティリティメソッド {#utility-methods}
 
@@ -100,14 +80,16 @@ public override void OnTSMPVariableReceived()
 
 ## RPC の例 {#example-rpc}
 
+`TSMPNetworkBehaviour` に次のメソッドを追加して、受信側だけをテストします。環境別の Interact 宣言は [BellSync](../developer/custom-network-rpc.md) を参照してください。
+
 ```csharp
-public override void Interact()
+public void SendPing()
 {
-    SendTransRPC(nameof(ToggleObject), RPCTarget.All);
+    SendTransRPC(nameof(Ping), RPCTarget.Remote);
 }
 
-public void ToggleObject()
+public void Ping()
 {
-    target.SetActive(!target.activeSelf);
+    UnityEngine.Debug.Log("TSMP ping");
 }
 ```

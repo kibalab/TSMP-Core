@@ -109,6 +109,8 @@ Loop는 `8x8`로 제한되어 codec sampling cost가 예측 가능합니다.
 
 `_ActiveWidthBlocks`로 linear block index를 `(blockX, blockY)`로 변환한 뒤 `SampleBlockRgb`를 호출합니다.
 
+정수 인덱스는 `TSMPBlockCoordinates(uint index)`로 변환합니다. `width = max(1, (uint)_ActiveWidthBlocks)`일 때 결과는 `(index % width, index / width)`입니다. `SampleBlockByIndex(uint)`를 사용하면 인덱스를 실수로 변환하지 않습니다.
+
 ### `SampleLumaBlockByIndex(float blockIndex)` {#samplelumablockbyindexfloat-blockindex}
 
 Linear block index를 `(blockX, blockY)`로 변환한 뒤 `SampleBlockLuma`를 호출합니다.

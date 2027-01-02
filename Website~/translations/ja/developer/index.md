@@ -1,8 +1,6 @@
 # 開発者の概要
 
-このセクションは、TSMP を拡張する開発者を対象としています。
-
-プレハブの配置、組み込みコンポーネントの同期、またはシーンのデバッグのみが必要な場合は、「はじめに」から始めてください。 TSMP に対してコードを記述する必要がある場合は、このセクションを使用してください。
+状態は[フィールド](custom-network-variables.md)、イベントは [RPC](custom-network-rpc.md) の例から始めます。どちらも既存のテクスチャ形式を使います。
 
 ## 拡張できるもの {#what-you-can-extend}
 
@@ -67,12 +65,12 @@ Unity 側のコンポーネント名には `TSMP` プレフィックスが保持
 :::choice platform required
 ::case unity
 1. 最小のコンポーネントまたはコーデック パスを実装します。
-2. `Apply Setup` を実行します。
+2. Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 3. `TSMPDebugCanvas` でペイロードのバイト数とメッセージ数を確認します。
 4. Unity Play モードをテストします。
 ::case vrchat
 1. 最小のコンポーネントまたはコーデック パスを実装します。
-2. `Apply Setup` を実行します。
+2. Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 3. `TSMPDebugCanvas` でペイロードのバイト数とメッセージ数を確認します。
 4. Unity Play モードをテストします。
 5. UdonSharp をコンパイルします。

@@ -26,7 +26,7 @@ namespace K13A.TSMP.Examples
 }
 ```
 
-Fill the arrays before encoding, for example in `TSMPBeforeEncode()`. Use the same namespace, type, keys and Network ID on both ends. Run **Apply Setup**. Native Unity restores the declared types before `OnTSMPVariableReceived()`. Inspect `lastVariableHash` inside the callback rather than assuming all three values arrived together.
+Fill the arrays before encoding, for example in `TSMPBeforeEncode()`. Use the same namespace, type, keys and Network ID on both ends. Native Unity restores the declared types before `OnTSMPVariableReceived()`. Inspect `lastVariableHash` inside the callback rather than assuming all three values arrived together.
 
 - `[TransSync]`: key, direction, priority and send schedule. `cue` stays standard.
 - `[Compressable]`: eligibility and limits, not a compressor. Positions allow at most 0.0005 per axis with ANDC. Flags require exact recovery.
@@ -43,7 +43,9 @@ public float[] dimmers = new float[128];
 
 1. Set **Range** to 0–1 and **Max Error** to 0.002. Start without a model to measure packing alone. Then assign the same trained 128-channel ANDV asset to **Model** on both peers. Preserve channel order. The stricter of the field and profile limits applies.
 2. Use **Standard** for variable lengths. Prediction requires a full array. For a fixed length, set **Layout → Bounded Compact** on both ends. This requires a model and the full element count. A short array cannot produce this packet; the standard TSMP fallback still needs room. Regenerate the [shader layout](../scripting-api/field-compression.md#shader) after changing the model or layout.
-3. Update CPU readers and rebuild shaders with ANDC 0.3.0 before enabling **Quantize Corrections** in the numeric model importer. This optional [Compact/2 control 28](https://kibalab.github.io/ANDC/packets/#numeric-corrections) is off by default. It is not a quaternion setting. The adapter takes one model per field; multiple predictors are a separate ANDC API.
+3. Update CPU readers and rebuild shaders with ANDC 0.3.0 before enabling **Quantize Corrections** in the numeric model importer. [Compact/2 control 28](https://kibalab.github.io/ANDC/packets/#numeric-corrections) is optional and off by default.
+
+For multiple numeric predictors use `Bounded Compact` and assign a compatible primary model and all alternatives on both ends in the same order. Rebuild the shader layout after changing the list. Keep `Standard` for variable lengths.
 
 In the [128-channel test](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#numeric-field-measurements), a 141 B packed body plus the 7 B prefix needed **148 B** of field budget. This single-field NetworkFrame also needed 25 B of framing, for a 173 B peak. With 8-bit corrections the mean fell from 61.64 to 59.47 B, not the peak. A 148 B cap cannot carry the uncompressed 512 B value.
 

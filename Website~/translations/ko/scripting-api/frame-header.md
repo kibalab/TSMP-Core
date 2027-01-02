@@ -4,15 +4,7 @@
 
 ## Header validation {#header-validation}
 
-Header reader는 다음을 검증합니다.
-
-- TSMP magic.
-- Header size.
-- Protocol major version.
-- Payload size와 layout.
-- Header CRC32.
-
-CRC validation이 실패하면 decoder는 frame을 버리고 warning을 log합니다. 실패한 header에서 payload bytes를 decode하지 않습니다.
+`FrameHeaderReader.TryValidate`는 버퍼 범위, 매직, 헤더 크기, 주 버전과 CRC32를 검사합니다. CRC는 0~51바이트에 대해서만 계산하고 52~55바이트에 기록합니다. 본문은 검사 대상이 아닙니다. 그다음 `TSMPDecoder`가 코덱, 페이로드 유형과 네트워크 헤더 최소 길이를 검사합니다. 헤더가 정상이어도 지원하지 않는 페이로드일 수 있습니다.
 
 ## Important fields {#important-fields}
 
@@ -30,7 +22,7 @@ CRC validation이 실패하면 decoder는 frame을 버리고 warning을 log합�
 | `BlockSize` | Codec block size metadata. |
 | `DecodeSampleSize` | Decoder sample size metadata. |
 | `QuantizationMode` | Codec option 또는 legacy quantization byte. |
-| `HeaderCrc32` | CRC field를 zero로 둔 상태의 header CRC32. |
+| `HeaderCrc32` | 0~51바이트의 CRC32. 52~55바이트에 저장합니다. |
 
 ## Reserved bytes {#reserved-bytes}
 
@@ -47,4 +39,4 @@ Writer는 항상 CRC를 기록합니다.
 
 ## Reader rule {#reader-rule}
 
-Reader는 malformed frame에 대해 throw 대신 failed status를 반환해야 합니다. Runtime decoder는 diagnostics를 설정하고 payload decode를 안전하게 skip할 수 있습니다.
+CRC가 일치하지 않으면 프레임을 버립니다. [예측 읽기](decoder.md#predicted-readback)로 본문을 이미 계산했더라도 적용하지 않습니다.

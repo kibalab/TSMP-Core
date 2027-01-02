@@ -48,6 +48,6 @@ target: inspector.stage-lights
 
 ## 결과 확인 {#verify}
 
-Network ID를 맞추고 **Apply Setup**을 실행합니다. None으로 측정한 후 같은 **Send Mode**와 같은 동작으로 프로필 적용 전후를 비교하세요. [Debug Canvas](../components/debug-canvas.md)의 페이로드 바이트 수와 수신 측 실제 값을 함께 확인하세요. 프레임 번호만 증가한다고 필드가 복원된 것은 아닙니다.
+같은 모션과 Send Mode에서 **None**과 압축 프로필을 비교합니다. TX 프레임 수뿐 아니라 수신값과 바이트도 확인합니다. `float[]`는 타입 16이 압축, 11이 표준입니다. `poseBytes`는 둘 다 RawBytes이며 본문이 `80 01`로 시작하면 압축, `04`로 시작하면 표준 v4 포즈입니다.
 
 측정 예: Windows의 Unity 2022.3.22f1에서 움직이는 위치 32개, 플래그 128개와 큐 하나를 Always로 4,096프레임 보냈습니다. NetworkFrame 전체가 **555 → 327바이트**로 줄었지만 CPU의 평균 프레임 구성 시간은 **7.01 → 15.59μs**로 늘었습니다. 이는 크기와 CPU 비용의 비교이지 영상 대역폭이나 전체 속도 향상 수치가 아닙니다. [성능 조정](performance-tuning.md)도 참고하세요.

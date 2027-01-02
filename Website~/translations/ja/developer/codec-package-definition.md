@@ -4,38 +4,26 @@
 
 ## パッケージのアイデンティティ {#package-identity}
 
-以下のパッケージ名を使用します。
-
-```text
-com.kibalab.tsmp.codec.yourcodec
-```
-
-パッケージのメタデータはユーザー向けである必要があります。
+自分のドメインと作者名を使います。例は Core 1.3.0 を対象にしています。
 
 ```json
 {
-  "name": "com.kibalab.tsmp.codec.yourcodec",
-  "displayName": "TSMP Codec YourCodec",
-  "version": "0.0.3-beta.3",
-  "author": {
-    "name": "KIBA_Labs"
-  },
-  "description": "A TSMP codec package.",
+  "name": "com.example.tsmp.codec.mycodec",
+  "displayName": "TSMP Codec MyCodec",
+  "version": "1.0.0",
   "unity": "2022.3",
-  "vpmDependencies": {
-    "com.kibalab.tsmp.core": ">=0.0.1"
-  },
-  "dependencies": {
-    "com.kibalab.tsmp.core": "0.0.3-beta.3"
-  }
+  "author": { "name": "Example" },
+  "description": "Encodes one grayscale byte per block.",
+  "dependencies": { "com.kibalab.tsmp.core": "1.3.0" },
+  "vpmDependencies": { "com.kibalab.tsmp.core": ">=1.3.0" }
 }
 ```
 
 :::choice platform required
 ::case unity
-UPM のパッケージ依存は `dependencies` に記述します。
+UPM: `dependencies` で Core のバージョンを固定します。ローカルプロジェクトから Core と依存先を解決できるようにします。
 ::case vrchat
-VRChat Creator Companion 用の依存は `vpmDependencies` に記述します。
+VPM: `vpmDependencies` で Core の対応範囲を指定します。ランタイムアセンブリに UdonSharp のアセンブリ定義を追加します。
 :::
 
 ## 推奨パッケージ内容 {#recommended-package-contents}

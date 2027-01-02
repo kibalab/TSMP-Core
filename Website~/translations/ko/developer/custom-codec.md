@@ -1,110 +1,30 @@
 # Custom codec
 
-기본 Luma4 텍스처 표현이 전송 경로에 맞지 않을 때 codec을 만듭니다.
-
-Codec contract는 단순합니다.
-
-```text
-Core가 header bytes와 payload bytes를 제공합니다.
-Codec은 그 bytes를 pixels로 씁니다.
-Decoder는 codec을 사용해 같은 bytes를 복원합니다.
-```
-
-Shader 수준의 자세한 구현은 [Codec implementation guide](./codec-implementation.md)를 참고하세요.
+바이트를 픽셀로 표현하는 방법을 바꾸려면 코덱을 작성합니다. 값 자체를 줄이려면 [필드 압축](compression.md)을 사용합니다. [핸들러](codec-implementation.md#2-implement-the-c-handler)와 [디코드 셰이더](codec-implementation.md#5-write-a-decode-shader)는 한 쌍으로 사용합니다.
 
 ## Core shader includes {#core-shader-includes}
-
-Custom decode shader는 보통 Core의 두 cginc 파일을 사용합니다.
 
 | Include | 용도 | API |
 | --- | --- | --- |
 | `TSMPDecodeCommon.cginc` | Decode 공용 uniforms, `appdata`/`v2f`, vertex function, block sampling helpers, luma sampling, YCoCg conversion helpers. | [Scripting API: `TSMPDecodeCommon.cginc`](../scripting-api/decode-common.md) |
 | `TSMPDecodeByteOutput.cginc` | Byte-indexed `DecodeByte(index)` 함수를 decoder가 readback하는 RGBA byte output texture로 변환. | [Scripting API: `TSMPDecodeByteOutput.cginc`](../scripting-api/decode-byte-output.md) |
 
-Shader가 shared `v2f`, `_MainTex`, `_BlockSize`, `_SampleSize`, `_StartBlock`, `_ByteCount`, `_ActiveWidthBlocks`, `_SourceWidth`, `_SourceHeight`, `_OutputWidth`, `_OutputHeight`, `_FlipY` contract를 사용한다면 먼저 `TSMPDecodeCommon.cginc`를 include하세요. Codec의 byte recovery function을 구현한 뒤 `TSMPDecodeByteOutput.cginc`를 include하면 됩니다.
+위 순서대로 포함하고 두 파일 사이에 `int DecodeByte(int byteIndex)`를 정의합니다. `_FlipY`는 파일이 아니라 셰이더 변수입니다.
 
 ## Package shape {#package-shape}
 
-권장 package layout:
-
-```text
-com.example.tsmp.codec.mycodec/
-  package.json
-  Runtime/
-    Scripts/
-    Shaders/
-    Materials/
-    Prefabs/
-  Samples/
-```
-
-Package는 Core에 의존해야 합니다.
-
-```json
-"com.kibalab.tsmp.core": "0.3.0-beta.2"
-```
-
-이 버전은 준비 API를 사용하는 데 필요한 최소 Core 버전입니다. [버전 및 설치 규칙](./codec-implementation.md)을 확인하세요. 새 API를 사용하지 않는 기존 코덱은 검증한 최소 버전을 유지할 수 있습니다.
+[package.json](codec-package-definition.md#package-identity) · [Runtime](codec-implementation.md#package-layout)
 
 :::choice platform required
 ::case unity
-UPM은 `dependencies`에 명시한 Core 버전을 사용합니다.
+UPM: `dependencies`에 Core 버전을 고정합니다. 로컬 프로젝트에서도 Core와 그 의존 패키지를 찾을 수 있어야 합니다.
 ::case vrchat
-VRChat 사용자용 package라면 VPM dependency metadata도 함께 넣으세요.
+VPM: `vpmDependencies`에 지원하는 Core 버전 범위를 지정합니다. 런타임 어셈블리에 UdonSharp 어셈블리 정의를 추가합니다.
 :::
 
 ## Runtime class {#runtime-class}
 
-`TSMPCodec`을 상속하는 component를 만듭니다.
-
-```csharp
-using K13A.TSMP;
-using UnityEngine;
-
-public sealed class TSMPCodecMyCodec : TSMPCodec
-{
-    private const int SymbolModeMyCodec = 128;
-
-    public Material byteDecodeMaterial;
-
-    public override int GetEncoderSymbolMode()
-    {
-        return SymbolModeMyCodec;
-    }
-
-    public override int GetEncoderPayloadStartRow(int width, int blockSize)
-    {
-        return 5;
-    }
-
-    public override int GetEncoderPayloadCapacityBytes(int width, int height, int blockSize)
-    {
-        return 0;
-    }
-
-    public override bool WriteEncoderPayload(
-        Color32[] pixels,
-        int width,
-        int height,
-        int blockSize,
-        byte[] payloadBytes,
-        int payloadByteCount)
-    {
-        return false;
-    }
-
-    public override void ApplyDecodeOptions()
-    {
-        selectedDecodeMaterial = byteDecodeMaterial;
-    }
-
-#if !COMPILER_UDONSHARP
-    public override int SymbolMode => SymbolModeMyCodec;
-#endif
-}
-```
-
-이 skeleton은 일부러 완성되어 있지 않습니다. 실제 codec은 payload bytes를 쓰고, 그와 일치하는 decode shader/material behaviour를 제공해야 합니다.
+`codecId`(UInt16)는 핸들러를, `SymbolMode`(byte)는 블록 표현을 지정합니다. 두 값 모두 0은 Luma4용입니다. 예제는 프리팹 ID와 코드의 모드에 각각 128을 사용합니다. 공식 할당값이 아니므로 설치된 코덱과 충돌하지 않는지 확인합니다. 커스텀 페이로드도 56바이트 헤더는 Luma4로 읽으므로 Luma4를 유지합니다.
 
 ## Required encoder methods {#required-encoder-methods}
 
@@ -121,18 +41,7 @@ Package용 stable symbol mode를 고르고 다른 installed codecs와 충돌하�
 
 ## Codec options {#codec-options}
 
-Codec은 frame header에 최대 5개의 option byte를 노출할 수 있습니다.
-
-Override:
-
-```csharp
-public override int GetEncoderCodecOptionByteCount()
-public override int GetEncoderCodecOptionByte(int index)
-```
-
-Decoder는 `ApplyDecodeOptions()`가 호출되기 전에 이 bytes를 `codecOptionBytes`로 받습니다.
-
-Option byte는 frame decode에 필요한 값에만 사용하세요. Editor-only display data에는 사용하지 않는 것이 좋습니다.
+`GetEncoderCodecOptionByteCount()`와 `GetEncoderCodecOptionByte(int index)`를 재정의해 헤더 옵션을 최대 5바이트까지 기록합니다. 디코더는 `ApplyDecodeOptions()`를 호출하기 **전에** `codecOptionBytes`를 채웁니다. 이 메서드에서 코덱 전용 머티리얼 속성을 지정합니다.
 
 ## Decoder materials {#decoder-materials}
 

@@ -15,16 +15,15 @@ Empty variable messages should not be written. If a component has no enabled fie
 
 ## Variable state messages {#variable-state-messages}
 
-A variable state message identifies a target behaviour by `networkId`, then contains field entries:
+Match Network ID, fully qualified component type, effective key (explicit key or field name) and value type. The sender must allow sending and the receiver must allow reception. Every field includes a byte length, even a fixed-size integer.
 
-| Entry | Meaning |
-| --- | --- |
-| `variableHash` | Stable hash of the `[TransSync]` key or field name. |
-| `NetworkValueType` | Encoded value type. |
-| Length | Required for strings, arrays, and raw bytes. |
-| Data | Value bytes. |
+```text
+Int32 × 1
+  NetworkFrame 8 + message 8 + count 2
+  + hash 4 + type 1 + length 2 + data 4 = 29 bytes
+```
 
-The decoder applies the value only when a binding matches the network ID, variable hash, direction, and target field.
+[FrameHeader: +56 B](frame-header.md)
 
 ## RPC messages {#rpc-messages}
 

@@ -63,4 +63,4 @@ Use built-in components when the data model matches your object. Write a custom 
 
 ## Binding rule {#binding-rule}
 
-After adding or removing network components, run `Apply Setup`. The encoder and decoder do not discover fields every frame in runtime worlds; setup creates explicit binding tables for performance and Udon compatibility.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.

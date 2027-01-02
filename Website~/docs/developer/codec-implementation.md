@@ -1,8 +1,6 @@
 # Codec implementation guide
 
-This guide covers a full codec implementation: C# handler, encoder logic, decode shader, materials, package metadata, and validation.
-
-Use this page after reading [Custom codec](./custom-codec.md). That page explains the package-level contract; this page explains the implementation details that usually cause bugs.
+Implement `MyCodec`, a test codec that writes one byte as a gray block. Its 256 levels make it suitable for a direct texture test; a lossy video path may merge adjacent levels.
 
 ## Implementation order {#implementation-order}
 
@@ -41,8 +39,6 @@ The encoder does not know codec-specific classes. It calls the selected `TSMPCod
 
 ## Package layout {#package-layout}
 
-Use a package layout that keeps runtime code, shaders, materials, prefabs, and samples together.
-
 ```text
 com.example.tsmp.codec.mycodec/
   package.json
@@ -59,53 +55,24 @@ com.example.tsmp.codec.mycodec/
   Samples/
 ```
 
-The package should depend on Core:
-
-```json
-"dependencies": {
-  "com.kibalab.tsmp.core": "0.3.0-beta.2"
-}
-```
-
-This example requires the preparation API introduced in Core **0.3.0-beta.2**. Core 0.2.0 and 0.3.0-beta.1 do not contain this API. Install a compatible Core before the dependent codec, and test the actual packaged combination before publishing your codec.
+[package.json](codec-package-definition.md#package-identity)
 
 :::choice platform required
 ::case unity
-UPM package dependencies use version strings, not ranges or Git URLs. For local/disk or Git installation, the **project** must explicitly supply a compatible Core too; this package manifest does not locate it on GitHub.
+UPM: pin Core in `dependencies`. A local project must also resolve Core and its dependencies.
 ::case vrchat
-Use `"com.kibalab.tsmp.core": ">=0.3.0-beta.2"` in `vpmDependencies` too. VPM resolves the range from configured repositories; enable pre-release visibility when selecting betas.
+VPM: specify supported Core versions in `vpmDependencies`. Include a UdonSharp assembly definition for the runtime assembly.
 :::
-
-Missing preparation materials only fall back after compilation. They cannot make a new codec compile against an old base class. Codecs not using the new API may keep their previously tested minimum version.
-
-See [Unity package manifests](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-manifestPkg.html) and [VPM versions and ranges](https://vcc.docs.vrchat.com/vpm/packages/#versions-and-ranges).
 
 ## 1. Choose the symbol model {#1-choose-the-symbol-model}
 
-Define how many bits each encoded block carries.
+`codecId` (UInt16) selects a handler. `SymbolMode` (byte) describes the block encoding. Reserve 0 for Luma4 in both. The example uses ID 128 on the prefab and mode 128 in code. These are examples, not registered assignments. Check installed IDs for collisions. Keep Luma4 installed: it decodes the 56-byte header even for custom payloads.
 
-Examples:
-
-| Model | Meaning |
-| --- | --- |
-| 4-bit luminance | Two blocks per payload byte. |
-| 8-bit color index | One block per payload byte. |
-| N-bit RGB symbol | `ceil(payloadBits / N)` blocks. |
-
-Pick:
-
-- A stable symbol mode integer.
-- A stable `codecId`.
-- Whether the codec needs calibration blocks.
-- Whether codec options are needed.
-
-The frame header has up to five codec option bytes.
-
-Keep `codecId` and symbol mode stable after release. Changing either value is a wire-format change for that codec.
+Check header width separately: 56 bytes need 112 Luma4 blocks across three rows, so at least 38 blocks per row. At block size 8, 296 pixels give only 37 blocks; use at least 304 pixels.
 
 ## 2. Implement the C# handler {#2-implement-the-c-handler}
 
-Create a `TSMPCodec` subclass.
+Save the complete handler as `TSMPCodecMyCodec.cs`. The native writer at the end is part of the class.
 
 ```csharp
 using K13A.TSMP;
@@ -146,6 +113,11 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
         int payloadByteCount)
     {
         int activeWidthBlocks = GetEncoderActiveWidthBlocks(width, blockSize);
+        if (payloadBytes == null || payloadByteCount < 0 ||
+            payloadByteCount > payloadBytes.Length ||
+            payloadByteCount > GetEncoderPayloadCapacityBytes(width, height, blockSize))
+            return false;
+
         int payloadStartBlock = GetEncoderPayloadStartRow(width, blockSize) * activeWidthBlocks;
 
         for (int i = 0; i < payloadByteCount; i++)
@@ -168,13 +140,40 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 #if !COMPILER_UDONSHARP
     public override int SymbolMode => SymbolModeMyCodec;
+    public override int GetPayloadStartRow(int width, int blockSize)
+        => GetEncoderPayloadStartRow(width, blockSize);
+
+    public override int GetPayloadCapacityBytes(int width, int height, int blockSize)
+        => GetEncoderPayloadCapacityBytes(width, height, blockSize);
+
+    public override int GetPayloadBlocksForBytes(int byteCount) => byteCount;
+
+    public override bool TryWriteFrame(Texture2D texture, int blockSize,
+        byte[] headerBytes, byte[] payloadBytes, out string error)
+    {
+        if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
+            return false;
+
+        int width = texture.width;
+        int height = texture.height;
+        Color32[] pixels = FrameRaster.CreateClearedPixels(width, height);
+        Luma4Raster.WriteBaseRegions(pixels, width, height, blockSize, headerBytes);
+        if (!WriteEncoderPayload(pixels, width, height, blockSize, payloadBytes, payloadBytes.Length))
+        {
+            error = "Payload does not fit the raster.";
+            return false;
+        }
+        FrameRaster.WriteEndMarker(pixels, width, height, blockSize);
+        texture.SetPixels32(pixels);
+        texture.Apply(false, false);
+        return true;
+    }
+
     public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
     public override Material GetDecodeMaterial(int index) => index == 0 ? byteDecodeMaterial : null;
 #endif
 }
 ```
-
-Keep the runtime path UdonSharp-compatible. Avoid generic methods, LINQ, reflection, and unsupported Unity APIs.
 
 ## 3. Write encoder logic {#3-write-encoder-logic}
 
@@ -217,34 +216,7 @@ If any of these disagree, the header can decode correctly while payload messages
 
 ## 4. Add codec options {#4-add-codec-options}
 
-Use codec option bytes for decode choices such as bit depth, refinement mode, or calibration mode.
-
-```csharp
-public override int GetEncoderCodecOptionByteCount()
-{
-    return 2;
-}
-
-public override int GetEncoderCodecOptionByte(int index)
-{
-    if (index == 0)
-        return mode;
-    if (index == 1)
-        return refine ? 1 : 0;
-
-    return 0;
-}
-```
-
-On decode, read them in `ApplyDecodeOptions()`:
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    int mode = ReadCodecOptionByte(0, 0);
-    bool refine = ReadCodecOptionFlag(1, false);
-}
-```
+MyCodec uses no options. If you add a mode, implement `GetEncoderCodecOptionByteCount()` and `GetEncoderCodecOptionByte(index)`, then enable `supportsNativeEncoderOptionBytes` on the prefab. Otherwise the native encoder uses `GetCodecOptionBytes()` instead. Read the same index with `ReadCodecOptionByte(index, fallback)` inside the **existing** `ApplyDecodeOptions()`. Do not replace its material and row assignments.
 
 ## 5. Write a decode shader {#5-write-a-decode-shader}
 
@@ -408,61 +380,11 @@ For method signatures, guards and lifecycle behavior, see [TSMPCodec Scripting A
 
 ## 7. Configure materials {#7-configure-materials}
 
-Create a material for each decode shader and assign it to your codec component.
-
-For native/editor material configuration:
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
-
-public override Material GetDecodeMaterial(int index)
-{
-    return index == 0 ? byteDecodeMaterial : null;
-}
-
-public override void ConfigureMaterials(CodecMaterialContext context)
-{
-    base.ConfigureMaterials(context);
-    SetFloatIfPresent(byteDecodeMaterial, "_MyCalibrationStartBlock", Luma4Raster.PayloadStartRow * context.FrameLayout.ActiveWidthBlocks);
-}
-#endif
-```
-
-For runtime decode, `ApplyDecodeOptions()` must set the selected material and runtime fields:
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    selectedDecodeMaterial = byteDecodeMaterial;
-    payloadStartRow = 5;
-    payloadBlockCount = byteCount;
-}
-```
+Create a material using `Hidden/TSMP/Decode MyCodec Bytes` from step 5. Assign it to `byteDecodeMaterial` on the handler prefab. Step 2 already selects this material and sets `payloadStartRow = 5` and `payloadBlockCount = byteCount`. No calibration pass is needed.
 
 ## 8. Implement editor/native frame writing {#8-implement-editornative-frame-writing}
 
-If your codec should encode in editor tools or native C# paths, implement `TryWriteFrame`.
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override bool TryWriteFrame(Texture2D texture, int blockSize, byte[] headerBytes, byte[] payloadBytes, out string error)
-{
-    if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
-        return false;
-
-    Color32[] pixels = FrameRaster.CreateClearedPixels(texture.width, texture.height);
-    Luma4Raster.WriteBaseRegions(pixels, texture.width, texture.height, blockSize, headerBytes);
-    WriteEncoderPayload(pixels, texture.width, texture.height, blockSize, payloadBytes, payloadBytes.Length);
-    FrameRaster.WriteEndMarker(pixels, texture.width, texture.height, blockSize);
-    texture.SetPixels32(pixels);
-    texture.Apply(false, false);
-    return true;
-}
-#endif
-```
-
-This path is separate from UdonSharp runtime encoding but should produce the same frame layout.
+The handler in step 2 already implements `TryWriteFrame`. Native Unity calls `TryWriteFrameBuffered`, which delegates to it by default. `ValidateRasterFrame` uses `GetPayloadCapacityBytes`, not `GetEncoderPayloadCapacityBytes`. Both must agree. At 640 × 360 and 8 px per block, there are 80 × 45 blocks. Rows 0–4 and the last row are reserved. The first payload block is 400 and 80 × 39 = **3,120 bytes** fit. Test 3,121 bytes as a rejection case.
 
 ## 9. Register the codec {#9-register-the-codec}
 
@@ -478,24 +400,7 @@ The encoder should never hard-code your codec type. It should call it through `T
 
 ## 10. Validate the codec {#10-validate-the-codec}
 
-Minimum validation:
-
-- Header bytes decode correctly.
-- Payload bytes round-trip exactly.
-- Payload capacity calculation matches real writable capacity.
-- Payload start row matches shader `_StartBlock`.
-- Codec option bytes arrive on the decoder.
-- CRC mismatch is reported when header pixels are corrupted.
-- Output is cleared when payload shrinks.
-- Unity editor path and UdonSharp runtime path produce compatible frames.
-
-Recommended first payload:
-
-```text
-00 01 02 03 04 05 06 07 08 09 FE FF
-```
-
-This catches byte order, clamping, zero handling, and high-value handling before testing real TSMP payloads.
+At 640 × 360, use a linear RGBA32 texture, no mipmaps, point sampling, block size 8. Write 3,120 bytes with `payload[i] = (byte)((i * 53 + 1) % 256)`. Blit to a linear 780 × 1 RGBA8 target using `_StartBlock=400`, `_ByteCount=3120`, `_OutputWidth=780`, `_OutputHeight=1` and `_FlipY=1`. Compare every byte, including the last one. This isolates the raster and shader; test a valid NetworkFrame separately.
 
 ## Common failure modes {#common-failure-modes}
 

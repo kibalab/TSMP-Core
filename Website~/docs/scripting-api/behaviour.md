@@ -17,15 +17,13 @@ This allows TSMP components to share one source shape while still compiling for 
 
 ## Static bridge methods {#static-bridge-methods}
 
-| Method | Use |
-| --- | --- |
-| `SetProgramVariable(...)` | Set a field on a Udon or Mono target. |
-| `GetProgramVariable(...)` | Read a field from a Udon or Mono target. |
-| `SendCustomEvent(...)` | Invoke an event/method on a Udon or Mono target. |
+The static helpers take a `Component` target without the SDK and a backing `UdonBehaviour` target in an UdonSharp build. Use direct access for fields on the same component.
 
-Use these methods when framework code must work with both Unity C# components and Udon behaviours.
-
-In ordinary custom components, prefer direct field access on `this`. Bridge calls are more useful for encoder, decoder, binding, and dispatch code.
+```text
+SetProgramVariable(target, fieldName, value)
+GetProgramVariable(target, fieldName)
+SendCustomEvent(target, methodName)
+```
 
 ## Logging helpers {#logging-helpers}
 

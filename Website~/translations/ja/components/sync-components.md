@@ -15,7 +15,7 @@ help:
 
 TSMP に送信するオブジェクトにこれらのコンポーネントを追加します。
 
-これらのコンポーネントのいずれかを追加、削除、または移動した後、`Apply Setup` を実行します。
+Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 
 ## 変換同期 {#transform-sync}
 
@@ -204,9 +204,7 @@ target: inspector.timeline
 `TSMPNetworkGameObjectToggle` は、TSMP RPC を切り替える単純な対話可能なオブジェクトとして使用します。
 :::
 
-`RPCTarget.All` を使用したループバック テストの場合、ローカルの切り替えはすぐに発生し、デコードされた切り替えはストリームの遅延後に再度発生する必要があります。
-
-これは、使用するペイロードが非常に少なく、遅延した RPC の動作を簡単に確認できるため、最初の機能テストとして推奨されます。
+`Target Object` に**別の**オブジェクトを指定し、RPC の受信側は有効にしておきます。ループバックでは `All` がローカルと受信時に一度ずつ表示を切り替えます。[Cube テスト](../getting-started/quickstart.md)。
 
 :::unity-inspector
 source: "@shared/inspector/main.json"

@@ -16,7 +16,7 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
     public override void TSMPBeforeEncode()
     {
-        isOpen = transform.localEulerAngles.y > 45f;
+        isOpen = Mathf.Abs(Mathf.DeltaAngle(0f, transform.localEulerAngles.y)) > 45f;
     }
 
     public override void OnTSMPVariableReceived()
@@ -51,7 +51,10 @@ public int health;
 
 ## 方向 {#direction}
 
-
+```csharp
+[TransSync("state", Direction = NetworkSyncDirection.SendReceive)]
+public int state;
+```
 
 | 方向 | 意味 |
 | --- | --- |
@@ -61,9 +64,14 @@ public int health;
 
 ## 条件付き有効化 {#conditional-enable}
 
+```csharp
+public bool sendVelocity = true;
 
+[TransSync("velocity", EnabledBy = nameof(sendVelocity))]
+public Vector3 velocity;
+```
 
-`EnabledBy` は、同じコンポーネント上のブール型フィールドを指します。 false の場合、変数はスキップされます。変数メッセージにフィールドがない場合、そのメッセージはペイロードから削除されます。
+Setup がバインディング生成時に `sendVelocity` を評価します。再生中に値を変えてもバインディングは増減しません。実行時の条件は[パックしたフィールド](custom-network-packed-data.md)に含めます。
 
 ## 受信補間 {#receive-interpolation}
 
@@ -79,4 +87,4 @@ public int health;
 
 ## セットアップ要件 {#setup-requirement}
 
-`[TransSync]` フィールドを追加、削除、または名前変更した後、`Apply Setup` を実行します。 TSMP は、アップロードされたワールドでのランタイム リフレクションの代わりに、生成されたバインディング テーブルを使用します。
+Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。

@@ -95,12 +95,4 @@ When using OBS:
 
 ## First transport test {#first-transport-test}
 
-Before synchronizing a complex avatar:
-
-1. Add `TSMPNetworkGameObjectToggle`.
-2. Verify the local toggle.
-3. Verify the delayed decoded toggle through the texture path.
-4. Add transform sync.
-5. Add higher-bandwidth sync components last.
-
-If the toggle does not arrive, fix transport and decoder status before adding more data.
+Repeat the [local Cube test](../getting-started/quickstart.md) on the [OBS return](obs-spout-loopback.md). Stop the return while the sender keeps changing. If the RX index still advances after buffers drain, the test is bypassing capture.

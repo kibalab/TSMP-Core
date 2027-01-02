@@ -1,14 +1,12 @@
 # `TSMPDecoder`
 
+`DecodeNow()` submits work. Read [diagnostics](#diagnostics) after completion, not immediately after calling it.
+
 ## Combined byte output {#combined-byte-output}
 
 `useCombinedByteOutput` defaults to `true`. In the predicted path, compatible codec shaders write the 56-byte decoded header and payload directly into the private RGBA8 readback target, removing the separate packing pass and intermediate payload write. The immutable source snapshot, header CRC validation, exact-length prediction check and same-snapshot fallback are unchanged. This does not change the wire datagram or guarantee a delivery rate.
 
 Shaders opt in by implementing both `_TSMPHeaderTex` and `_TSMPHeaderPixels`. Existing codecs without these properties keep the separate packing path. The switch is in Diagnostics > Advanced Decode. `combinedByteOutputCount` counts submissions, including predictions later rejected or retried; it is not a received-frame count. `ResetDecodeDiagnostics()` resets it.
-
-`TSMPDecoder` reads a TSMP texture, validates the header, asks the selected codec to recover payload bytes, and applies variable/RPC messages to bound behaviours.
-
-Use this page when wiring a custom receiver, reading diagnostics, or debugging why a frame was ignored.
 
 ## Component fields {#component-fields}
 
@@ -24,7 +22,7 @@ Use this page when wiring a custom receiver, reading diagnostics, or debugging w
 | `flipY` | Flips texture sampling for capture paths that invert the image. |
 | `useHeaderPayloadLayout` | Uses header payload metadata to size readback. Keep enabled for normal use. |
 | `payloadBytesOverride` | Manual payload byte count for test paths. |
-| `decodeSafetyMode` | Extra guards for malformed or partial frames. |
+| `decodeSafetyMode` | Select Off to apply data. Parse Only inspects messages without dispatch. |
 | `usePredictedReadback` | Default true. Use the previous validated configuration to attempt a combined header/payload readback. Manual layout and safety modes bypass it. |
 | `useCombinedByteOutput` | Default true. Capable codec shaders write directly to the combined header/payload readback target. |
 | `overlapReadbacks` | Default true. Allow up to two independently captured frames in flight; false limits admission to one. |
@@ -33,15 +31,7 @@ Use this page when wiring a custom receiver, reading diagnostics, or debugging w
 
 ## Header validation {#header-validation}
 
-The decoder rejects a frame before applying payload messages when:
-
-- Magic bytes are not TSMP.
-- Header size is not supported.
-- Major protocol version is not supported.
-- Header CRC does not match.
-- Payload size exceeds the available texture layout.
-
-CRC failures are logged as warnings. This helps identify capture corruption without applying bad data.
+[Header validation](frame-header.md#header-validation) precedes message dispatch, not necessarily GPU decoding. On CRC mismatch the decoder rejects the frame and rate-limits the warning.
 
 ## `DecodeNow()` {#decodenow}
 
@@ -86,7 +76,7 @@ Udon can inspect RenderTexture format and sRGB state, but other input types cons
 
 Format changes recreate idle storage. Allocation failures reject the decode and report `lastError`; the decoder never falls back to a changing source image.
 
-Snapshot texel storage per allocated slot is `width * height * bytesPerPixel`, with 4, 8 or 16 bytes for the formats above. Two 8-bit snapshots use about 7.03 MiB at 1280x720 or 63.28 MiB at 3840x2160, 75% less than two Float32 snapshots. These figures exclude other textures and driver overhead. Each accepted attempt still copies the full input once, even if CRC or duplicate checks later reject it. No CPU readback is added. Measure GPU copy cost on deployment hardware.
+Snapshot texel storage per allocated slot is `width * height * bytesPerPixel`, with 4, 8 or 16 bytes for the formats above. Two 8-bit snapshots use about 7.03 MiB at 1280x720 or 63.28 MiB at 3840x2160, one quarter of the storage of two Float32 snapshots (4 vs. 16 bytes per pixel). These figures exclude other textures and driver overhead. Each accepted attempt still copies the full input once, even if CRC or duplicate checks later reject it. No CPU readback is added. Measure GPU copy cost on deployment hardware.
 
 Changing or destroying `sourceTexture` after capture affects the next operation, not the current image. Disabling cancels all occupied slots, including callbacks delivered after re-enable; a cancelled slot cannot be reused until its request completes. Header, LUT preparation and payload use the same snapshot in both native and Udon paths. Custom codecs must treat the supplied image as read-only and must not retain it as a permanent frame copy. Application is not transactional.
 
@@ -109,15 +99,15 @@ The formula above is per slot; its numerical examples already include **two snap
 
 ## Frame window and ordering {#frame-window}
 
-With filtering enabled, compare the incoming index `N` with the last successfully applied index `P` of the current stream. The effective window is `W = max(1, frameWindowSize)`; changing it takes effect on the next header decision.
+With filtering enabled, compare the incoming index `N` with the last successfully parsed index `P` of the current stream. The effective window is `W = max(1, frameWindowSize)`; changing it takes effect on the next header decision.
 
-1. With no previously applied frame, or a different `StreamId`, accept the candidate without an order comparison.
+1. Without a previous baseline, or a different `StreamId`, accept the candidate without an order comparison.
 2. If `N == P`, skip the duplicate.
 3. Calculate `D = (N - P) modulo 2^32`. If `0 < D < 2^31`, accept it as newer, including natural counter wrap.
 4. Otherwise, accept `N == 0` when `P >= W` as an inferred restart.
 5. Skip other candidates as older/ambiguous. Exactly half the UInt32 range is ambiguous unless the zero restart exception applies.
 
-Acceptance here permits payload processing, not unconditional application. Only a successful network-frame application advances the remembered stream/index. A corrupt payload, cancelled operation or header/readback-only safety test does not establish a new baseline. Duplicate and older frames retain the existing `lastFrameValid=true` skip convention; they are counted separately by `skippedDuplicateFrameCount` and `skippedOutOfOrderFrameCount` and have a descriptive `lastError` status. They do not parse or dispatch payload messages, even if speculative byte decoding/readback has already completed.
+A successful parse advances the baseline, even with `Parse Only`. After switching to `Off`, send a **new frame**. With filtering enabled, replaying the same one counts as a duplicate. Header-only and readback-only tests do not advance the baseline. Skipped frames can report `lastFrameValid=true`; inspect `skippedDuplicateFrameCount`, `skippedOutOfOrderFrameCount` and `lastError`.
 
 For `W=256`: `100 -> 101 -> 100` skips the final 100; `255 -> 0` skips zero; `256 -> 0 -> 1` accepts the restart and continuation. `4294967295 -> 0` is a normal forward wrap regardless of the window. With `W=512`, `256 -> 0` is skipped. The window is a frame-count threshold, not a time interval, a sliding replay cache or a group of stored textures.
 
@@ -137,17 +127,9 @@ Resets the error-log budget, predicted-readback/fallback/combined-output counter
 
 ## Diagnostics {#diagnostics}
 
-| Member | Meaning |
-| --- | --- |
-| `lastFrameValid` | Last frame passed all decode stages. |
-| `lastHeaderValid` | Header was valid before payload decode. |
-| `lastError` | Last decoder error or warning text. |
-| `lastNetworkMessageCount` | Number of messages found in the decoded network frame. |
-| `lastAppliedVariableCount` | Number of variables applied to behaviours. |
-| `lastRpcCallCount` | Number of RPC messages dispatched. |
-| `lastCodecId` | Codec ID read from the last valid header. |
-| `lastFrameIndex` | Frame index read from the header. |
-| `lastPayloadBytes` | Payload byte count used by the decoder. |
+- `lastHeaderValid` also becomes false for a NetworkFrame smaller than 8 bytes, even if its CRC passes. `lastFrameValid` alone does not imply dispatch. Compare `lastFrameIndex` and `lastError`.
+- `lastPayloadSizeFromHeader`: declared bytes. `lastPayloadAvailableBytes`: bounded readable bytes. `lastByteTextureCapacityBytes`: texture capacity.
+- `lastNetworkMessageCount`: declared count. `lastAppliedVariableCount`: applied fields. `lastRpcCallCount`: parsed RPCs, not confirmed target invocations. Skips can leave earlier counts visible. A later malformed message does not undo earlier callbacks.
 
 ## Binding application {#binding-application}
 
@@ -165,7 +147,7 @@ When a variable message arrives, the decoder only applies it to matching binding
 ## Runtime rules {#runtime-rules}
 
 - A frame with a valid header but unknown codec ID is ignored.
-- `ReceiveInterpolation.None` on a target behaviour means received values are ignored for that behaviour.
+- `ReceiveInterpolationMode.None` on a target behaviour means received values are ignored for that behaviour.
 - RPC calls are event-like. Use repeat frames on the encoder if the transport drops frames.
 - Decoder logs important runtime failures because inspector fields are not visible in uploaded worlds.
 

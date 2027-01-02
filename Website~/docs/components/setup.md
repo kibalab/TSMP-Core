@@ -5,9 +5,7 @@ help:
 
 # TSMPSetup
 
-Use `TSMPSetup` to prepare a scene for TSMP.
-
-It connects the encoder, decoder, codec, render textures, network IDs, and generated binding data. The same controller prefab and inspector work with or without the VRChat SDK.
+Use `TSMPSetup` to choose which objects send data, where the image comes from and which codec reads it. Start with the [controller prefab](../getting-started/quickstart.md) to create the local references automatically.
 
 ## When you need it {#when-you-need-it}
 
@@ -113,7 +111,7 @@ Lock down manual IDs and custom references only after the basic stream works.
 
 | Symptom | Likely setup issue |
 | --- | --- |
-| Encoder runs but `payload=0` | No enabled TSMP network component was found within the configured binding scope. |
+| `payload=0` | In Udon, `clearAfterEncode` clears the pending message buffer and counters after output, not the texture. A zero TX counter alone does not mean the frame was empty. |
 | Decoder sees frames but applies nothing | Bindings do not match receiver components or receive interpolation is `None`. |
 | Luma4 is missing | Codec package or catalog was not imported/discovered. |
 | Data disappears after adding players | Payload capacity is too small for the new data set. |

@@ -5,23 +5,13 @@ help:
 
 # OBS and Spout loopback
 
-Loopback is useful for testing the real capture path on one machine.
-
-The expected result is delay, not instant response. For example, a sender-side avatar should move first, then the decoded avatar should follow after the OBS or capture delay.
+Use two distinct textures: **A** is the local encoder output, **B** is the image returned by OBS. First pass the [local loopback](../getting-started/quickstart.md) on A.
 
 ## Sender path {#sender-path}
 
-1. Assign the encoder output render texture.
-2. Display the TSMP output through the screen-space or camera output path.
-3. Send that visible output to Spout.
-4. Install an OBS Spout2 plugin if OBS does not already show a Spout source type.
-5. Add the Spout source in OBS.
-6. Select the TSMP sender from the Spout source settings.
-7. Make sure OBS is not scaling or filtering the TSMP region.
-
-OBS does not include a Spout source as a default built-in source. A common option is the OBS Spout2 plugin, which adds Spout input/output support to OBS.
-
-The OBS preview should show the full TSMP frame. If the preview crops the top header area, decoding will fail.
+1. In the Windows Unity sender, install KlakSpout (`jp.keijiro.klak.spout`). On `TSMPSpoutOutput`, assign the encoder and enable `Prefer Encoder Output` to share A directly.
+2. Install the Spout2 plugin for OBS. Add a Spout source and select the Unity sender.
+3. Match the canvas and output resolution to A. The preview must include the entire header without cropping, rescaling or color filters.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -31,67 +21,27 @@ target: inspector.spout
 
 ## Receiver path {#receiver-path}
 
-1. Feed the OBS output back into a texture source.
-2. Assign that texture to `TSMPDecoder`.
-3. Keep Luma4 settings compatible with the sender.
-4. Run `Apply Setup`.
-5. Watch `TSMPDebugCanvas`.
+For a local test, enable a separately named Spout output in OBS and route a Unity Spout receiver to a new RenderTexture B. Select the **OBS** sender, not Unity’s. For a streamed return, B is the video player’s output texture.
 
-Do not assign the original encoder render texture to the decoder when you are testing OBS. That bypasses the path you are trying to validate.
+Assign B under `TSMPSetup → Setup → Decoder Source Override`. Editing the decoder alone can silently reconnect A the next time Setup runs.
 
-## Recommended first test {#recommended-first-test}
+## 6. Verify the received value {#recommended-first-test}
 
 :::choice platform required
 ::case unity
-Use `TSMPNetworkGameObjectToggle`.
-
-Call `Interact()` from a button or script.
+Change `ChatChannel.outgoingText` during Play and watch `incomingText`.
 ::case vrchat
-Use `TSMPNetworkGameObjectToggle`.
-
-Use Interact on `TSMPNetworkGameObjectToggle`.
+Send a moving Transform from Unity. Feed the video player output to B in the world and observe a matching Transform with no local animation.
 :::
-
-With `RPCTarget.All`, the sender should toggle immediately. After the OBS delay, the decoded RPC should toggle again. This proves that RPC messages are surviving the texture path.
-
-If local toggle works but delayed toggle does not:
-
-- TX `rpc` should increase.
-- RX `rpc` should increase after the delay.
-- RX frame loss should stay low.
-- The receiver object must have the same network ID.
 
 ## Expected behaviour {#expected-behaviour}
 
-When loopback is working:
-
-- Encoder frame index increases.
-- Decoder frame index follows after delay.
-- Receiver-side transforms or avatars follow with the delay introduced by OBS.
-- CRC warnings do not appear.
-- Loss stays low.
-- Payload and message counts are non-zero when data is changing.
+Keep changing the input and interrupt **only the OBS return**. After buffered frames drain, TX should advance while RX stops. If both still advance, check whether B bypasses OBS. Restore the return and send a new value.
 
 ## If the receiver does not move {#if-the-receiver-does-not-move}
 
-Check:
-
-1. OBS is showing the TSMP image.
-2. OBS has a Spout source available through an installed plugin.
-3. The receiver input texture is the OBS output, not the encoder texture.
-4. The full TSMP frame is visible and not cropped.
-5. Decoder `header=yes` and `valid=yes`.
-6. Decoder `msg` is greater than zero.
-7. Receiver components are enabled and receive interpolation is not `None`.
-8. `Apply Setup` was run after adding the receiver component.
+Compare A with B. A missing header suggests cropping or the wrong source. If the header is valid, inspect [applied variables and bindings](../troubleshooting/index.md).
 
 ## If motion is delayed or choppy {#if-motion-is-delayed-or-choppy}
 
-Some delay is expected. Choppy motion usually means:
-
-- OBS or the receiver is dropping frames.
-- Encoder frame rate is higher than the transport can carry.
-- Payload is near capacity.
-- The receiver component is using `Discrete` mode where `Continuous` would look better.
-
-Use the debug canvas before changing visual settings.
+Compare frame indices during steady motion. If RX skips indices, check capture cadence and decoder load. If the indices advance regularly, try `Continuous` on components that support it. Interpolation cannot recover a missing event.

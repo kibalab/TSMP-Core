@@ -73,7 +73,7 @@ int MyCodecDecodeByte(int byteIndex)
 
 ## Output layout {#output-layout}
 
-각 output pixel은 네 byte를 저장합니다.
+픽셀 하나에 본문이 최대 4바이트 들어갑니다. 아래 계산식은 앞에 헤더가 없을 때의 식입니다. 헤더가 있으면 `TSMPReadOutputPrefix`로 본문 기준 `baseByte`를 구합니다.
 
 | Channel | Byte index |
 | --- | --- |

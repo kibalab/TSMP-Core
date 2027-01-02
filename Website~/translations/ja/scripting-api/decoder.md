@@ -1,14 +1,12 @@
 # `TSMPDecoder`
 
+`DecodeNow()` は処理を要求します。呼び出し直後ではなく完了後に[診断値](#diagnostics)を確認します。
+
 ## ヘッダーと本文の直接出力 {#combined-byte-output}
 
 `useCombinedByteOutput` の既定値は `true` です。予測経路では対応コーデックが復元済みの56バイトヘッダーと本文を専用の RGBA8 readback テクスチャへ直接出力し、別の結合パスと本文の中間出力を省きます。元画像のスナップショット、ヘッダー CRC 検証、長さの完全一致と同じ画像でのフォールバックは維持されます。送信データグラムは変わらず、一定の受信率を保証する機能ではありません。
 
 シェーダーが `_TSMPHeaderTex` と `_TSMPHeaderPixels` の両方を実装すると使用できます。未対応の既存コーデックは別の結合パスを使用します。比較用の設定は Diagnostics > Advanced Decode にあります。`combinedByteOutputCount` は投入回数であり、後から拒否・再処理された予測も含みます。受信フレーム数ではありません。`ResetDecodeDiagnostics()` でリセットします.
-
-`TSMPDecoder` は、TSMP テクスチャを読み取り、ヘッダーを検証し、選択されたコーデックにペイロード バイトを回復するように要求し、変数/RPC メッセージをバインドされた動作に適用します。
-
-このページは、カスタム レシーバーの配線、診断の読み取り、またはフレームが無視された理由のデバッグを行うときに使用します。
 
 ## コンポーネントフィールド {#component-fields}
 
@@ -24,7 +22,7 @@
 | `flipY` | 画像を反転するキャプチャ パスのテクスチャ サンプリングを反転します。 |
 | `useHeaderPayloadLayout` | ヘッダー ペイロード メタデータを使用してリードバックのサイズを決定します。通常の使用では有効にしておいてください。 |
 | `payloadBytesOverride` | テスト パスの手動ペイロード バイト数。 |
-| `decodeSafetyMode` | 変形したフレームまたは部分的なフレームのための追加のガード。 |
+| `decodeSafetyMode` | 適用には Off を選択します。Parse Only はメッセージ解析のみです。 |
 | `usePredictedReadback` | 既定 true。前回検証した設定でヘッダーと payload をまとめて読み取ります。手動レイアウトと安全モードでは使用しません。 |
 | `useCombinedByteOutput` | 既定 true。対応コーデックのシェーダーがヘッダー/payload の結合 readback テクスチャへ直接出力します。 |
 | `overlapReadbacks` | 既定 true。独立してキャプチャした最大2フレームを同時に処理し、false では1フレームのみ受理します。 |
@@ -33,15 +31,7 @@
 
 ## ヘッダーの検証 {#header-validation}
 
-次の場合、デコーダは payload メッセージを適用する前にフレームを拒否します。
-
-- マジックバイトはTSMPではありません。
-- ヘッダー サイズはサポートされていません。
-- メジャー プロトコル バージョンはサポートされていません。
-- ヘッダーの CRC が一致しません。
-- ペイロード サイズが利用可能なテクスチャ レイアウトを超えています。
-
-CRC エラーは警告として記録されます。これは、不正なデータを適用せずにキャプチャの破損を特定するのに役立ちます。
+メッセージ適用前に[ヘッダーを検証](frame-header.md#header-validation)します。GPU デコードは先に開始する場合があります。CRC 不一致ではフレームを破棄し、警告の頻度を制限します。
 
 ## `DecodeNow()` {#decodenow}
 
@@ -109,7 +99,7 @@ Udon は完了順序にかかわらず、要求オブジェクトでコールバ
 
 ## ウィンドウとフレーム順序 {#frame-window}
 
-フィルターが有効な場合、受信番号 `N` と現在のストリームで最後に適用に成功した番号 `P` を比較します。実効ウィンドウは `W = max(1, frameWindowSize)` です。変更は次のヘッダー判定から反映されます。
+フィルターが有効な場合、受信番号 `N` と現在のストリームで最後に解析に成功した番号 `P` を比較します。実効ウィンドウは `W = max(1, frameWindowSize)` です。変更は次のヘッダー判定から反映されます。
 
 1. 適用履歴がない場合、または `StreamId` が異なる場合は、順序を比較せず候補を許可します。
 2. `N == P` は重複として除外します。
@@ -117,7 +107,7 @@ Udon は完了順序にかかわらず、要求オブジェクトでコールバ
 4. それ以外でも `N == 0` かつ `P >= W` なら再開と推定して許可します。
 5. 残りは古い、または順序が不明なフレームとして除外します。UInt32 範囲のちょうど半分の差も、フレーム0の再開例外を除き拒否します。
 
-許可は payload 処理へ進むという意味で、無条件の適用ではありません。ネットワークフレームの適用成功時だけ基準ストリームと番号を更新します。壊れた payload、取り消した要求、ヘッダー/readback 専用安全モードでは基準を更新しません。重複・逆順で除外した場合は従来の重複処理と同様に `lastFrameValid=true` です。`skippedDuplicateFrameCount` と `skippedOutOfOrderFrameCount` に別々に集計し、`lastError` に状態を表示します。推測したバイトデコード・readback が完了済みでも payload メッセージの解析・実行は行いません。
+`Parse Only` でも解析が成功すると基準番号が更新されます。`Off` に戻したら**新しいフレーム**を送信します。フィルター有効時に同じフレームを再生すると重複扱いです。ヘッダーまたは読み戻しだけのテストでは基準番号を更新しません。スキップでも `lastFrameValid=true` になり得るため、`skippedDuplicateFrameCount`、`skippedOutOfOrderFrameCount`、`lastError` を確認します。
 
 `W=256` では `100 -> 101 -> 100` の最後の100を除外し、`255 -> 0` は拒否、`256 -> 0 -> 1` は再開と後続フレームとして許可します。`4294967295 -> 0` はウィンドウによらず正常な周回です。`W=512` では `256 -> 0` を拒否します。ウィンドウはフレーム数のしきい値であり、時間、スライディング履歴、保存するテクスチャの集合ではありません。
 
@@ -137,17 +127,9 @@ public void ResetDecodeDiagnostics()
 
 ## 診断 {#diagnostics}
 
-| メンバー | 意味 |
-| --- | --- |
-| `lastFrameValid` | 最後のフレームはすべてのデコード ステージを通過しました。 |
-| `lastHeaderValid` | ヘッダーはペイロードをデコードする前に有効でした。 |
-| `lastError` | 最後のデコーダ エラーまたは警告テキスト。 |
-| `lastNetworkMessageCount` | デコードされたネットワーク フレーム内で見つかったメッセージの数。 |
-| `lastAppliedVariableCount` | 動作に適用される変数の数。 |
-| `lastRpcCallCount` | ディスパッチされた RPC メッセージの数。 |
-| `lastCodecId` | 最後の有効なヘッダーから読み取られたコーデック ID。 |
-| `lastFrameIndex` | ヘッダーから読み取られるフレーム インデックス。 |
-| `lastPayloadBytes` | デコーダによって使用されるペイロードのバイト数。 |
+- `lastHeaderValid` は CRC が正しくても NetworkFrame が 8 バイト未満なら偽です。`lastFrameValid` だけでは適用を判断できません。`lastFrameIndex` と `lastError` も確認します。
+- `lastPayloadSizeFromHeader` は宣言長、`lastPayloadAvailableBytes` は読み取り可能な長さ、`lastByteTextureCapacityBytes` はテクスチャ容量です。
+- `lastNetworkMessageCount` は宣言件数、`lastAppliedVariableCount` は適用したフィールド数、`lastRpcCallCount` は呼び出し成功数ではなく解析した RPC 数です。スキップ時は前の値が残ることがあります。後続メッセージの不正で実行済みコールバックは取り消されません。
 
 ## 製本申請書 {#binding-application}
 
@@ -165,7 +147,7 @@ public void ResetDecodeDiagnostics()
 ## ランタイムルール {#runtime-rules}
 
 - ヘッダーは有効だがコーデック ID が不明なフレームは無視されます。
-- ターゲット動作の `ReceiveInterpolation.None` は、その動作では受信した値が無視されることを意味します。
+- ターゲット動作の `ReceiveInterpolationMode.None` は、その動作では受信した値が無視されることを意味します。
 - RPC 呼び出しはイベントのようなものです。トランスポートがフレームをドロップする場合は、エンコーダでリピート フレームを使用します。
 - アップロードされたワールドではインスペクター フィールドが表示されないため、デコーダーは重要な実行時エラーをログに記録します。
 

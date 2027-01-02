@@ -1,8 +1,6 @@
 # コーデック実装ガイド
 
-このガイドでは、C# ハンドラー、エンコーダー ロジック、デコード シェーダー、マテリアル、パッケージ メタデータ、検証など、コーデックの実装全体について説明します。
-
-このページは[カスタムコーデック](./custom-codec.md)を読んでからご利用ください。そのページではパッケージレベルの契約について説明しています。このページでは、通常バグの原因となる実装の詳細について説明します。
+1 バイトをグレーの 1 ブロックに書くテスト用の `MyCodec` を作ります。テクスチャの直接テスト向けです。非可逆圧縮の映像では隣り合う輝度を区別できない場合があります。
 
 ## 実装順序 {#implementation-order}
 
@@ -41,8 +39,6 @@ TSMPDecoder
 
 ## パッケージレイアウト {#package-layout}
 
-ランタイム コード、シェーダー、マテリアル、プレハブ、サンプルをまとめたパッケージ レイアウトを使用します。
-
 ```text
 com.example.tsmp.codec.mycodec/
   package.json
@@ -59,53 +55,24 @@ com.example.tsmp.codec.mycodec/
   Samples/
 ```
 
-パッケージはコアに依存する必要があります。
-
-```json
-"dependencies": {
-  "com.kibalab.tsmp.core": "0.3.0-beta.2"
-}
-```
-
-この例には Core **0.3.0-beta.2** で追加された準備 API が必要です。Core 0.2.0 と 0.3.0-beta.1 にはこの API がありません。依存コーデックより先に対応する Core をインストールし、コーデックを公開する前に実際の配布パッケージの組み合わせを検証してください。
+[package.json](codec-package-definition.md#package-identity)
 
 :::choice platform required
 ::case unity
-UPM パッケージの依存関係は範囲や Git URL ではなくバージョン文字列です。ローカル/ディスクまたは Git インストールでは、**プロジェクト**に対応 Core も直接指定します。この manifest だけでは GitHub 上の場所を見つけません。
+UPM: `dependencies` で Core のバージョンを固定します。ローカルプロジェクトから Core と依存先を解決できるようにします。
 ::case vrchat
-`vpmDependencies` にも `"com.kibalab.tsmp.core": ">=0.3.0-beta.2"` を指定します。VPM は登録されたリポジトリから範囲を解決します。ベータ選択時には試験版表示を有効にします。
+VPM: `vpmDependencies` で Core の対応範囲を指定します。ランタイムアセンブリに UdonSharp のアセンブリ定義を追加します。
 :::
-
-準備マテリアル不足時の fallback はコンパイル後の動作であり、旧基底クラスで新コーデックをコンパイルする互換機能ではありません。新 API を使わない既存コーデックは、以前に検証した最小バージョンを維持できます。
-
-[Unity package manifest](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-manifestPkg.html)、[VPM のバージョンと範囲](https://vcc.docs.vrchat.com/vpm/packages/#versions-and-ranges)を参照してください。
 
 ## 1. シンボル モデルを選択します {#1-choose-the-symbol-model}
 
-各エンコードされたブロックが伝送するビット数を定義します。
+`codecId`（UInt16）はハンドラー、`SymbolMode`（byte）はブロックの表現を指定します。どちらも 0 は Luma4 用です。例ではプレハブの ID とコード内のモードにそれぞれ 128 を使います。正式な割り当てではないため既存の ID と照合します。独自ペイロードでも 56 バイトのヘッダーは Luma4 が読むため、Luma4 を残します。
 
-例:
-
-| モデル | 意味 |
-| --- | --- |
-| 4ビットの輝度 | ペイロード バイトごとに 2 ブロック。 |
-| 8ビットカラーインデックス | ペイロード バイトごとに 1 ブロック。 |
-| NビットRGBシンボル | `ceil(payloadBits / N)` はブロックします。 |
-
-選ぶ：
-
-- 安定したシンボル モードの整数。
-- 安定した `codecId`。
-- コーデックにキャリブレーション ブロックが必要かどうか。
-- コーデック オプションが必要かどうか。
-
-フレーム ヘッダーには、最大 5 つのコーデック オプション バイトがあります。
-
-リリース後も `codecId` とシンボル モードを安定させてください。いずれかの値を変更すると、そのコーデックのワイヤ形式が変更されます。
+ヘッダー幅も確認します。56 バイトには Luma4 で 112 ブロック必要なので、3 行なら 1 行に最低 38 ブロック必要です。ブロックサイズ 8 の場合、幅 296 px は 37 ブロックなので 304 px 以上にします。
 
 ## 2. C# ハンドラーを実装する {#2-implement-the-c-handler}
 
-`TSMPCodec` サブクラスを作成します。
+以下のクラス全体を `TSMPCodecMyCodec.cs` として保存します。末尾のネイティブ書き込み処理もクラスに含まれます。
 
 ```csharp
 using K13A.TSMP;
@@ -146,6 +113,11 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
         int payloadByteCount)
     {
         int activeWidthBlocks = GetEncoderActiveWidthBlocks(width, blockSize);
+        if (payloadBytes == null || payloadByteCount < 0 ||
+            payloadByteCount > payloadBytes.Length ||
+            payloadByteCount > GetEncoderPayloadCapacityBytes(width, height, blockSize))
+            return false;
+
         int payloadStartBlock = GetEncoderPayloadStartRow(width, blockSize) * activeWidthBlocks;
 
         for (int i = 0; i < payloadByteCount; i++)
@@ -168,13 +140,40 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 #if !COMPILER_UDONSHARP
     public override int SymbolMode => SymbolModeMyCodec;
+    public override int GetPayloadStartRow(int width, int blockSize)
+        => GetEncoderPayloadStartRow(width, blockSize);
+
+    public override int GetPayloadCapacityBytes(int width, int height, int blockSize)
+        => GetEncoderPayloadCapacityBytes(width, height, blockSize);
+
+    public override int GetPayloadBlocksForBytes(int byteCount) => byteCount;
+
+    public override bool TryWriteFrame(Texture2D texture, int blockSize,
+        byte[] headerBytes, byte[] payloadBytes, out string error)
+    {
+        if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
+            return false;
+
+        int width = texture.width;
+        int height = texture.height;
+        Color32[] pixels = FrameRaster.CreateClearedPixels(width, height);
+        Luma4Raster.WriteBaseRegions(pixels, width, height, blockSize, headerBytes);
+        if (!WriteEncoderPayload(pixels, width, height, blockSize, payloadBytes, payloadBytes.Length))
+        {
+            error = "Payload does not fit the raster.";
+            return false;
+        }
+        FrameRaster.WriteEndMarker(pixels, width, height, blockSize);
+        texture.SetPixels32(pixels);
+        texture.Apply(false, false);
+        return true;
+    }
+
     public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
     public override Material GetDecodeMaterial(int index) => index == 0 ? byteDecodeMaterial : null;
 #endif
 }
 ```
-
-ランタイム パスは UdonSharp と互換性のあるものにしてください。ジェネリック メソッド、LINQ、リフレクション、およびサポートされていない Unity API は避けてください。
 
 ## 3. エンコーダロジックの書き込み {#3-write-encoder-logic}
 
@@ -217,34 +216,7 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 ## 4. コーデック オプションを追加する {#4-add-codec-options}
 
-ビット深度、リファインメント モード、キャリブレーション モードなどのデコードの選択には、コーデック オプション バイトを使用します。
-
-```csharp
-public override int GetEncoderCodecOptionByteCount()
-{
-    return 2;
-}
-
-public override int GetEncoderCodecOptionByte(int index)
-{
-    if (index == 0)
-        return mode;
-    if (index == 1)
-        return refine ? 1 : 0;
-
-    return 0;
-}
-```
-
-デコード時に、`ApplyDecodeOptions()` で読み取ります。
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    int mode = ReadCodecOptionByte(0, 0);
-    bool refine = ReadCodecOptionFlag(1, false);
-}
-```
+MyCodec はオプションを使いません。モードを追加する場合は `GetEncoderCodecOptionByteCount()` と `GetEncoderCodecOptionByte(index)` を実装し、プレハブの `supportsNativeEncoderOptionBytes` を有効にします。無効の場合は通常の Unity で `GetCodecOptionBytes()` が使われます。**既存の** `ApplyDecodeOptions()` のマテリアルと行の設定を残し、`ReadCodecOptionByte(index, fallback)` で同じ位置を読みます。
 
 ## 5. デコードシェーダーを作成する {#5-write-a-decode-shader}
 
@@ -408,61 +380,11 @@ Luma4 の基準シンボルは16個なので、テーブルは16×1です。有�
 
 ## 7. マテリアルを構成する {#7-configure-materials}
 
-各デコード シェーダのマテリアルを作成し、それをコーデック コンポーネントに割り当てます。
-
-ネイティブ/エディターマテリアル構成の場合:
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
-
-public override Material GetDecodeMaterial(int index)
-{
-    return index == 0 ? byteDecodeMaterial : null;
-}
-
-public override void ConfigureMaterials(CodecMaterialContext context)
-{
-    base.ConfigureMaterials(context);
-    SetFloatIfPresent(byteDecodeMaterial, "_MyCalibrationStartBlock", Luma4Raster.PayloadStartRow * context.FrameLayout.ActiveWidthBlocks);
-}
-#endif
-```
-
-ランタイム デコードの場合、`ApplyDecodeOptions()` は選択したマテリアルとランタイム フィールドを設定する必要があります。
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    selectedDecodeMaterial = byteDecodeMaterial;
-    payloadStartRow = 5;
-    payloadBlockCount = byteCount;
-}
-```
+手順 5 の `Hidden/TSMP/Decode MyCodec Bytes` でマテリアルを作り、プレハブの `byteDecodeMaterial` に割り当てます。手順 2 でマテリアルの選択と `payloadStartRow = 5`、`payloadBlockCount = byteCount` の設定は済んでいます。補正パスは不要です。
 
 ## 8. エディタ/ネイティブフレーム書き込みの実装 {#8-implement-editornative-frame-writing}
 
-コーデックがエディター ツールまたはネイティブ C# パスでエンコードする必要がある場合は、`TryWriteFrame` を実装します。
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override bool TryWriteFrame(Texture2D texture, int blockSize, byte[] headerBytes, byte[] payloadBytes, out string error)
-{
-    if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
-        return false;
-
-    Color32[] pixels = FrameRaster.CreateClearedPixels(texture.width, texture.height);
-    Luma4Raster.WriteBaseRegions(pixels, texture.width, texture.height, blockSize, headerBytes);
-    WriteEncoderPayload(pixels, texture.width, texture.height, blockSize, payloadBytes, payloadBytes.Length);
-    FrameRaster.WriteEndMarker(pixels, texture.width, texture.height, blockSize);
-    texture.SetPixels32(pixels);
-    texture.Apply(false, false);
-    return true;
-}
-#endif
-```
-
-このパスは UdonSharp ランタイム エンコーディングとは別のものですが、同じフレーム レイアウトを生成する必要があります。
+手順 2 のクラスに `TryWriteFrame` が含まれています。通常の Unity が呼ぶ `TryWriteFrameBuffered` は既定でこのメソッドに委譲します。`ValidateRasterFrame` が参照するのは `GetEncoderPayloadCapacityBytes` ではなく `GetPayloadCapacityBytes` です。両方の値を揃えます。640 × 360、8 px なら 80 × 45 ブロックです。行 0～4 と最終行を除くと、開始ブロックは 400、容量は 80 × 39 = **3,120 バイト**です。3,121 バイトを拒否することも確認します。
 
 ## 9. コーデックを登録する {#9-register-the-codec}
 
@@ -478,24 +400,7 @@ public override bool TryWriteFrame(Texture2D texture, int blockSize, byte[] head
 
 ## 10. コーデックを検証する {#10-validate-the-codec}
 
-最低限の検証:
-
-- ヘッダー バイトは正しくデコードされます。
-- ペイロードバイトは正確に往復します。
-- ペイロード容量の計算は実際の書き込み可能容量と一致します。
-- ペイロード開始行はシェーダ `_StartBlock` と一致します。
-- コーデック オプション バイトがデコーダに到着します。
-- ヘッダー ピクセルが破損している場合、CRC 不一致が報告されます。
-- ペイロードが縮小すると出力はクリアされます。
-- Unity エディターのパスと UdonSharp ランタイム パスは互換性のあるフレームを生成します。
-
-推奨される最初のペイロード:
-
-```text
-00 01 02 03 04 05 06 07 08 09 FE FF
-```
-
-これにより、実際の TSMP ペイロードをテストする前に、バイト オーダー、クランプ、ゼロ処理、高値処理が捕捉されます。
+640 × 360 のリニア RGBA32 テクスチャでミップマップを切り、ポイントサンプリング、ブロックサイズ 8 を使います。`payload[i] = (byte)((i * 53 + 1) % 256)` で 3,120 バイトを生成します。`_StartBlock=400`、`_ByteCount=3120`、`_OutputWidth=780`、`_OutputHeight=1`、`_FlipY=1` でリニア 780 × 1 RGBA8 の出力に Blit します。最後のバイトまで照合します。ここで確認するのはラスターとシェーダーだけです。有効な NetworkFrame も別途テストします。
 
 ## 一般的な障害モード {#common-failure-modes}
 

@@ -1,6 +1,6 @@
 # Codec validation
 
-Validate a custom codec before using it in a world. A codec can compile and still fail after camera capture, scaling, readback, or package import.
+Compare decoded bytes before testing a camera or video encoder. [MyCodec](codec-implementation.md#10-validate-the-codec) gives a deterministic 3,120-byte input and output layout.
 
 ## Basic checks {#basic-checks}
 

@@ -1,8 +1,6 @@
 # 프레임 포맷
 
-TSMP는 하나의 바이너리 프레임을 인코딩 텍스처에 씁니다. 코덱은 바이트가 픽셀이 되는 방식을 정하고, 프레임 포맷은 그 바이트의 의미를 정합니다.
-
-일반 사용자는 프레임 포맷을 직접 수정할 필요가 없습니다. 하지만 CRC 오류, 페이로드 용량, 메시지 수, 커스텀 코덱을 디버깅할 때 구조를 이해하면 도움이 됩니다.
+이미지에는 56바이트 헤더와 `PayloadSize`바이트의 본문이 들어갑니다. 그림은 실제 픽셀 행이 아니라 논리적인 바이트 순서를 나타냅니다.
 
 ## 전체 프레임 {#whole-frame}
 
@@ -118,14 +116,10 @@ RPC-only frame은 유효합니다. 즉 variable state가 바뀌지 않은 프레
 
 ## 디버깅할 때 볼 것 {#what-to-check-when-debugging}
 
-- Frame index가 바뀌면 송신자가 프레임을 만들고 있습니다.
-- Payload size가 0이면 동기화 데이터가 쓰이지 않았습니다.
-- CRC가 실패하면 텍스처 경로가 픽셀을 바꾸거나 잘못된 영역을 읽고 있습니다.
-- Message count가 예상보다 낮으면 setup binding이나 payload capacity를 확인해야 합니다.
-- TX에는 RPC가 있는데 RX에는 없다면 frame loss와 duplicate-frame 처리를 확인하세요.
+Udon의 `clearAfterEncode`는 출력 후 텍스처가 아니라 대기 중인 메시지 버퍼와 카운터를 초기화합니다. TX가 0이라고 해서 빈 프레임이었다는 뜻은 아닙니다.
+
+수신 측에서 헤더의 `PayloadSize`를 확인합니다. 카운터를 해석하기 전에 [새 프레임인지 확인](../troubleshooting/index.md#quick-diagnosis-order)하세요.
 
 ## 호환성 메모 {#compatibility-notes}
 
-Header size는 56바이트로 고정되어 있습니다. Reserved bytes는 이후 호환성을 위해 유지되며 현재 encoder는 0으로 써야 합니다.
-
-현재 wire format에는 payload copy와 FEC가 없습니다. 현재 프레임은 하나의 payload body만 운반합니다.
+56바이트 헤더의 44~49번 바이트는 예약 영역으로 0을 씁니다. NetworkFrame 1.1은 타입 16 필드가 있음을 나타냅니다. 압축한 포즈는 1.0에서도 RawBytes로 전송할 수 있습니다.

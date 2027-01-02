@@ -67,6 +67,8 @@ A view's `length` is in bytes; `valueType` is the wire `NetworkValueType` for a 
 
 The key is the sender's Network ID plus the unsigned wire hash. **Copy Shader Lookup** supplies the HLSL expression for a configured binding. Without a receiver binding, compute the hash in C# with `StableHash.VariableHash(behaviour.GetType(), fieldName, transSyncKey)`. It hashes the full behaviour type name, a dot and the TransSync key (or field name when the key is empty). Do not use `Shader.PropertyToID` or store the hash in a float: it may lose low bits. Use a `uint`, such as `0xFEDCBA98u`.
 
+For the [StageLightSync example](../developer/compression.md#example), `K13A.TSMP.Examples.StageLightSync.positions` hashes to `0x484E2C4Bu`. Moving the class out of its namespace changes that value.
+
 ## Lifetime and cost {#lifetime-and-cost}
 
 SendOnChange omissions keep the last value; duplicate entries in one frame use the last entry. Changing streams or accepting a frame-number restart clears prior fields. Filtered, rejected and diagnostic safety-mode frames do not publish. Turning off the decoder or switching channels releases the previous data.

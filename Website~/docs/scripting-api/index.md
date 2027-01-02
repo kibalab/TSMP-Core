@@ -1,16 +1,6 @@
 # Scripting API overview
 
-This section is a reference for public TSMP scripting APIs.
-
-Use it when writing:
-
-- A custom `TSMPNetworkBehaviour`.
-- A packed `[TransSync]` component.
-- A TSMP RPC interaction.
-- A codec handler.
-- Tests or tools that inspect frame data.
-
-For tutorial-style explanations, read the Developer section first. This section focuses on names, fields, methods, and usage rules.
+[Write a field](transsync.md) · [Send an event](network-behaviour.md#example-rpc) · [Read a value in HLSL](shader-receive.md)
 
 ## Main namespaces {#main-namespaces}
 
@@ -49,7 +39,7 @@ using UnityEngine;
 
 ## Search tips {#search-tips}
 
-Use the search box for exact identifiers such as `SendTransRPC`, `TransSync`, `FrameHeader`, `NetworkValueType`, `codecId`, or `payloadBytes`. API pages repeat important names in headings and tables so they can be found from either the component name or the member name.
+Search by identifier: `SendTransRPC` for events, `VariableHash` for field matching or `TryValidate` for the frame header.
 
 ## UdonSharp note {#udonsharp-note}
 

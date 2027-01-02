@@ -16,7 +16,7 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
     public override void TSMPBeforeEncode()
     {
-        isOpen = transform.localEulerAngles.y > 45f;
+        isOpen = Mathf.Abs(Mathf.DeltaAngle(0f, transform.localEulerAngles.y)) > 45f;
     }
 
     public override void OnTSMPVariableReceived()
@@ -71,7 +71,7 @@ public bool sendVelocity = true;
 public Vector3 velocity;
 ```
 
-`EnabledBy` points to a boolean field on the same component. When false, the variable is skipped. If a variable message would have no fields, it is removed from the payload.
+Setup reads `sendVelocity` when building the binding table. A change during Play does not add or remove a binding. For a runtime gate, encode the choice in a [packed field](custom-network-packed-data.md).
 
 ## Receive interpolation {#receive-interpolation}
 
@@ -87,4 +87,4 @@ Custom components can use `GetReceiveInterpolationStep()` to drive their own smo
 
 ## Setup requirement {#setup-requirement}
 
-After adding, removing, or renaming `[TransSync]` fields, run `Apply Setup`. TSMP uses generated binding tables instead of runtime reflection in uploaded worlds.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.

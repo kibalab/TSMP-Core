@@ -6,16 +6,11 @@ Users should see imported codecs in the Setup Codec tab without manually searchi
 
 ## Catalog fields {#catalog-fields}
 
-| Field | Purpose |
-| --- | --- |
-| `packageName` | Package ID that owns the catalog, such as `com.kibalab.tsmp.codec.example`. |
-| `codecPrefabs` | Prefabs that contain a `TSMPCodec` component. |
-| `displayName` | Human-readable codec package name when provided. |
-| `author` | Read-only author text shown by Setup. |
-| `description` | Read-only package description shown by Setup. |
-| `version` | Package version shown for diagnostics. |
+Use `Assets → Create → TSMP → Codec Catalog`. The asset has three fields. Author and description come from package metadata.
 
-Exact metadata comes from package data when available. The catalog should remain small and stable so Setup can scan it quickly.
+- `packageName`: `com.example.tsmp.codec.mycodec`
+- `packageJson`: `package.json` (`TextAsset`)
+- `codecPrefabs`: `TSMPCodecMyCodec.prefab` → `TSMPCodecMyCodec` (`TSMPCodec[]`)
 
 ## Setup discovery flow {#setup-discovery-flow}
 
@@ -38,4 +33,4 @@ Exact metadata comes from package data when available. The catalog should remain
 | --- | --- |
 | Codec does not appear | The package contains a catalog asset and the prefab reference is assigned. |
 | Metadata is empty | The package has readable package data and catalog `packageName` matches it. |
-| Wrong codec selected | Run `Refresh Codecs`, select the intended codec, then run `Apply Setup`. |
+| Wrong codec selected | `TSMPSetup → Codec → Refresh Codecs` |

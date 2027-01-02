@@ -9,37 +9,16 @@ Most users should install the default `TSMP` package from the VPM repository. It
 
 ## Default package {#default-package}
 
-`com.kibalab.tsmp` installs the normal TSMP set for a VRChat world.
-
-Use this when you are starting a project or following the quickstart. It is the least error-prone option because Core and Luma4 are installed together.
+The VPM bundle `com.kibalab.tsmp` installs Core and Luma4 together. For UPM, follow [Installation](installation.md) instead.
 
 ## Core package {#core-package}
 
-`com.kibalab.tsmp.core` contains the scene components and shared runtime:
-
-- `TSMPSetup`
-- `TSMPEncoder`
-- `TSMPDecoder`
-- `TSMPDebugCanvas`
-- TSMP network sync components
-- Binding and protocol runtime
-- Debug and streaming helpers
-- Shared codec base code used by Luma4
-
-Core depends on the default codec package through the normal TSMP distribution because Luma4 is the standard setup path.
+`com.kibalab.tsmp.core` provides Setup, the encoder, decoder, network components and diagnostics. Its package dependency is `com.kibalab.tsmp.compression.andc`, which installs `com.kibalab.andc`. Installing these packages does not enable compression on your fields.
 
 ## Luma4 codec package {#luma4-codec-package}
 
-`com.kibalab.tsmp.codec.luma4` contains the default codec, materials, shaders, prefabs, and samples used by the standard setup.
-
-If you are starting a new project, use Luma4 first. Change advanced texture settings only after you have confirmed the scene works with the default path.
+`com.kibalab.tsmp.codec.luma4` depends on Core, not the reverse. Keep the Luma4 handler (ID 0) on the decoder even when another codec encodes the payload: it reads the header.
 
 ## Samples {#samples}
 
-Samples are provided inside the relevant packages instead of a separate samples package. The main starting point is:
-
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-Use the prefab path above when TSMP is installed as packages.
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`

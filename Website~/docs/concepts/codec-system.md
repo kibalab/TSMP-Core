@@ -1,19 +1,10 @@
 # Codec selection
 
-A codec controls how TSMP bytes are represented as pixels.
-
-The protocol defines the header and payload meaning. The codec defines the visual representation used to carry those bytes through the texture path.
+A raster codec controls how much data fits into an image. A field compressor controls how many bytes a value needs. Changing one does not change the other.
 
 ## Luma4 {#luma4}
 
-Luma4 is the default codec included with TSMP. It is the baseline path used by the sample prefab and the recommended first choice for setup and troubleshooting.
-
-Use Luma4 when:
-
-- You are setting up TSMP for the first time.
-- You need a stable reference path before changing capture settings.
-- You are debugging whether a problem is in the scene setup or the transport path.
-- You want the sample prefab and default setup to match your scene exactly.
+At 640 × 360 with 8 px blocks, the grid is 80 × 45. Subtract five rows before the payload and one end row: 80 × 39 blocks remain. [Luma4](../codecs/overview.md) uses two blocks per byte, so the payload capacity is **1,560 B**, including network message headers.
 
 ## Luma4 in setup {#luma4-in-setup}
 
@@ -22,7 +13,7 @@ Use Luma4 when:
 1. Confirm the Luma4 package is installed.
 2. Click `Refresh Codecs`.
 3. Confirm the codec prefab and catalog assets are present.
-4. Click `Apply Setup`.
+4. Keep the Luma4 handler on the decoder for headers.
 
 Sender and receiver must use compatible Luma4 settings. A codec mismatch can still produce visible pixels, but the decoder may read the wrong blocks or wrong byte values.
 

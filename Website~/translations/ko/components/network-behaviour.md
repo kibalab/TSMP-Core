@@ -20,7 +20,7 @@ ID 할당과 갱신은 `TSMPSetup`을 사용하세요. 고정 mapping이 꼭 필
 
 - 같은 stream을 공유하는 active TSMP network behaviour 사이에서 ID는 고유해야 합니다.
 - Sender와 receiver가 같은 ID를 사용해야 합니다.
-- Component를 추가, 삭제, 이동한 뒤에는 `Apply Setup`을 다시 실행해야 합니다.
+- Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 - 두 behaviour가 같은 network ID를 공유하면 receiver가 잘못된 object에 데이터를 적용하거나 message를 무시할 수 있습니다.
 
 Manual ID는 고급 옵션으로 취급하세요. Inspector는 실수로 바꾸는 것을 막기 위해 기본적으로 필드를 잠급니다.
@@ -82,7 +82,7 @@ TSMP는 component와 GameObject active state를 기본 on/off switch로 사용�
 - GameObject를 비활성화하면 그 위의 모든 TSMP behaviour가 멈춥니다.
 - 동기화 object를 추가, 제거, 구조적으로 이동한 경우 setup을 다시 실행하세요.
 
-일시적인 런타임 enable/disable은 encode와 receive 중에 반영됩니다. 영구적인 씬 구조 변경은 `Apply Setup`을 다시 실행해야 합니다.
+런타임에는 바인딩을 다시 만들지 않고 컴포넌트를 켜거나 끌 수 있습니다.
 
 ## RPC 보내기 {#sending-an-rpc}
 

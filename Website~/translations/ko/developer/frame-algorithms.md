@@ -1,30 +1,19 @@
 # Frame and payload algorithms
 
-여기서는 runtime data flow를 높은 수준에서 설명합니다. Encoder/decoder 변경을 검토하거나, test를 추가하거나, 왜 frame message가 예상보다 적은지 디버깅할 때 유용합니다.
+인코딩을 요청해도 항상 프레임이 생성되지는 않습니다. 자동 전송은 다음 순서로 데이터를 기록합니다.
 
 ## Encoder frame flow {#encoder-frame-flow}
 
 ```text
 EncodeNow
-  -> active TSMPNetworkBehaviour targets 수집
-  -> network payload 시작
-  -> 각 behaviour:
-       TSMPBeforeEncode 호출
-       enabled TransSync fields 기록
-       비어 있는 VariableState message 취소
-  -> queued RPC messages 기록
-  -> message count patch
-  -> CRC가 포함된 frame header 기록
-  -> codec에 header/payload를 output texture로 그리도록 요청
+  → NetworkFrame header
+  → up to one pending TransRPC
+  → TSMPBeforeEncode → eligible fields → omit empty VariableState
+  → no messages? stop without advancing frameIndex
+  → finalize message count → frame header + CRC32 → raster output
 ```
 
-중요한 동작:
-
-- 빈 `VariableState` message는 rollback됩니다.
-- RPC-only frame은 유효합니다.
-- Queued RPC는 여러 frame에 반복될 수 있습니다.
-- 현재 wire format에는 payload copy와 FEC가 없습니다.
-- 선택한 codec이 payload start row, capacity, symbol mode, option bytes를 제공합니다.
+콜백에서 예약한 TransRPC는 다음 전송 기회를 기다립니다. 수신 측은 기록 순서대로 처리하므로 같은 프레임에서 갱신되는 필드를 RPC에서 읽으면 이전 값일 수 있습니다.
 
 ## Network payload layout {#network-payload-layout}
 
@@ -99,15 +88,7 @@ RPC event는 texture frame loss를 견디기 위해 encoder가 작은 frame 수�
 
 ## Header validation {#header-validation}
 
-Decoder validation order:
-
-1. Buffer range.
-2. Magic.
-3. Header size.
-4. Major version.
-5. Header CRC32.
-
-CRC는 header bytes `0..51`에 대해 계산됩니다. Stored CRC는 bytes `52..55`에 있습니다. Mismatch가 있으면 payload processing 전에 frame을 버립니다.
+`FrameHeaderReader.TryValidate`는 버퍼 범위, 매직, 헤더 크기, 주 버전과 CRC32를 검사합니다. CRC는 0~51바이트에 대해서만 계산하고 52~55바이트에 기록합니다. 본문은 검사 대상이 아닙니다. 그다음 `TSMPDecoder`가 코덱, 페이로드 유형과 네트워크 헤더 최소 길이를 검사합니다. 헤더가 정상이어도 지원하지 않는 페이로드일 수 있습니다.
 
 ## Decode flow {#decode-flow}
 

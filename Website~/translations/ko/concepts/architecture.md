@@ -17,7 +17,7 @@ TSMP는 씬 데이터를 픽셀로 바꾸고, 그 픽셀을 텍스처 또는 영
 3. 선택된 코덱에 헤더와 페이로드를 전달합니다.
 4. 결과 픽셀을 출력 렌더 텍스처에 씁니다.
 
-일반적으로 이 과정을 직접 수정할 필요는 없습니다. Sync 컴포넌트를 추가하거나 제거한 뒤 `Apply Setup`을 실행하세요.
+Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 
 ## 전송 경로 {#transport}
 
@@ -39,23 +39,8 @@ VRChat 카메라가 보는 screen-space TSMP 출력.
 
 ## 수신자 {#receiver}
 
-수신자 쪽에서 `TSMPDecoder`는 입력 텍스처를 읽습니다. 먼저 프레임 헤더를 검증하고, 헤더가 유효하며 CRC가 일치하면 페이로드 바이트를 디코딩해 메시지를 전달합니다.
-
-수신자는 다음 정보를 사용합니다.
-
-- Network ID로 올바른 `TSMPNetworkBehaviour`를 찾습니다.
-- Variable hash로 올바른 `[TransSync]` 필드를 찾습니다.
-- RPC hash와 method name으로 TSMP RPC 이벤트를 실행합니다.
-
-따라서 송신자와 수신자 씬은 일관되게 설정되어야 합니다. `TSMPSetup`이 이 ID들을 맞추는 런타임 바인딩 테이블을 만듭니다.
+헤더 검증 후 디코더가 메시지를 차례로 읽습니다. Network ID로 수신 대상을 찾고, 변수는 타입과 [필드 해시](../scripting-api/protocol.md#hashing-rule)까지 대조합니다. 이름이 있는 RPC는 메서드를 호출합니다. [셰이더](../guides/shader-receive.md)는 CPU 바인딩 없이 필드를 읽을 수 있습니다.
 
 ## 실패 경계 {#failure-boundaries}
 
-TSMP는 잘못된 데이터를 안전하게 버리도록 설계되어 있습니다.
-
-- Invalid header: 프레임을 버립니다.
-- CRC mismatch: 프레임을 버리고 경고 로그를 남깁니다.
-- Malformed payload: 페이로드 처리를 중단하고 diagnostics를 갱신합니다.
-- Missing binding: 해당 값이나 RPC를 적용할 수 없습니다.
-
-이 때문에 debug canvas가 중요합니다. 오브젝트 움직임만 보고 추측하지 않고 어느 단계가 실패했는지 볼 수 있습니다.
+헤더가 잘못되면 메시지를 적용하지 않습니다. 바인딩이 없으면 해당 값만 건너뜁니다. 뒤의 메시지 파싱이 실패해도 이미 실행한 콜백은 취소되지 않습니다. 같이 적용해야 하는 값은 [하나의 필드](../developer/custom-network-packed-data.md)에 묶습니다.

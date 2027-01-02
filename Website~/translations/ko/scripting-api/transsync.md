@@ -1,15 +1,6 @@
 # TransSync
 
-Namespace: `K13A.TSMP`
-
-`TransSyncAttribute`는 TSMP가 variable state message로 encode할 field를 표시합니다.
-
-```csharp
-[TransSync("example.value")]
-public int syncedValue;
-```
-
-Field는 `TSMPSetup`이 discover할 수 있어야 합니다. `[TransSync]` field를 추가하거나 제거한 뒤에는 `Apply Setup`을 실행하세요.
+[아래 예제](#key)를 `ChatChannel.cs`로 저장하고 컨트롤러의 바인딩 범위 안에 있는 활성 오브젝트에 붙입니다. 로컬 루프백에서 `outgoingText`에 `Tora 42 한글 テスト`를 입력합니다. 직접 수정하지 않은 `incomingText`가 같은 값으로 바뀌는지 확인합니다. 압축과 사용자 콜백은 선택 사항입니다.
 
 ## Properties {#properties}
 
@@ -35,6 +26,9 @@ Field는 `TSMPSetup`이 discover할 수 있어야 합니다. `[TransSync]` field
 해시는 컴포넌트의 전체 C# 타입 이름과 key로 계산합니다. 같은 컴포넌트 타입에서 서로 다른 필드 이름에 같은 key를 사용할 수 있지만, 서로 다른 타입은 같은 key만으로 동일한 해시가 되지 않습니다.
 
 ```csharp
+using K13A.TSMP;
+using K13A.TSMP.Udon;
+
 public class ChatChannel : TSMPNetworkBehaviour
 {
     [TransSync("chat.text", Direction = NetworkSyncDirection.SendOnly)]
@@ -95,6 +89,20 @@ public float meter;
 
 기본 VRChat 아바타 동기화 컴포넌트는 이 이벤트에서 루트 포즈와 플레이어 keepalive 기록을 확정합니다. 포즈를 캡처했더라도 프레임에 담지 못했다면 기록을 소비하지 않습니다.
 
+```csharp
+[TransSync("delta.packed", SentEvent = nameof(CommitDelta))]
+public byte[] packedBytes;
+
+public int outputCount;
+
+public void CommitDelta()
+{
+    outputCount++;
+}
+```
+
+값이 같아도 주기적 갱신 또는 `Always`로 전송에 성공했다면 이벤트가 발생합니다.
+
 ### `EnabledBy` {#enabledby}
 
 `EnabledBy`는 setup-time optional field에 적합합니다.
@@ -110,13 +118,7 @@ public Vector3 velocity;
 
 ## NetworkSyncDirection {#networksyncdirection}
 
-| Value | 의미 |
-| --- | --- |
-| `SendReceive` | Field를 send/receive할 수 있습니다. |
-| `SendOnly` | Field를 encode하지만 receive 적용은 하지 않습니다. |
-| `ReceiveOnly` | Receive 적용은 하지만 encode하지 않습니다. |
-
-Direction은 setup 중에 해석됩니다. 변경 후 setup을 다시 실행하세요.
+[Direction](#direction)을 참고하세요. 같은 타입에서 송신 전용과 수신 전용 필드는 키를 공유할 수 있습니다. 두 송신 필드의 해시와 Network ID가 같으면 충돌합니다.
 
 ## Supported value types {#supported-value-types}
 
@@ -140,7 +142,9 @@ Direction은 setup 중에 해석됩니다. 변경 후 setup을 다시 실행하�
 
 ## 바인딩 재생성 {#binding-rebuilds}
 
-`Key`, `Direction`, value type, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, `MinSendInterval`은 generated binding에 영향을 줍니다. 이 값을 바꾼 뒤에는 `TSMPSetup`에서 `Apply Setup`을 실행하세요.
+`Key`, `Direction`, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, `MinSendInterval`, `SentEvent`
+
+위 옵션이나 필드 타입을 변경하면 바인딩을 갱신해야 합니다. Setup이 재생과 빌드 전에 자동으로 준비합니다. 컴포넌트 `sendMode`는 런타임에 변경할 수 있습니다.
 
 :::choice platform required
 ::case unity
@@ -149,17 +153,6 @@ Unity에서는 설정 시 리플렉션으로 동기화 필드를 찾습니다.
 업로드된 VRChat world에서 TSMP는 runtime reflection 대신 generated table을 사용합니다.
 :::
 
-컴포넌트의 `sendMode`만 바꾸는 경우에는 바인딩을 다시 만들 필요가 없습니다. 생성된 어트리뷰트 설정을 수정하지 않고 런타임에 모드를 읽습니다.
-
 ## Payload advice {#payload-advice}
 
-각 field에는 message overhead가 있습니다. 몇 개의 scalar field는 괜찮지만, 반복되는 고빈도 값은 pack하는 것이 좋습니다.
-
-선호:
-
-```csharp
-[TransSync("pose.packed")]
-public byte[] poseBytes;
-```
-
-많은 개별 bone, blend shape, transform field보다 위 방식이 좋습니다.
+필드마다 값 앞에 7바이트가 붙습니다. 함께 도착해야 하는 값은 [PackedPointSync](../developer/custom-network-packed-data.md)처럼 묶고, 서로 다른 시점에 바뀌는 값은 분리해 불필요한 재전송을 줄입니다.

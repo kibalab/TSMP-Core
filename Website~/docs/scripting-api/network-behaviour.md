@@ -54,31 +54,11 @@ Built-in components decide how to use `Continuous`. Custom components should che
 
 ## Lifecycle methods {#lifecycle-methods}
 
-| Method | Called when |
-| --- | --- |
-| `TSMPBeforeEncode()` | Before encoder reads `[TransSync]` fields. |
-| `OnTSMPVariableReceived()` | After decoder applies a synchronized field. |
-| `OnTSMPVariableChanged(uint variableHash)` | From the base receive handler. |
-| `OnTSMPRpcReceived()` | After decoder dispatches a TSMP RPC. |
-| `OnTSMPRpc(uint rpcHash)` | From the base RPC receive handler. |
+For each applied field, the decoder writes the value and `lastVariableHash`, then calls `OnTSMPVariableReceived()`. The base implementation calls `OnTSMPVariableChanged(lastVariableHash)` unless reception is set to `None`. Do not assume the rest of the fields have arrived.
 
-Typical custom component flow:
+For RPCs the decoder invokes the named method **or**, if there is no usable method name, calls `OnTSMPRpcReceived()`. Its default implementation calls `OnTSMPRpc(lastRpcHash)`. This is not a hook after every named call.
 
-```csharp
-public override void TSMPBeforeEncode()
-{
-    packedBytes = BuildPacket();
-}
-
-public override void OnTSMPVariableReceived()
-{
-    if (receiveInterpolation == ReceiveInterpolationMode.None)
-        return;
-
-    ApplyPacket(packedBytes);
-    OnTSMPVariableChanged(lastVariableHash);
-}
-```
+[TSMPBeforeEncode()](../developer/custom-network-behaviour.md#encoding-lifecycle)
 
 ## Utility methods {#utility-methods}
 
@@ -100,14 +80,16 @@ public override void OnTSMPVariableReceived()
 
 ## Example RPC {#example-rpc}
 
+Inside a `TSMPNetworkBehaviour`, use the following pair to test the remote path alone. See [BellSync](../developer/custom-network-rpc.md) for the platform-specific Interact declaration.
+
 ```csharp
-public override void Interact()
+public void SendPing()
 {
-    SendTransRPC(nameof(ToggleObject), RPCTarget.All);
+    SendTransRPC(nameof(Ping), RPCTarget.Remote);
 }
 
-public void ToggleObject()
+public void Ping()
 {
-    target.SetActive(!target.activeSelf);
+    UnityEngine.Debug.Log("TSMP ping");
 }
 ```

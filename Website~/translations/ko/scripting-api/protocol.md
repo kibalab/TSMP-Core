@@ -74,4 +74,4 @@ Test와 tool에서는 error string을 parsing하지 말고 reader status code를
 
 ## Hashing rule {#hashing-rule}
 
-TSMP는 field key와 RPC method name에 stable hash를 사용합니다. Sender와 receiver가 안정적으로 맞아야 한다면 runtime-generated string을 key로 사용하지 마세요.
+`StableHash.VariableHash`는 `type.FullName + "." + key`의 UTF-8 바이트를 FNV-1a로 해시합니다. 키가 비어 있으면 필드명을 씁니다. Network ID는 별도의 조회 키입니다. `SendTransRPC`는 메서드 이름만 해시합니다.

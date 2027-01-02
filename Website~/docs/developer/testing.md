@@ -24,7 +24,7 @@ These checks do not replace Unity import or UdonSharp compile, but they catch ma
 ::case unity
 - Unity imports without missing scripts.
 - `TSMPSetup` can refresh codecs.
-- `Apply Setup` assigns bindings.
+- Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 - Sample prefab references remain valid.
 - Encoder and decoder inspectors show expected diagnostics.
 - Luma4 appears in the Codec tab.
@@ -32,7 +32,7 @@ These checks do not replace Unity import or UdonSharp compile, but they catch ma
 - Unity imports without missing scripts.
 - UdonSharp compile succeeds.
 - `TSMPSetup` can refresh codecs.
-- `Apply Setup` assigns bindings.
+- Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 - Sample prefab references remain valid.
 - Encoder and decoder inspectors show expected diagnostics.
 - Luma4 appears in the Codec tab.
@@ -42,26 +42,10 @@ These checks do not replace Unity import or UdonSharp compile, but they catch ma
 
 :::choice platform required
 ::case unity
-1. Place `TSMPController.prefab`.
-2. Add `TSMPNetworkGameObjectToggle`.
-3. Apply setup.
-4. Call `Interact()` from a button or script.
-5. Confirm decoded RPC toggles after loopback delay.
-6. Add `TSMPNetworkTransformSync`.
-7. Confirm payload bytes and message count are non-zero.
-8. Confirm decoder applies values.
+Run the [Cube test](../getting-started/quickstart.md) from a UI Button. Then run [ChatChannel](../scripting-api/transsync.md#key) with a mixed-language string. Verify the received text, not the input field.
 ::case vrchat
-1. Place `TSMPController.prefab`.
-2. Add `TSMPNetworkGameObjectToggle`.
-3. Apply setup.
-4. Confirm local interact toggles immediately.
-5. Confirm decoded RPC toggles after loopback delay.
-6. Add `TSMPNetworkTransformSync`.
-7. Confirm payload bytes and message count are non-zero.
-8. Confirm decoder applies values.
+Compile all UdonSharp programs and run the [Cube test](../getting-started/quickstart.md) with Interact in a local world build. A successful Unity C# compile does not check Udon API exposure.
 :::
-
-This test proves the minimal end-to-end path before high-bandwidth pose data is introduced.
 
 ## Protocol tests {#protocol-tests}
 

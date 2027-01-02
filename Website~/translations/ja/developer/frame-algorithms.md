@@ -1,30 +1,19 @@
 # フレームとペイロードのアルゴリズム
 
-このページでは、実行時のデータ フローについて概要を説明します。これは、エンコーダ/デコーダの変更を確認したり、テストを追加したり、フレームに含まれるメッセージが予想よりも少ない理由をデバッグしたりするときに役立ちます。
+エンコードを要求してもフレームが生成されるとは限りません。自動送信では以下の順に書き込みます。
 
 ## エンコーダのフレームフロー {#encoder-frame-flow}
 
 ```text
 EncodeNow
-  -> collect active TSMPNetworkBehaviour targets
-  -> begin network payload
-  -> for each behaviour:
-       call TSMPBeforeEncode
-       write enabled TransSync fields
-       cancel empty VariableState messages
-  -> write queued RPC messages, if any
-  -> patch message count
-  -> write frame header with CRC
-  -> ask codec to draw header and payload into output texture
+  → NetworkFrame header
+  → up to one pending TransRPC
+  → TSMPBeforeEncode → eligible fields → omit empty VariableState
+  → no messages? stop without advancing frameIndex
+  → finalize message count → frame header + CRC32 → raster output
 ```
 
-重要な行動:
-
-- 空の `VariableState` メッセージはロールバックされます。
-- RPC のみのフレームが許可されます。
-- キューに入れられた RPC は複数のフレームにわたって繰り返すことができます。
-- ペイロード コピーと FEC は現在のワイヤ形式の一部ではありません。
-- 選択されたコーデックは、ペイロード開始行、容量、シンボル モード、およびオプション バイトを提供します。
+コールバックで予約した TransRPC は次の送信機会を待ちます。受信側は記録順に処理するため、同じフレームで更新する変数を RPC から読むと前の値が見えることがあります。
 
 ## ネットワークペイロードのレイアウト {#network-payload-layout}
 
@@ -99,15 +88,7 @@ RPC イベントは、テクスチャ フレームの損失を許容するため
 
 ## ヘッダーの検証 {#header-validation}
 
-デコーダの検証順序:
-
-1. バッファ範囲。
-2. 魔法。
-3. ヘッダーのサイズ。
-4. メジャーバージョン。
-5. ヘッダー CRC32。
-
-CRC はヘッダー バイト `0..51` に対して計算されます。保存された CRC はバイト `52..55` にあります。不一致がある場合、ペイロード処理の前にフレームが破棄されます。
+`FrameHeaderReader.TryValidate` はバッファ範囲、マジック、ヘッダー長、メジャーバージョン、CRC32 を確認します。CRC の対象はバイト 0～51 で、52～55 に格納します。ペイロードは対象外です。その後 `TSMPDecoder` はコーデック、ペイロード型、ネットワークヘッダーの最小長を確認します。ヘッダーが正常でも未対応のペイロードは受け付けません。
 
 ## デコードの流れ {#decode-flow}
 

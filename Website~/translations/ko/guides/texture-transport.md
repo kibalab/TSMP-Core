@@ -95,12 +95,4 @@ OBS를 사용할 때:
 
 ## 첫 전송 테스트 {#first-transport-test}
 
-복잡한 avatar를 동기화하기 전에:
-
-1. `TSMPNetworkGameObjectToggle`을 추가합니다.
-2. Local toggle을 확인합니다.
-3. Texture path를 통한 delayed decoded toggle을 확인합니다.
-4. Transform sync를 추가합니다.
-5. 대역폭이 큰 sync component는 마지막에 추가합니다.
-
-Toggle이 도착하지 않으면 더 많은 데이터를 추가하기 전에 transport와 decoder status를 먼저 해결하세요.
+[로컬 Cube 테스트](../getting-started/quickstart.md)를 [OBS 반환 경로](obs-spout-loopback.md)에서 반복합니다. 송신 중 반환 경로만 끊고 버퍼가 소진된 뒤에도 RX 번호가 증가하면 캡처 경로를 우회한 것입니다.

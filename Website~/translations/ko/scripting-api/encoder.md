@@ -11,7 +11,7 @@
 | `output` | Encoded frame이 기록되는 RenderTexture. Texture size가 최종 frame size가 됩니다. |
 | `frameRate` | `autoEncode`가 켜져 있을 때 자동 encode 최대 rate. |
 | `autoEncode` | Component update loop에서 encode합니다. 다른 script가 `EncodeNow()`를 호출한다면 끄세요. |
-| `clearAfterEncode` | 현재 frame 작성 후 사용하지 않는 pixel을 clear합니다. Codec 또는 payload size를 자주 바꿀 때 켜는 것이 좋습니다. |
+| `clearAfterEncode` | Udon의 `clearAfterEncode`는 출력 후 텍스처가 아니라 대기 중인 메시지 버퍼와 카운터를 초기화합니다. TX가 0이라고 해서 빈 프레임이었다는 뜻은 아닙니다. |
 | `selectedCodec` | Payload bytes를 pixel로 변환하는 codec component. 기본 codec은 Luma4입니다. |
 | `useBlockSymbolTexture` | 선택 codec이 지원하면 block texture path를 사용합니다. |
 | `networkBehaviours` | `[TransSync]` data와 TSMP RPC message를 만들 수 있는 bound behaviours. |
@@ -152,37 +152,12 @@ Queue된 RPC는 `transRpcRepeatFrames`에 따라 다음 frame들에도 기록되
 
 ## Raw variable writer API {#raw-variable-writer-api}
 
-Advanced tool이나 generated code용 API입니다.
+일반 Unity와 Udon의 메서드를 하나의 작성기 API로 조합할 수 없습니다. `BeginFrame()`은 반환값이 없는 Udon 메서드이며 일반 Unity의 `WriteRawBytesVariable`과 함께 호출할 수 없습니다. 양쪽에서 바이트 배열을 보내려면 `TSMPNetworkBehaviour`에 아래 필드를 선언하고 `TSMPBeforeEncode()`에서 채웁니다. [PackedPointSync](../developer/custom-network-packed-data.md#example-packet)를 참고하세요.
 
 ```csharp
-public bool BeginFrame()
-public void ClearFrame()
-public bool BeginVariableState(int networkId)
-public bool WriteRawBytesVariable(uint variableHash, byte[] value)
-public bool EndVariableState()
-public bool BeginRpcCall(int networkId, uint rpcHash)
-public bool WriteStringRpcArgument(string value)
-public bool WriteInt32RpcArgument(int value)
-public bool EndRpcCall()
-public void CancelCurrentMessage()
+[TransSync("point.packed")]
+public byte[] pointBytes = new byte[13];
 ```
-
-Custom variable message flow:
-
-```csharp
-if (encoder.BeginFrame() &&
-    encoder.BeginVariableState(networkId) &&
-    encoder.WriteRawBytesVariable(variableHash, payload))
-{
-    encoder.EndVariableState();
-}
-else
-{
-    encoder.CancelCurrentMessage();
-}
-```
-
-일반 component에서는 `[TransSync]`가 더 단순하고 안전합니다.
 
 ## Runtime rules {#runtime-rules}
 

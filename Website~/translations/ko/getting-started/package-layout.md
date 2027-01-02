@@ -9,37 +9,16 @@ Unity Package Manager로 Core와 Luma4를 설치합니다.
 
 ## 기본 패키지 {#default-package}
 
-`com.kibalab.tsmp`는 VRChat 월드에 필요한 일반 TSMP 구성을 설치합니다.
-
-새 프로젝트를 시작하거나 퀵스타트를 따라 할 때 이 패키지를 사용하세요. Core와 Luma4가 함께 설치되어 가장 실수가 적습니다.
+VPM 묶음 패키지 `com.kibalab.tsmp`는 Core와 Luma4를 함께 설치합니다. UPM은 [설치 방법](installation.md)을 따르세요.
 
 ## Core 패키지 {#core-package}
 
-`com.kibalab.tsmp.core`에는 씬에 추가하는 컴포넌트와 공유 런타임이 들어 있습니다.
-
-- `TSMPSetup`
-- `TSMPEncoder`
-- `TSMPDecoder`
-- `TSMPDebugCanvas`
-- TSMP 네트워크 동기화 컴포넌트
-- 바인딩 및 프로토콜 런타임
-- 디버그 및 스트리밍 헬퍼
-- Luma4가 사용하는 공유 코덱 베이스 코드
-
-Core는 기본 TSMP 배포에서 표준 설정 경로인 Luma4 코덱 패키지와 함께 사용됩니다.
+`com.kibalab.tsmp.core`는 Setup, 인코더, 디코더, 네트워크 컴포넌트와 진단 도구를 제공합니다. 의존 패키지 `com.kibalab.tsmp.compression.andc`가 `com.kibalab.andc`를 설치합니다. 설치만으로 필드 압축이 켜지지는 않습니다.
 
 ## Luma4 코덱 패키지 {#luma4-codec-package}
 
-`com.kibalab.tsmp.codec.luma4`에는 기본 코덱, 머티리얼, 셰이더, 프리팹, 샘플이 들어 있습니다.
-
-새 프로젝트라면 먼저 Luma4를 사용하세요. 기본 경로로 씬이 동작하는 것을 확인한 뒤 고급 텍스처 설정을 변경하는 것이 안전합니다.
+`com.kibalab.tsmp.codec.luma4`가 Core에 의존합니다. 반대 방향은 아닙니다. 다른 코덱으로 본문을 인코딩해도 헤더는 Luma4가 읽으므로 디코더에 ID 0 핸들러를 유지하세요.
 
 ## Samples {#samples}
 
-샘플은 별도 샘플 패키지가 아니라 관련 패키지 안에 포함됩니다. 주요 시작점은 다음입니다.
-
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-TSMP가 패키지로 설치된 경우 위 프리팹 경로를 사용하세요.
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`

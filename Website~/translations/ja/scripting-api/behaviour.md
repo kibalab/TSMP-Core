@@ -17,15 +17,13 @@
 
 ## 静的ブリッジメソッド {#static-bridge-methods}
 
-| 方法 | 使用 |
-| --- | --- |
-| `SetProgramVariable(...)` | Udon または Mono ターゲットにフィールドを設定します。 |
-| `GetProgramVariable(...)` | Udon または Mono ターゲットからフィールドを読み取ります。 |
-| `SendCustomEvent(...)` | Udon または Mono ターゲットでイベント/メソッドを呼び出します。 |
+静的メソッドの対象は SDK がない場合は `Component`、UdonSharp では対応する `UdonBehaviour` です。同じコンポーネントのフィールドには直接アクセスします。
 
-フレームワーク コードが Unity C# コンポーネントと Udon の動作の両方で動作する必要がある場合は、これらのメソッドを使用します。
-
-通常のカスタム コンポーネントでは、`this` での直接フィールド アクセスを優先します。ブリッジ呼び出しは、エンコーダー、デコーダー、バインディング、およびディスパッチ コードでより便利です。
+```text
+SetProgramVariable(target, fieldName, value)
+GetProgramVariable(target, fieldName)
+SendCustomEvent(target, methodName)
+```
 
 ## ロギングヘルパー {#logging-helpers}
 

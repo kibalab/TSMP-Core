@@ -6,21 +6,13 @@ help:
 
 # 퀵스타트
 
-여기서는 기본 TSMP 송신자와 수신자를 설정합니다.
-
-성능을 조정하기 전에 TSMP 프레임이 인코딩과 전송, 디코딩을 거쳐 실제 오브젝트에 적용되는지 확인합니다.
+OBS나 동영상 플레이어 없이 한 씬에서 확인합니다. 버튼을 한 번 누르면 Cube 상태가 두 번 바뀌어야 합니다. 첫 번째는 로컬 호출, 두 번째는 디코더가 받은 RPC입니다.
 
 ## 1. 컨트롤러 프리팹 추가 {#1-add-the-controller-prefab}
 
-일반 Unity와 VRChat 모두 다음 프리팹을 씬에 드래그하세요.
+[Core와 Luma4를 설치](installation.md)한 뒤 빈 씬에 다음 프리팹을 추가합니다.
 
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-Setup이 인코더, 디코더와 설치된 코덱을 자동으로 준비합니다. 변환 메뉴나 실행 환경 선택은 필요하지 않습니다. 패키지 요구사항과 Player 설정은 [설치](installation.md)를 참고하세요.
-
-처음에는 프리팹을 그대로 유지하세요. 송신자와 수신자 오브젝트는 루프백 테스트가 정상 동작한 뒤에 분리하는 편이 쉽습니다.
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -28,35 +20,15 @@ component: TSMPController
 target: inspector.controller
 :::
 
-## 2. 텍스처 지정 {#2-assign-textures}
+## 2. 로컬 연결 확인 {#2-assign-textures}
 
-전송 경로에서 사용할 텍스처를 지정합니다.
+`TSMPSetup → Setup → Decoder Source Override`를 비워 둡니다. Setup이 렌더 텍스처를 만들고 인코더 출력을 디코더 입력에 연결합니다. Codec 탭에 `Luma4`가 표시되는지 확인합니다.
 
-| 텍스처 | 용도 |
-| --- | --- |
-| Encoder output render texture | `TSMPEncoder`가 쓰는 텍스처입니다. 표시, 캡처, 스트리밍 대상입니다. |
-| Decoder input texture | `TSMPDecoder`가 읽는 텍스처입니다. 실제 스트림에서는 원본 인코더 텍스처가 아니라 캡처된 TSMP 이미지여야 합니다. |
-| Payload byte texture | 인코딩된 픽셀을 바이트로 되돌릴 때 사용하는 디코더 작업 텍스처입니다. `TSMPSetup`이 크기를 계산할 수 있습니다. |
+## 3. 스위치와 Cube 만들기 {#3-pick-data-to-synchronize}
 
-로컬 테스트에서는 출력이 Spout, OBS, 카메라 캡처, 기타 루프백 경로를 거쳐 디코더 입력으로 들어갈 수 있습니다.
+화면에 보이는 Cube와 별도의 활성 게임 오브젝트 `Switch`를 만듭니다. **Switch**에 `TSMPNetworkGameObjectToggle`을 붙이고 `Target Object`에 **Cube**를 연결합니다. 자기 자신을 끄면 돌아오는 RPC를 받을 수 없습니다.
 
-송신자 출력과 수신자 입력은 같은 텍스처일 필요가 없습니다. 실제 전송에서는 보통 캡처 경로로 연결된 서로 다른 텍스처입니다.
-
-## 3. 동기화할 데이터 선택 {#3-pick-data-to-synchronize}
-
-보낼 오브젝트에 TSMP 네트워크 컴포넌트를 추가합니다.
-
-| 컴포넌트 | 용도 |
-| --- | --- |
-| `TSMPNetworkTransformSync` | 오브젝트 위치, 회전, 스케일, 선택적 Rigidbody 움직임. |
-| `TSMPNetworkHumanoidPoseSync` | 휴머노이드 Animator 리그와 선택한 휴머노이드 본. |
-| `TSMPNetworkBlendShapesSync` | 선택한 얼굴 또는 메시 블렌드셰이프. |
-| `TSMPNetworkAnimatorSync` | 선택한 Animator 파라미터와 레이어 상태. |
-| `TSMPNetworkTimelineSync` | Timeline 또는 `PlayableDirector` 재생 상태. |
-| `TSMPNetworkVrchatAvatarPoseSync` | 실시간 VRChat 플레이어 포즈를 아바타 인스턴스에 미러링. |
-| `TSMPNetworkGameObjectToggle` | 간단한 Interact와 TSMP RPC 테스트. |
-
-활성 GameObject의 활성 컴포넌트만 참여합니다. 컴포넌트나 GameObject를 비활성화하면 TSMP 데이터 송수신이 중지됩니다.
+아래 Transform 인스펙터는 6단계 모션 테스트용입니다. RPC 테스트에는 추가하지 않습니다.
 
 :::unity-inspector
 source: "@shared/inspector/main.json"
@@ -66,50 +38,23 @@ target: inspector.sync-cube
 
 ## 4. 설정 확인 {#4-check-the-setup}
 
-`TSMPSetup`에서 선택한 코덱과 입출력 참조를 확인하세요. 컴포넌트, 코덱과 바인딩은 변경 시 자동으로 준비되며 Play 모드와 빌드 전에도 확인됩니다. `Apply Setup` 버튼은 수동으로 갱신할 때만 사용합니다.
+`TSMPSetup`의 Debug 탭에서 `Switch`를 찾습니다. 재생이나 빌드 전에 바인딩이 자동으로 갱신됩니다. 즉시 다시 구성할 때만 `Apply Setup`을 사용합니다.
 
 ## 5. 스트림 테스트 {#5-test-the-stream}
 
 :::choice platform required
 ::case unity
-Play 모드에서 실행합니다.
+Unity UI Button의 `On Click ()`에 `Switch → TSMPNetworkGameObjectToggle.Interact()`를 연결합니다. Play 모드에서 한 번 클릭합니다.
 ::case vrchat
-VRChat 월드에서 실행합니다.
+`Switch`에 Collider를 추가하고 로컬 월드 테스트에서 한 번 상호작용합니다.
 :::
 
-스트림이 정상적으로 동작하면 다음과 같은 변화가 나타납니다.
+`RPCTarget.All`이 즉시 Cube를 숨기고 수신한 RPC가 다시 표시합니다. 간격이 짧을 수 있으니 수신 측 RPC 메서드(`ToggleObject`)와 프레임 번호도 확인합니다. 재전송이 끝나고 보낼 값이 없으면 프레임 번호가 멈추는 것이 정상입니다.
 
-- 동기화 오브젝트가 움직이면 인코더 출력 텍스처가 변합니다.
-- 인코더 프레임 인덱스가 증가합니다.
-- 전송할 데이터가 있으면 인코더의 페이로드 크기가 0보다 큽니다.
-- 디코더가 헤더와 프레임을 모두 유효한 것으로 판정합니다.
-- 캡처 경로의 지연 시간만큼 늦게 수신 오브젝트가 갱신됩니다.
-- `TSMPDebugCanvas`가 프레임 인덱스, 페이로드, 메시지, 손실 정보를 표시합니다.
+## 6. 수신값 확인 {#recommended-first-test}
 
-캡처 루프백은 [OBS와 Spout 루프백](../guides/obs-spout-loopback.md)을 참고하세요.
-
-## 권장 첫 테스트 {#recommended-first-test}
-
-:::choice platform required
-::case unity
-일반 Unity에서는 `TSMPNetworkTransformSync`의 대상을 애니메이션이나 스크립트로 움직여 먼저 확인하세요. RPC는 UI 버튼이나 스크립트에서 `SendTransRPC`를 호출해 테스트할 수 있습니다. Unity 자체에서는 VRChat Interact 이벤트가 발생하지 않습니다.
-::case vrchat
-처음에는 `TSMPNetworkGameObjectToggle`을 사용하세요.
-
-`RPCTarget.All`에서 Interact를 실행하면 송신 측 오브젝트의 활성 상태가 즉시 바뀝니다. 스트림 지연 후 RPC를 디코딩하면 상태가 다시 바뀝니다. 이 동작으로 짧은 이벤트 메시지가 전송 경로를 통과했는지 확인할 수 있습니다.
-
-그다음 `TSMPNetworkTransformSync`를 추가하고, 마지막에 휴머노이드 포즈나 VRChat 아바타 포즈처럼 대역폭이 큰 컴포넌트를 추가하세요.
-:::
+[ChatChannel](../scripting-api/transsync.md#key)로 수신을 확인합니다. `outgoingText`만 바꿔 `incomingText`에 같은 값이 들어오는지 확인하세요. 두 번의 토글은 눈에 보이지 않을 수 있고 메서드 이름만으로는 호출 여부를 알 수 없습니다. 이후 로컬 애니메이션이 없는 수신 대상에서 [Transform Sync](../components/sync-components.md#transform-sync)를 확인합니다.
 
 ## 아무것도 움직이지 않을 때 {#if-nothing-moves}
 
-다음 순서로 확인하세요.
-
-1. `TSMPEncoder` 프레임 인덱스가 증가하는가?
-2. 인코더의 페이로드 크기가 0보다 큰가?
-3. 인코딩된 텍스처가 전송 경로에서 보이는가?
-4. `TSMPDecoder`가 `header=yes`, `valid=yes`를 보고하는가?
-5. 디코더의 메시지 수가 0보다 큰가?
-6. 수신 오브젝트에 일치하는 TSMP 네트워크 컴포넌트가 있는가?
-7. **Receive Interpolation**이 `None`이 아닌가?
-8. 마지막 씬 변경 후 `TSMPSetup`을 적용했는가?
+Cube가 계속 보이면 버튼과 대상 연결을 확인합니다. 사라진 뒤 돌아오지 않으면 [수신 진단](../troubleshooting/index.md)을 확인합니다. 두 호출 모두 성공한 다음 [OBS 반환 경로](../guides/obs-spout-loopback.md)를 시험합니다.

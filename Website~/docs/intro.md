@@ -1,46 +1,29 @@
 # TSMP
 
-TSMP, Trans Sync Media Protocol, sends structured runtime data through texture frames.
+**TSMP (Trans Sync Media Protocol)** carries scene data in a texture.
 
 :::choice platform required
 ::case unity
-A sender writes scene state to a RenderTexture. The receiver reads the texture and applies movement, poses, blend shapes, Animator and Timeline state, or TSMP RPC events.
+An encoder writes poses, variables or events to a RenderTexture. The receiver can read that texture directly or use a captured copy.
 ::case vrchat
-In a VRChat world, that means a sender can encode scene state into a visible texture, a capture or streaming path can carry that texture, and a receiver can decode the texture back into object movement, avatar pose, blend shapes, animator state, timeline state, or TSMP RPC events.
+A world can reproduce a performance from a video feed. Each receiving world needs the corresponding rigs and bindings; the video carries their state, not the avatar models.
 :::
 
 ## Where to start {#where-to-start}
 
-Start with Getting Started if you want to place TSMP in a scene, use the built-in sync components, or debug a texture transport path.
+[Try a loopback](getting-started/quickstart.md) before connecting a stream. To send your own data, start with [a synchronized field](scripting-api/transsync.md#key).
 
-Use the Developer and Scripting API sections only when you are writing custom TSMP components, tools, tests, or codec packages.
+## Data path {#mental-model}
 
-## Mental model {#mental-model}
+`Scene → TSMPEncoder → RenderTexture → TSMPDecoder → Scene`
 
-TSMP is easiest to understand as a four-part pipeline:
-
-```text
-Scene data -> TSMPEncoder -> texture/video path -> TSMPDecoder -> scene data
-```
-
-- Scene data comes from enabled `TSMPNetwork*` components.
-- `TSMPEncoder` writes a TSMP frame into an output render texture.
-- The texture path may be a VRChat camera view, Spout, OBS, or another capture route.
-- `TSMPDecoder` reads the received texture and applies messages to matching TSMP network components.
-
-The texture is the result of encoded data. Scaling, filtering, color correction, compression, or cropping can damage the data.
+Transport the entire image. Scaling or cropping can move block boundaries; color correction can change the values inside them.
 
 ## Start with the prefab {#start-with-the-prefab}
 
-The recommended first setup is:
+`Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab`
 
-```text
-Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
-```
-
-Drag this prefab into your scene, assign the textures and references it asks for, then run `Apply Setup` on `TSMPSetup`.
-
-Start with a loopback test before building a complex scene. A loopback proves that the encoder, transport, decoder, bindings, and receiver objects agree with each other.
+Drag the prefab into the scene. Setup prepares the local loopback. Assign a Decoder Source Override only when you have a return texture.
 
 ## What TSMP adds to a scene {#what-tsmp-adds-to-a-scene}
 
@@ -52,27 +35,13 @@ Start with a loopback test before building a complex scene. A loopback proves th
 | `TSMPNetwork*` components | Select which scene data should be sent or received. |
 | `TSMPDebugCanvas` | Shows frame, bandwidth, loss, payload, header, and error diagnostics in-game. |
 
-TSMP includes Luma4 as the default codec. The user-facing setup path uses Luma4 by default.
+## State or event? {#what-tsmp-is-good-at}
 
-## What TSMP is good at {#what-tsmp-is-good-at}
+Use [sync components](components/sync-components.md) for poses or animation, [RPC](developer/custom-network-rpc.md) for one-off actions and [field compression](guides/compression.md) when arrays or poses exceed your frame budget.
 
-Sending large arrays or detailed poses? [Optional compression](guides/compression.md) changes the bytes of selected values, without replacing the video codec or changing the rest of the scene.
+## What the header verifies {#what-tsmp-does-not-hide}
 
-- Mirroring object transforms through a texture stream.
-- Synchronizing data between instances.
-- Replaying avatar pose data with transport delay.
-- Sending selected humanoid pose, blend shapes, animator, or timeline state.
-- Triggering RPC-like actions such as toggling a GameObject.
-- Inspecting transport quality inside a VRChat world.
-
-## What TSMP does not hide {#what-tsmp-does-not-hide}
-
-TSMP still depends on the quality of the texture path. If the received pixels are changed, the decoder may reject frames or apply fewer messages. Always debug in this order:
-
-1. Sender produces a frame.
-2. The texture path carries the full image without alteration.
-3. Decoder accepts the header and payload.
-4. Receiver objects have matching TSMP components and network IDs.
+The header CRC covers the header only. Check a known value at the receiving object even when the header passes.
 
 ## Next steps {#next-steps}
 

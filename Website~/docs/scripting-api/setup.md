@@ -88,4 +88,4 @@ For a normal scene, start from:
 Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
 ```
 
-Place the prefab, assign the textures for your transport path, select a codec, then run `Apply Setup`.
+Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.

@@ -1,15 +1,6 @@
 # トランスシンク
 
-名前空間: `K13A.TSMP`
-
-`TransSyncAttribute` は、TSMP が変数状態メッセージにエンコードするフィールドをマークします。
-
-```csharp
-[TransSync("example.value")]
-public int syncedValue;
-```
-
-フィールドは `TSMPSetup` によって検出可能である必要があります。 `[TransSync]` フィールドを追加または削除した後、`Apply Setup` を実行します。
+[下の例](#key)を `ChatChannel.cs` に保存し、コントローラーのバインディング対象に含まれる有効なオブジェクトに追加します。ローカルループバックで `outgoingText` に `Tora 42 한글 テスト` を入力し、直接編集していない `incomingText` が同じ値になることを確認します。圧縮と独自コールバックは任意です。
 
 ## プロパティ {#properties}
 
@@ -35,6 +26,9 @@ public int syncedValue;
 ハッシュはコンポーネントの完全修飾 C# 型名と key から計算します。同じコンポーネント型では異なるフィールド名に同じ key を使えますが、異なる型は key だけを揃えても同じハッシュにはなりません。
 
 ```csharp
+using K13A.TSMP;
+using K13A.TSMP.Udon;
+
 public class ChatChannel : TSMPNetworkBehaviour
 {
     [TransSync("chat.text", Direction = NetworkSyncDirection.SendOnly)]
@@ -95,6 +89,20 @@ public float meter;
 
 標準の VRChat アバター同期は、このイベントでルート姿勢とプレイヤーの keepalive 記録を確定します。姿勢を取得してもフレームに含められなければ、その記録を消費しません。
 
+```csharp
+[TransSync("delta.packed", SentEvent = nameof(CommitDelta))]
+public byte[] packedBytes;
+
+public int outputCount;
+
+public void CommitDelta()
+{
+    outputCount++;
+}
+```
+
+値が同じでも定期更新または `Always` で出力に成功すればイベントが発生します。
+
 ### `EnabledBy` {#enabledby}
 
 `EnabledBy` は setup-time optional field に向いています。
@@ -110,13 +118,7 @@ public Vector3 velocity;
 
 ## ネットワーク同期方向 {#networksyncdirection}
 
-| 価値 | 意味 |
-| --- | --- |
-| `SendReceive` | フィールドの送受信が可能です。 |
-| `SendOnly` | フィールドはエンコードされていますが、受信時には適用されません。 |
-| `ReceiveOnly` | フィールドは受信時に適用されますが、エンコードされません。 |
-
-方向はセットアップ中に解決されます。変更後、セットアップを再実行してください。
+[Direction](#direction) を参照してください。同じ型の送信専用と受信専用のフィールドはキーを共有できます。同じハッシュと Network ID の送信フィールドが 2 つあると衝突します。
 
 ## サポートされている値の型 {#supported-value-types}
 
@@ -140,7 +142,9 @@ public Vector3 velocity;
 
 ## バインディング再生成 {#binding-rebuilds}
 
-`Key`、`Direction`、value type、`EnabledBy`、`Priority`、`SendOnChange`、`MinSendInterval` は generated binding に影響します。 これらを変更した後は、`TSMPSetup` で `Apply Setup` を実行してください。
+`Key`, `Direction`, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, `MinSendInterval`, `SentEvent`
+
+上記の設定や型を変えた場合はバインディングの更新が必要です。Setup が再生とビルド前に準備します。コンポーネントの `sendMode` は実行時に変更できます。
 
 :::choice platform required
 ::case unity
@@ -149,17 +153,6 @@ Unity ではセットアップ時にリフレクションで同期フィール�
 アップロード済みの VRChat world では、TSMP は runtime reflection ではなく generated table を使います。
 :::
 
-コンポーネントの `sendMode` だけを変更する場合、バインディングの再生成は不要です。生成済みの属性設定は変更せず、実行時にモードを読み取ります。
-
 ## ペイロードに関するアドバイス {#payload-advice}
 
-個別のフィールドにはそれぞれメッセージ オーバーヘッドがあります。いくつかのスカラー フィールドは問題ありませんが、繰り返される高頻度の値はパックする必要があります。
-
-好む：
-
-```csharp
-[TransSync("pose.packed")]
-public byte[] poseBytes;
-```
-
-多くの個々のボーン、ブレンド シェイプ、またはトランスフォーム フィールドにわたって。
+フィールドごとに値の前に 7 バイトを使います。同時に受け取りたい値は [PackedPointSync](../developer/custom-network-packed-data.md) のようにまとめます。更新時期が異なる値は分けると、不要な再送を避けられます。

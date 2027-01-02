@@ -1,110 +1,30 @@
 # Custom codec
 
-Create a codec when the default Luma4 texture representation does not match your transport needs.
-
-The codec contract is simple:
-
-```text
-Core provides header bytes and payload bytes.
-The codec writes those bytes into pixels.
-The decoder uses the codec to recover the same bytes.
-```
-
-For a full shader-level walkthrough, see [Codec implementation guide](./codec-implementation.md).
+Change the payload codec to change how bytes appear as pixels. To shrink the values themselves, use [field compression](compression.md) instead. The [working handler](codec-implementation.md#2-implement-the-c-handler) and [decode shader](codec-implementation.md#5-write-a-decode-shader) belong to the same example.
 
 ## Core shader includes {#core-shader-includes}
-
-Custom decode shaders normally use two Core cginc files:
 
 | Include | Use it for | API |
 | --- | --- | --- |
 | `TSMPDecodeCommon.cginc` | Shared decode uniforms, `appdata`/`v2f`, vertex function, block sampling helpers, luma sampling, and YCoCg conversion helpers. | [Scripting API: `TSMPDecodeCommon.cginc`](../scripting-api/decode-common.md) |
 | `TSMPDecodeByteOutput.cginc` | Converting a byte-indexed `DecodeByte(index)` function into the RGBA byte output texture read by the decoder. | [Scripting API: `TSMPDecodeByteOutput.cginc`](../scripting-api/decode-byte-output.md) |
 
-Include `TSMPDecodeCommon.cginc` first when your shader needs the shared `v2f`, `_MainTex`, `_BlockSize`, `_SampleSize`, `_StartBlock`, `_ByteCount`, `_ActiveWidthBlocks`, `_SourceWidth`, `_SourceHeight`, `_OutputWidth`, `_OutputHeight`, or `_FlipY` contract. Include `TSMPDecodeByteOutput.cginc` after implementing the byte recovery function for your codec.
+Include in this order. Define `int DecodeByte(int byteIndex)` between the two includes. `_FlipY` is a uniform, not a file.
 
 ## Package shape {#package-shape}
 
-Recommended package layout:
-
-```text
-com.example.tsmp.codec.mycodec/
-  package.json
-  Runtime/
-    Scripts/
-    Shaders/
-    Materials/
-    Prefabs/
-  Samples/
-```
-
-The package should depend on:
-
-```json
-"com.kibalab.tsmp.core": "0.3.0-beta.2"
-```
-
-This is the minimum Core version for the preparation API. See the [version and installation contract](./codec-implementation.md). Existing codecs not using the new API may keep their tested minimum version.
+[package.json](codec-package-definition.md#package-identity) · [Runtime](codec-implementation.md#package-layout)
 
 :::choice platform required
 ::case unity
-UPM resolves the Core version declared in `dependencies`.
+UPM: pin Core in `dependencies`. A local project must also resolve Core and its dependencies.
 ::case vrchat
-Use VPM dependency metadata too if the package is intended for VRChat users.
+VPM: specify supported Core versions in `vpmDependencies`. Include a UdonSharp assembly definition for the runtime assembly.
 :::
 
 ## Runtime class {#runtime-class}
 
-Create a component that extends `TSMPCodec`.
-
-```csharp
-using K13A.TSMP;
-using UnityEngine;
-
-public sealed class TSMPCodecMyCodec : TSMPCodec
-{
-    private const int SymbolModeMyCodec = 128;
-
-    public Material byteDecodeMaterial;
-
-    public override int GetEncoderSymbolMode()
-    {
-        return SymbolModeMyCodec;
-    }
-
-    public override int GetEncoderPayloadStartRow(int width, int blockSize)
-    {
-        return 5;
-    }
-
-    public override int GetEncoderPayloadCapacityBytes(int width, int height, int blockSize)
-    {
-        return 0;
-    }
-
-    public override bool WriteEncoderPayload(
-        Color32[] pixels,
-        int width,
-        int height,
-        int blockSize,
-        byte[] payloadBytes,
-        int payloadByteCount)
-    {
-        return false;
-    }
-
-    public override void ApplyDecodeOptions()
-    {
-        selectedDecodeMaterial = byteDecodeMaterial;
-    }
-
-#if !COMPILER_UDONSHARP
-    public override int SymbolMode => SymbolModeMyCodec;
-#endif
-}
-```
-
-This skeleton is intentionally incomplete. A real codec must write payload bytes and provide matching decode shader/material behaviour.
+`codecId` (UInt16) selects a handler. `SymbolMode` (byte) describes the block encoding. Reserve 0 for Luma4 in both. The example uses ID 128 on the prefab and mode 128 in code. These are examples, not registered assignments. Check installed IDs for collisions. Keep Luma4 installed: it decodes the 56-byte header even for custom payloads.
 
 ## Required encoder methods {#required-encoder-methods}
 
@@ -121,18 +41,7 @@ Pick a stable symbol mode value for your package and avoid collisions with other
 
 ## Codec options {#codec-options}
 
-A codec can expose up to five option bytes in the frame header.
-
-Override:
-
-```csharp
-public override int GetEncoderCodecOptionByteCount()
-public override int GetEncoderCodecOptionByte(int index)
-```
-
-The decoder receives these bytes through `codecOptionBytes` before `ApplyDecodeOptions()` is called.
-
-Use option bytes only for values needed to decode the frame. Do not use them for editor-only display data.
+Override `GetEncoderCodecOptionByteCount()` and `GetEncoderCodecOptionByte(int index)` for up to five header bytes. The decoder fills `codecOptionBytes` **before** calling `ApplyDecodeOptions()`. Set codec-specific material properties there.
 
 ## Decoder materials {#decoder-materials}
 
