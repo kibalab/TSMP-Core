@@ -32,6 +32,9 @@ belong to the current binding and reset when it is replaced or the send state re
 - `Sent`, `Compressed` and `StandardFallbacks` count committed writes only. Fallback includes choosing a smaller standard representation. Unchanged and rate-limited fields are not failures.
 - `LastBytes`, `MeanBytes`, `PeakBytes` and `TotalBytes` include the compression prefix but exclude the variable entry and message headers.
 - `Rejected` counts unavailable values at encoding. `RejectedWithLimit` is the subset with an explicit `ByteLimit`; a bad input or profile can also cause rejection. `FrameDeferrals` counts values that were ready but did not fit in the remaining payload. These are not network loss counters.
+- `SendDelay` starts at the first eligible attempt, including rejection or lack of space, and ends at output commit. A newer value may replace the pending one. `Pending` and `PendingMs` show the unresolved wait at the last attempt. Suppressing an unchanged value cancels that wait.
+- `UpdateInterval` measures time between commits, including intentional refresh gaps. Disabling the field breaks the interval. Neither statistic measures transport or decoder latency.
+- Both expose `P95Ms`, `P99Ms` (nearest rank over the latest 128 completed samples), `Count` (window size in use), and `MaxMs` (since reset). A zero count means no completed sample.
 
 Call this on demand, not every frame. The statistics API and the retry toggle are compiled only for native Unity.
 
