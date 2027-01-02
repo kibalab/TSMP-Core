@@ -47,6 +47,7 @@ public static class TransSyncSchedulingValidation
 #if !UDONSHARP
         Test("Compression overrides survive multi-edit, Undo and prefab serialization", CompressionInspector);
         Test("Independent compressor, retry, prefix, bounds, settings and invalid packets", CompressedFields);
+        Test("Shared budget retry, commit, canonical change detection and explicit limits", FitRemainingPayload);
         Test("Native BeforeEncode manual writes remain independent of automatic scheduling", ManualWrites);
 #endif
         Finish();
@@ -100,6 +101,32 @@ public static class TransSyncSchedulingValidation
 
     private static uint Hash(string key) => StableHash.VariableHash(typeof(TransSyncSchedulingProbe), key, key);
 #if !UDONSHARP
+    private static void FitRemainingPayload()
+    {
+        using var sender = new Sender();
+        var probe = sender.Probe;
+        probe.bytesEnabled = true;
+        probe.bytes = new byte[50];
+        probe.fieldCompression.mode = FieldCompressionMode.Profile;
+        probe.fieldCompression.profile = CompressionProviders.FindDefault<TSMPFieldCompression>("test.repeated-byte");
+        var option = new FieldCompressionOverride { key = "bytes" };
+        probe.fieldCompression.fields = new[] { option };
+        uint id = Hash("bytes");
+        const int cap = 8 + 10 + 7 + 9;
+        Check(sender.Send(0, capacity: cap).Count == 0, "unexpected default retry");
+        sender.State.FitRemainingPayload = true;
+        Check(sender.Send(.1, false, cap)[id].Length == 9, "fit");
+        var stats = Enumerable.Range(0, sender.State.FieldCount).Select(sender.State.GetFieldStatistics)
+            .Single(s => s.VariableHash == id);
+        Check(stats.Fitted == 0 && sender.Send(.2, capacity: cap)[id].Length == 9, "commit");
+        Check(stats.Fitted == 1 && stats.LastBytes == 9 && sender.Send(.3).Count == 0, "unchanged");
+        probe.bytes = Enumerable.Repeat((byte)2, 50).ToArray();
+        Check(sender.Send(.4, capacity: cap - 1).Count == 0 && sender.Send(.5)[id].Length == 10, "defer");
+        option.maxBytes = 8;
+        Check(sender.Send(.6).Count == 0 && stats.RejectedWithLimit == 1, "explicit limit");
+        Check(stats.FrameDeferrals == 2 && stats.Fitted == 1 && probe.captures == 7, "counts");
+    }
+
     private static void CompressedFields()
     {
         using var sender = new Sender();

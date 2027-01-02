@@ -33,6 +33,12 @@ belong to the current binding and reset when it is replaced or the send state re
 - `LastBytes`, `MeanBytes`, `PeakBytes` and `TotalBytes` include the compression prefix but exclude the variable entry and message headers.
 - `Rejected` counts unavailable values at encoding. `RejectedWithLimit` is the subset with an explicit `ByteLimit`; a bad input or profile can also cause rejection. `FrameDeferrals` counts values that were ready but did not fit in the remaining payload. These are not network loss counters.
 
+### Shared payload budget {#shared-payload}
+
+On a native Unity sender, **Network → Fit Remaining Payload** (`fitRemainingPayload`, off by default) lets the first oversized compression candidate retry once per frame with the space left after RPCs, manual writes, earlier fields and headers. Typed field providers receive a smaller capacity; humanoid poses reuse the captured joints. Priority, rotation, per-field caps and error bounds still apply. The encoder never evicts an earlier value. A failed fit still defers the field. The retry costs CPU and may not help when the remaining space is too small.
+
+`Fitted` counts committed retries. Change detection compares the normal representation, so a budget change alone does not refresh a stationary pose.
+
 ### Luma4 GPU encoding {#luma4-gpu-encoding}
 
 Luma4 uploads the header and payload as raw RGBA bytes, generates a small symbol texture on the GPU, then expands blocks into `output`. The palette, nibble order, header CRC and packet layout are unchanged. Every symbol image is redrawn, so shrinking payloads leave no old blocks.
