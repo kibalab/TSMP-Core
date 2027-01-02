@@ -63,7 +63,9 @@ public float[] dimmers = new float[128];
 
 ## 독립 압축기 만들기 {#provider}
 
-`K13A.TSMP.Core`를 참조하는 별도 어셈블리의 `RepeatByteCompression.cs`에 넣습니다. 이 압축기에는 ANDC 어셈블리 참조가 필요 없습니다. 본문은 반복 횟수와 바이트 하나이며 값이 섞이면 압축하지 않습니다. 제공자 ID는 에디터에서 클래스를 찾고 0이 아닌 FormatId는 이진 형식을 식별합니다. 배포할 때는 고유한 두 ID를 지정하세요.
+`K13A.TSMP.Core`를 참조하는 별도 어셈블리의 `RepeatByteCompression.cs`에 넣습니다. 이 압축기에는 ANDC 어셈블리 참조가 필요 없습니다. 기본 본문은 반복 횟수와 바이트 하나이며 값이 섞이면 압축하지 않습니다. 제공자 ID는 에디터에서 클래스를 찾고 0이 아닌 FormatId는 이진 형식을 식별합니다. 배포할 때는 고유한 두 ID를 지정하세요.
+
+**50바이트 입력만 따로 다루는 이유**: 이 예제는 [예산 재시도 테스트](https://github.com/kibalab/TSMP-Core/blob/v1.3.0/Validation~/TransSync/Editor/TransSyncSchedulingValidation.cs)에도 사용합니다. 같은 바이트가 50개일 때 공간이 3바이트 이상이면 검증을 위해 값을 한 번 더 씁니다. 가용 공간이 2바이트로 줄어도 같은 입력을 복원할 수 있습니다. 추가 바이트는 테스트용이지 TSMP 규격이 아닙니다. 실제 압축기에서는 가능한 한 짧은 표현을 반환하세요.
 
 ```csharp
 #if !UDONSHARP && !COMPILER_UDONSHARP
@@ -87,7 +89,7 @@ public sealed class RepeatByteCompression : TSMPFieldCompression
     private sealed class RepeatContext : FieldCompressionContext
     {
         private byte[] _bytes;
-        public override int MaxPacketSize => 2;
+        public override int MaxPacketSize => 3;
         public override bool IsLossless => true;
 
         public override bool TryCompress(object value, int count, byte[] destination, int offset,
@@ -99,14 +101,16 @@ public sealed class RepeatByteCompression : TSMPFieldCompression
                 if (bytes[i] != bytes[0]) return false;
             destination[offset] = (byte)count;
             destination[offset + 1] = bytes[0];
-            written = 2;
+            written = count == 50 && capacity >= 3 ? 3 : 2;
+            if (written == 3) destination[offset + 2] = bytes[0];
             return true;
         }
 
         public override bool TryDecompress(byte[] source, int offset, int length, out object value)
         {
             value = null;
-            if (length != 2 || source[offset] == 0) return false;
+            if (length != 2 && (length != 3 || source[offset + 2] != source[offset + 1])) return false;
+            if (source[offset] == 0) return false;
             int count = source[offset];
             if (_bytes == null || _bytes.Length != count) _bytes = new byte[count];
             for (int i = 0; i < count; i++) _bytes[i] = source[offset + 1];
