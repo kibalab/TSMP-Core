@@ -82,12 +82,19 @@ namespace K13A.TSMP
                 }
                 Data.LocalRotations[i] = _joints[i].localRotation;
             }
-            int capacity = (limit <= 0 ? Packet.Length : Math.Min(limit, Packet.Length)) - CompressionPacket.HeaderBytes;
-            if (capacity > 0 && _context.TryCompress(Data, Packet, CompressionPacket.HeaderBytes, capacity,
-                out int written) && written > 0 && written <= capacity && CompressionPacket.TryWriteHeader(Packet, _profile.FormatId))
-                return CompressionPacket.HeaderBytes + written;
+            int length = Encode(Packet, limit <= 0 ? Packet.Length : limit);
+            if (length > 0) return length;
             Error = "Pose could not be compressed within the byte limit.";
             return -1;
+        }
+
+        internal int Encode(byte[] buffer, int limit)
+        {
+            int capacity = Math.Min(limit, Packet.Length) - CompressionPacket.HeaderBytes;
+            if (capacity > 0 && _context.TryCompress(Data, buffer, CompressionPacket.HeaderBytes, capacity,
+                out int written) && written > 0 && written <= capacity && CompressionPacket.TryWriteHeader(buffer, _profile.FormatId))
+                return CompressionPacket.HeaderBytes + written;
+            return 0;
         }
 
         public bool Decode(byte[] packet)

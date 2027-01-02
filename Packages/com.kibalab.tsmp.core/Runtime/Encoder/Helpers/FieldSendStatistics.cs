@@ -13,6 +13,7 @@ namespace K13A.TSMP
         public long Rejected { get; internal set; }
         public long RejectedWithLimit { get; internal set; }
         public long FrameDeferrals { get; internal set; }
+        public long Fitted { get; internal set; }
         public long TotalBytes { get; private set; }
         public int PeakBytes { get; private set; }
         public int LastBytes { get; private set; }

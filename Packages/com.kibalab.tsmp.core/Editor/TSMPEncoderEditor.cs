@@ -117,6 +117,9 @@ namespace K13A.TSMP.Editor
             InspectorUI.Property(_autoBuildVariablesFromBindings);
             InspectorUI.Property(_transRpcRepeatFrames);
             InspectorUI.Property(_transSyncRefreshInterval);
+#if !UDONSHARP
+            InspectorUI.Property(serializedObject.FindProperty(nameof(TSMPEncoder.fitRemainingPayload)));
+#endif
 
             if (_networkBehaviours != null)
                 EditorGUILayout.PropertyField(_networkBehaviours, new GUIContent("Explicit Network Behaviours"), true);
@@ -195,6 +198,7 @@ namespace K13A.TSMP.Editor
             EditorGUILayout.LabelField("Rejected", stats.Rejected.ToString());
             EditorGUILayout.LabelField("Rejected With Limit", stats.RejectedWithLimit.ToString());
             EditorGUILayout.LabelField("Frame Deferrals", stats.FrameDeferrals.ToString());
+            EditorGUILayout.LabelField("Fitted to Frame", stats.Fitted.ToString());
         }
 #endif
 

@@ -78,7 +78,7 @@ namespace K13A.TSMP
             Debug.LogWarning("[TSMP] Compression for " + _field.Key + ": " + message, _target);
         }
 
-        public int Write(byte[] buffer)
+        public int Write(byte[] buffer, int availableBytes = ushort.MaxValue)
         {
             var settings = _target.fieldCompression;
             Requested = false;
@@ -87,7 +87,7 @@ namespace K13A.TSMP
             var profile = settings.Resolve(_field.Key, _preference, out var options);
             Requested = profile;
             ByteLimit = Limit(options);
-            int limit = Math.Min(ByteLimit > 0 ? ByteLimit : ushort.MaxValue, buffer.Length - EntryBytes);
+            int limit = Math.Min(ByteLimit > 0 ? ByteLimit : ushort.MaxValue, Math.Min(availableBytes, buffer.Length - EntryBytes));
             object value = _field.FieldInfo.GetValue(_target);
             int count = value is Array array ? array.Length : 1;
             if (_field.LengthField != null)
