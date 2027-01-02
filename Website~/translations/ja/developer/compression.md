@@ -32,6 +32,21 @@ namespace K13A.TSMP.Examples
 - `[Compressable]`: 対象と上限を指定します。ANDC では位置の各軸に 0.0005 までの誤差を許し、フラグは完全に復元します。
 - `[TSMPCompression]`: クラスの既定候補です。フィールド指定、コンポーネント設定、クラスの順に優先します。Default に該当する実装がなければ標準送信です。上書きは `TransSync.Key` に結び付くため、キー変更時は設定も移行してください。
 
+## 数値配列 1 個にモデルを割り当てる {#numeric-models}
+
+通常の Unity 送信側で上のコンポーネントに次のフィールドを追加します。送受信の **Field Compression** で `dimmers` 専用の **ANDC Fields** プロファイルを指定します。この 128 チャンネル用の予測器を位置フィールドには割り当てないでください。
+
+```csharp
+[TransSync("dimmers"), Compressable(Capacity = 128, MaxError = 0.002f)]
+public float[] dimmers = new float[128];
+```
+
+1. **Range** を 0～1、**Max Error** を 0.002 にします。まずモデルなしでパック時のサイズを測ります。次に両側の **Model** に同じ 128 チャンネル用の学習済み ANDV アセットを指定し、チャンネル順を揃えます。誤差上限はフィールドとプロファイルの厳しい方が適用されます。
+2. 可変長なら **Standard** を使います。配列が満杯のときだけ予測します。固定長では両側で **Layout → Bounded Compact** を選べます。モデルと全要素が必要で、短い配列ではこのパケットを作れません。TSMP 標準形式への切り替えにも元の値を収める容量が必要です。モデルやレイアウトを変更したら[シェーダー用レイアウト](../scripting-api/field-compression.md#shader)を再生成してください。
+3. 数値モデルのインポーターで **Quantize Corrections** を有効にする前に、受信側の CPU コードとシェーダーを ANDC 0.3.0 で更新し、再ビルドします。[Compact/2 の制御値 28](https://kibalab.github.io/ANDC/ja/packets/#numeric-corrections) を許可する設定で、既定はオフです。回転には適用しません。アダプターはフィールドごとにモデル 1 個を扱い、複数予測器の選択は ANDC の別 API です。
+
+[128 チャンネルの試験](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#numeric-field-measurements)では、パックした本体 141 B と接頭部 7 B の合計 **148 B** がフィールドの予算です。フィールド 1 個の NetworkFrame ではさらに 25 B 必要で、最大 173 B でした。8 ビット補正で平均は 61.64 B から 59.47 B に減りましたが、最大は変わりません。上限 148 B では非圧縮の値 512 B は入りません。
+
 ## 送受信の流れ {#pipeline}
 
 ```text

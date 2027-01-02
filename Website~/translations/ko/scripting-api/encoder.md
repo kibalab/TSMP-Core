@@ -32,6 +32,22 @@
 - `LastBytes`, `MeanBytes`, `PeakBytes`, `TotalBytes`는 압축 접두사를 포함하고 변수 항목 및 메시지 헤더는 제외합니다.
 - `Rejected`는 인코딩 시 값을 준비하지 못한 횟수입니다. 이 중 명시적 `ByteLimit`이 설정된 횟수가 `RejectedWithLimit`입니다. 입력이나 프로필 오류도 원인이 될 수 있습니다. `FrameDeferrals`는 값이 준비됐으나 프레임 잔여 공간이 부족했던 횟수입니다. 네트워크 손실 통계가 아닙니다.
 
+매 프레임이 아니라 필요할 때만 호출하세요. 통계 API와 재시도 옵션은 일반 Unity에서만 컴파일됩니다.
+
+```csharp
+#if !UDONSHARP && !COMPILER_UDONSHARP
+static void ReportFields(K13A.TSMP.TSMPEncoder encoder)
+{
+    for (int i = 0; i < encoder.FieldStatisticsCount; i++)
+    {
+        var s = encoder.GetFieldStatistics(i);
+        UnityEngine.Debug.Log($"{s.NetworkId}:{s.Key} sent={s.Sent} peak={s.PeakBytes} B " +
+                              $"rejected={s.Rejected} deferred={s.FrameDeferrals} fitted={s.Fitted}");
+    }
+}
+#endif
+```
+
 ### 프레임 예산 공유 {#shared-payload}
 
 일반 Unity 송신기에서 **Network → Fit Remaining Payload**(`fitRemainingPayload`, 기본 꺼짐)를 켜면 RPC, 수동 쓰기, 앞선 필드와 헤더를 제외한 공간에 맞춰 처음으로 크기를 초과한 압축 후보를 프레임당 한 번 재시도합니다. 필드 압축기에는 줄어든 용량을 전달하고 휴머노이드 포즈는 캡처한 관절을 재사용합니다. 우선순위와 순환 순서, 필드별 상한과 오차 한도를 유지하며 앞서 쓴 값은 제거하지 않습니다. 실패한 필드는 보류됩니다. 재시도에는 CPU 비용이 들고 남은 공간이 너무 적으면 효과가 없습니다.

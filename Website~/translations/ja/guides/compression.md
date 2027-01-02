@@ -44,6 +44,8 @@ target: inspector.stage-lights
 
 受信側が両形式を読めるなら **Fallback to Standard** をオンにします。通常のフィールドでは小さくならない場合に標準形式を送れます。圧縮に失敗し元の値も上限を超えると、そのフィールドは保留されます。オフにしても容量は増えません。圧縮形式しか読めないシェーダーには標準の読み取り処理を追加するか、フォールバックをオフにしてください。
 
+通常の Unity 送信側で [Fit Remaining Payload](../scripting-api/encoder.md#shared-payload) を切り替え、**Diagnostics → Field Statistics** を比較します。ポーズ 4 件、フレーム上限 600 B では送信対象 4,800 件のうち保留が 168 件から 131 件に減る一方、平均送信処理時間は 279 µs から 296 µs に増えました。560 B と 1,024 B では再試行で送れた追加フィールドはありませんでした。[測定条件](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#shared-payload-retry)
+
 ## 結果を確認する {#verify}
 
 Network ID を合わせて **Apply Setup** を実行します。None で測り、同じ **Send Mode** と同じ動きでプロファイルを適用して比べます。[Debug Canvas](../components/debug-canvas.md) のペイロードサイズに加え受信側の値も確認してください。フレーム番号が進んでも、値が復元されたとは限りません。

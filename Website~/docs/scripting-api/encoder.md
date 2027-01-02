@@ -33,6 +33,22 @@ belong to the current binding and reset when it is replaced or the send state re
 - `LastBytes`, `MeanBytes`, `PeakBytes` and `TotalBytes` include the compression prefix but exclude the variable entry and message headers.
 - `Rejected` counts unavailable values at encoding. `RejectedWithLimit` is the subset with an explicit `ByteLimit`; a bad input or profile can also cause rejection. `FrameDeferrals` counts values that were ready but did not fit in the remaining payload. These are not network loss counters.
 
+Call this on demand, not every frame. The statistics API and the retry toggle are compiled only for native Unity.
+
+```csharp
+#if !UDONSHARP && !COMPILER_UDONSHARP
+static void ReportFields(K13A.TSMP.TSMPEncoder encoder)
+{
+    for (int i = 0; i < encoder.FieldStatisticsCount; i++)
+    {
+        var s = encoder.GetFieldStatistics(i);
+        UnityEngine.Debug.Log($"{s.NetworkId}:{s.Key} sent={s.Sent} peak={s.PeakBytes} B " +
+                              $"rejected={s.Rejected} deferred={s.FrameDeferrals} fitted={s.Fitted}");
+    }
+}
+#endif
+```
+
 ### Shared payload budget {#shared-payload}
 
 On a native Unity sender, **Network → Fit Remaining Payload** (`fitRemainingPayload`, off by default) lets the first oversized compression candidate retry once per frame with the space left after RPCs, manual writes, earlier fields and headers. Typed field providers receive a smaller capacity; humanoid poses reuse the captured joints. Priority, rotation, per-field caps and error bounds still apply. The encoder never evicts an earlier value. A failed fit still defers the field. The retry costs CPU and may not help when the remaining space is too small.

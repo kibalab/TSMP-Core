@@ -32,6 +32,21 @@ Fill the arrays before encoding, for example in `TSMPBeforeEncode()`. Use the sa
 - `[Compressable]`: eligibility and limits, not a compressor. Positions allow at most 0.0005 per axis with ANDC. Flags require exact recovery.
 - `[TSMPCompression]`: class preference. An explicit field choice wins over the component, which wins over the class. No installed match for Default means standard. Overrides are keyed by `TransSync.Key`; migrate them when changing a key.
 
+## A model for one numeric array {#numeric-models}
+
+On a native Unity sender, add this field to the component above. Use **Field Compression** to assign a separate **ANDC Fields** profile to `dimmers` on both ends. Do not assign a 128-channel predictor to the positions field.
+
+```csharp
+[TransSync("dimmers"), Compressable(Capacity = 128, MaxError = 0.002f)]
+public float[] dimmers = new float[128];
+```
+
+1. Set **Range** to 0–1 and **Max Error** to 0.002. Start without a model to measure packing alone. Then assign the same trained 128-channel ANDV asset to **Model** on both peers. Preserve channel order. The stricter of the field and profile limits applies.
+2. Use **Standard** for variable lengths. Prediction requires a full array. For a fixed length, set **Layout → Bounded Compact** on both ends. This requires a model and the full element count. A short array cannot produce this packet; the standard TSMP fallback still needs room. Regenerate the [shader layout](../scripting-api/field-compression.md#shader) after changing the model or layout.
+3. Update CPU readers and rebuild shaders with ANDC 0.3.0 before enabling **Quantize Corrections** in the numeric model importer. This optional [Compact/2 control 28](https://kibalab.github.io/ANDC/packets/#numeric-corrections) is off by default. It is not a quaternion setting. The adapter takes one model per field; multiple predictors are a separate ANDC API.
+
+In the [128-channel test](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#numeric-field-measurements), a 141 B packed body plus the 7 B prefix needed **148 B** of field budget. This single-field NetworkFrame also needed 25 B of framing, for a 173 B peak. With 8-bit corrections the mean fell from 61.64 to 59.47 B, not the peak. A 148 B cap cannot carry the uncompressed 512 B value.
+
 ## What travels on the wire {#pipeline}
 
 ```text

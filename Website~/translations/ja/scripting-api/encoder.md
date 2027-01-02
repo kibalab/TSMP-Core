@@ -32,6 +32,22 @@
 - `LastBytes`、`MeanBytes`、`PeakBytes`、`TotalBytes` は圧縮プレフィックスを含み、変数エントリーとメッセージのヘッダーを除きます。
 - `Rejected` はエンコード時に値を用意できなかった回数です。そのうち `ByteLimit` が明示されていた回数が `RejectedWithLimit` です。入力や設定の不備も原因になり得ます。`FrameDeferrals` は値を用意できてもフレームの空きが足りなかった回数です。通信による損失ではありません。
 
+毎フレームではなく、必要なときだけ呼び出してください。統計 API と再試行の設定は通常の Unity でのみコンパイルされます。
+
+```csharp
+#if !UDONSHARP && !COMPILER_UDONSHARP
+static void ReportFields(K13A.TSMP.TSMPEncoder encoder)
+{
+    for (int i = 0; i < encoder.FieldStatisticsCount; i++)
+    {
+        var s = encoder.GetFieldStatistics(i);
+        UnityEngine.Debug.Log($"{s.NetworkId}:{s.Key} sent={s.Sent} peak={s.PeakBytes} B " +
+                              $"rejected={s.Rejected} deferred={s.FrameDeferrals} fitted={s.Fitted}");
+    }
+}
+#endif
+```
+
 ### フレーム容量の共有 {#shared-payload}
 
 通常の Unity 送信側で **Network → Fit Remaining Payload**（`fitRemainingPayload`、初期値はオフ）を有効にすると、RPC、手動書き込み、先行フィールドとヘッダーを除いた残り容量に収まらない最初の圧縮候補を、フレームごとに一度だけ再試行します。フィールドの圧縮器には小さい容量を渡し、ヒューマノイドでは取得済みの関節を再利用します。優先度、巡回順、個別の上限、誤差の制限は維持し、書き込み済みの値を削除しません。収まらない場合は送信を保留します。再試行には CPU 時間が必要で、残り容量が少なすぎると効果はありません。

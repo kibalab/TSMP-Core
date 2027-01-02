@@ -32,6 +32,21 @@ namespace K13A.TSMP.Examples
 - `[Compressable]`: 대상 지정과 한계값입니다. ANDC에서 위치는 축당 오차 0.0005까지 허용하며 플래그는 정확히 복원해야 합니다.
 - `[TSMPCompression]`: 클래스의 기본 선호값입니다. 필드 명시값, 컴포넌트 설정, 클래스 기본값 순으로 우선합니다. Default에 맞는 패키지가 없으면 일반 전송입니다. 재정의는 `TransSync.Key`로 찾으므로 키 변경 시 설정도 옮기세요.
 
+## 숫자 배열 한 개에 모델 적용하기 {#numeric-models}
+
+일반 Unity 송신기에서 위 컴포넌트에 다음 필드를 추가합니다. 양쪽의 **Field Compression**에서 `dimmers`에 별도의 **ANDC Fields** 프로필을 지정하세요. 위치 필드에는 이 128채널 예측기를 지정하지 않습니다.
+
+```csharp
+[TransSync("dimmers"), Compressable(Capacity = 128, MaxError = 0.002f)]
+public float[] dimmers = new float[128];
+```
+
+1. **Range**는 0~1, **Max Error**는 0.002로 설정합니다. 먼저 모델 없이 패킹 크기를 측정하세요. 그다음 양쪽의 **Model**에 동일한 128채널용 학습 완료 ANDV 에셋을 지정하고 채널 순서를 맞춥니다. 필드와 프로필 중 더 엄격한 오차 한도를 적용합니다.
+2. 길이가 바뀌면 **Standard**를 사용하세요. 배열이 가득 찼을 때만 예측합니다. 길이가 고정이라면 양쪽에서 **Layout → Bounded Compact**를 선택합니다. 모델과 전체 원소가 모두 필요합니다. 배열이 짧으면 이 패킷을 만들 수 없고 TSMP 표준 형식으로 대체하려면 원본을 담을 공간이 필요합니다. 모델이나 레이아웃을 바꾸면 [셰이더 레이아웃](../scripting-api/field-compression.md#shader)도 다시 생성하세요.
+3. 숫자 모델 임포터의 **Quantize Corrections**를 켜기 전에 수신 CPU 코드와 셰이더를 ANDC 0.3.0으로 갱신하고 다시 빌드하세요. [Compact/2 제어값 28](https://kibalab.github.io/ANDC/ko/packets/#numeric-corrections)을 허용하는 옵션으로 기본은 꺼짐이며 회전에는 적용하지 않습니다. 어댑터는 필드마다 모델 하나를 받습니다. 다중 예측기는 ANDC의 별도 API입니다.
+
+[128채널 시험](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#numeric-field-measurements)에서 패킹 본문 141 B와 접두부 7 B를 합쳐 필드 예산 **148 B**가 필요했습니다. 이 필드 하나만 담은 NetworkFrame에는 추가로 25 B가 들어 최대 173 B였습니다. 8비트 보정을 켜면 평균은 61.64 B에서 59.47 B로 줄었지만 최대 크기는 같았습니다. 필드 상한 148 B에는 비압축 원본 512 B를 담을 수 없습니다.
+
 ## 송수신 경로 {#pipeline}
 
 ```text
