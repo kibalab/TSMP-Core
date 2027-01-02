@@ -30,6 +30,6 @@ https://kibalab.github.io/TSMP-Core/
 
 ## Release Status
 
-TSMP Core 1.2.0 installs TSMP Compression ANDC 0.1.0 and ANDC 0.2.0. Install Luma4 alongside Core. Compression is opt-in. Upgrade receivers and rebuild their shaders first: older receivers may reject NetworkFrame 1.1 compressed fields. See CHANGELOG.md for packet details.
+TSMP Core 1.3.0 installs TSMP Compression ANDC 0.2.0 and ANDC 0.3.0. In native Unity, [inspect per-field send statistics](https://kibalab.github.io/TSMP-Core/scripting-api/encoder/#diagnostics), retry one oversized compressed field per frame or assign a trained model to a numeric array. Update receivers and rebuild shaders before enabling new packet options. [Release notes](https://github.com/kibalab/TSMP-Core/releases/tag/v1.3.0)
 
-This release includes the native color sender upload improvements and UdonSharp serialization fixes from 1.2.0-beta.1. [Release notes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)
+Install a codec such as Luma4 separately. Compression and Fit Remaining Payload are off by default. See CHANGELOG.md for packet details.

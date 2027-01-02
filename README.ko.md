@@ -95,9 +95,7 @@ Core는 씬 런타임과 설정을, 별도 코덱 패키지는 픽셀 인코딩�
 
 [최신 정식 릴리즈](https://github.com/kibalab/TSMP-Core/releases/latest) · [전체 릴리즈](https://github.com/kibalab/TSMP-Core/releases)
 
-TSMP Core 1.1.0에서는 셰이더가 수신값을 직접 읽을 수 있고, 휴머노이드 포즈와 표정에 GPU 스키닝을 선택할 수 있습니다. 전송 형식은 바뀌지 않았습니다. [릴리스 노트](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0)를 참고하세요.
-
-Core 1.2.0-beta.1은 지원하는 프레임 크기에서 C# 컬러 송신의 텍스처 업로드량을 줄이고 Udon으로 코덱 설정을 복사할 때 발생하던 오류를 수정했습니다. [베타 변경 사항과 검증 결과](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+TSMP Core 1.3.0은 TSMP Compression ANDC 0.2.0과 ANDC 0.3.0을 함께 설치합니다. 일반 Unity에서 [필드별 송신 통계](https://kibalab.github.io/TSMP-Core/ko/scripting-api/encoder/#diagnostics)를 확인하고, 프레임에 담기지 않은 압축 필드 하나를 다시 시도하거나 숫자 배열에 학습 모델을 지정할 수 있습니다. 새 패킷 옵션을 켜기 전에 수신 측을 업데이트하고 셰이더를 다시 빌드하세요. [릴리스 노트](https://github.com/kibalab/TSMP-Core/releases/tag/v1.3.0)
 
 버그나 제안은 [Issues](https://github.com/kibalab/TSMP-Core/issues)에 남겨 주세요. 코드·문서 기여는 [기여 가이드](CONTRIBUTING.md)를 참고하세요.
 

@@ -44,6 +44,8 @@ Start with **Automatic Budget** on for packed components, or **Byte Limit** at 0
 
 Leave **Fallback to Standard** on when the receiver understands both formats. A typed field that saves no bytes can go out uncompressed. If compression fails and the standard value also exceeds the limit, the field is deferred. Disabling fallback does not increase capacity. A shader that only handles the compressed form needs either a standard read path or fallback turned off.
 
+On a native sender, compare **Diagnostics → Field Statistics** with [Fit Remaining Payload](../scripting-api/encoder.md#shared-payload) off and on. With four poses and a 600 B frame cap, deferrals fell from 168 to 131 out of 4,800 scheduled updates, but mean send time rose from 279 to 296 µs. At 560 B and 1,024 B the retry sent no additional fields. [Test conditions](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#shared-payload-retry)
+
 ## Verify the result {#verify}
 
 Match Network IDs and run **Apply Setup**. Start with None, then repeat the same motion with the chosen profile and identical **Send Mode**. Compare payload bytes in [Debug Canvas](../components/debug-canvas.md) and check actual receiving values. A changing frame number alone does not prove that a field was restored.

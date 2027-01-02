@@ -20,6 +20,9 @@ namespace K13A.TSMP.Udon
         public float continuousInterpolationRate = 24f;
 #if !UDONSHARP && !COMPILER_UDONSHARP
         [HideInInspector] public FieldCompressionSettings fieldCompression = new FieldCompressionSettings();
+
+        protected internal virtual int? PackedCompressionLimit(string fieldName) => null;
+        protected internal virtual int FitPackedField(string fieldName, byte[] buffer, int capacity) => 0;
 #endif
         [HideInInspector] public TSMPEncoder transRpcEncoder;
         [HideInInspector] public uint lastVariableHash;

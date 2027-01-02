@@ -24,6 +24,36 @@
 
 ## 診断 {#diagnostics}
 
+通常の Unity では **Diagnostics → Field Statistics** を開きます。コードでは 0 から
+`encoder.FieldStatisticsCount - 1` まで `encoder.GetFieldStatistics(index)` で参照します。
+項目は添字ではなく `NetworkId` と `VariableHash` で識別します。バインディングの交換や送信状態のリセットで統計も初期化されます。
+
+- `Sent`、`Compressed`、`StandardFallbacks` は送信が確定した値だけを数えます。短い標準表現を選んだ場合もフォールバックです。未変更や送信間隔による省略は失敗ではありません。
+- `LastBytes`、`MeanBytes`、`PeakBytes`、`TotalBytes` は圧縮プレフィックスを含み、変数エントリーとメッセージのヘッダーを除きます。
+- `Rejected` はエンコード時に値を用意できなかった回数です。そのうち `ByteLimit` が明示されていた回数が `RejectedWithLimit` です。入力や設定の不備も原因になり得ます。`FrameDeferrals` は値を用意できてもフレームの空きが足りなかった回数です。通信による損失ではありません。
+
+毎フレームではなく、必要なときだけ呼び出してください。統計 API と再試行の設定は通常の Unity でのみコンパイルされます。
+
+```csharp
+#if !UDONSHARP && !COMPILER_UDONSHARP
+static void ReportFields(K13A.TSMP.TSMPEncoder encoder)
+{
+    for (int i = 0; i < encoder.FieldStatisticsCount; i++)
+    {
+        var s = encoder.GetFieldStatistics(i);
+        UnityEngine.Debug.Log($"{s.NetworkId}:{s.Key} sent={s.Sent} peak={s.PeakBytes} B " +
+                              $"rejected={s.Rejected} deferred={s.FrameDeferrals} fitted={s.Fitted}");
+    }
+}
+#endif
+```
+
+### フレーム容量の共有 {#shared-payload}
+
+通常の Unity 送信側で **Network → Fit Remaining Payload**（`fitRemainingPayload`、初期値はオフ）を有効にすると、RPC、手動書き込み、先行フィールドとヘッダーを除いた残り容量に収まらない最初の圧縮候補を、フレームごとに一度だけ再試行します。フィールドの圧縮器には小さい容量を渡し、ヒューマノイドでは取得済みの関節を再利用します。優先度、巡回順、個別の上限、誤差の制限は維持し、書き込み済みの値を削除しません。収まらない場合は送信を保留します。再試行には CPU 時間が必要で、残り容量が少なすぎると効果はありません。
+
+`Fitted` は再試行して送信が確定した回数です。変更検出には通常の表現を使うため、容量の変化だけで静止ポーズを再送しません。
+
 ### Luma4 GPU エンコード {#luma4-gpu-encoding}
 
 Luma4 はヘッダーと payload を RGBA バイトとしてアップロードし、GPU で小さなシンボルテクスチャを生成してブロック展開後に `output` へ出力します。パレット・ニブル順・CRC・パケット構造は変わりません。毎回全シンボルを描き直すため、payload 縮小時にも古いブロックは残りません。

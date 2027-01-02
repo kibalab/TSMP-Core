@@ -18,7 +18,7 @@ SDK がない場合、コンポーネントは MonoBehaviour として動作し�
 
 通常の Unity 対応を含む Core と Luma4 を使用してください。古いパッケージでは UPM メタデータにも Worlds SDK への依存が残っている場合があります。その場合、SDK のシンボルを削除するだけでは解決しません。
 
-Core は TSMP Compression ANDC（`com.kibalab.tsmp.compression.andc`、`0.1.0`）に依存し、このアダプターは ANDC（`com.kibalab.andc`、`0.2.0`）に依存します。設定済みの UPM レジストリに両方のバージョンがあれば、**Add package from disk** で Core を追加すると自動でインストールされます。
+Core は TSMP Compression ANDC（`com.kibalab.tsmp.compression.andc`、`0.2.0`）に依存し、このアダプターは ANDC（`com.kibalab.andc`、`0.3.0`）に依存します。設定済みの UPM レジストリに両方のバージョンがあれば、**Add package from disk** で Core を追加すると自動でインストールされます。
 
 1. Core と Luma4 を用意します。レジストリに依存パッケージがそろっていない場合は、手順 2～4 の代わりに下記のローカルマニフェストを使います。
 2. Core の `Packages/com.kibalab.tsmp.core/package.json` を選択します。
@@ -58,7 +58,7 @@ VRChat Creator Companion または VPM 対応マネージャーに次のリポ�
 https://vpm.kiba.red/
 ```
 
-**TSMP Core** と **TSMP Codec Luma4** をインストールします。VPM は Core に必要な Worlds SDK と TSMP Compression ANDC（`>=0.1.0`）、さらにアダプターに必要な ANDC（`>=0.2.0`）を取得します。圧縮を有効にする前に、受信側を更新してシェーダーを再ビルドしてください。
+**TSMP Core** と **TSMP Codec Luma4** をインストールします。VPM は Core に必要な Worlds SDK と TSMP Compression ANDC（`>=0.2.0`）、さらにアダプターに必要な ANDC（`>=0.3.0`）を取得します。圧縮を有効にする前に、受信側を更新してシェーダーを再ビルドしてください。
 
 パッケージの import と SDK のスクリプトコンパイルが完了したら、下記の共通コントローラーを使用します。Udon コンポーネントとバインディングは TSMP が自動で準備します。
 :::

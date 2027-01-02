@@ -18,19 +18,65 @@ namespace K13A.TSMP
             public int PendingLength;
 #if !UDONSHARP
             public FieldCompressionBinding Compression;
+            public FieldSendStatistics Statistics;
+            public bool Requested;
+            public bool Compressed;
+
+            public int Fit(byte[] buffer, int available)
+            {
+                int capacity = available - NetworkFrameProtocol.VariableValueHeaderBytes;
+                if (Compression != null) return Compression.Write(buffer, capacity);
+                int bytes = Target.FitPackedField(Field.FieldInfo.Name, buffer, capacity);
+                if (bytes <= 0 || bytes > capacity) return 0;
+                int header = NetworkFrameProtocol.VariableValueHeaderBytes;
+                System.Array.Copy(buffer, 0, buffer, header, bytes);
+                NetworkFrameWriter.BeginVariableValue(buffer, 0, Field.VariableHash, NetworkFrameProtocol.ValueTypeRawBytes);
+                return NetworkFrameWriter.EndVariableValue(buffer, 0, header + bytes) ? header + bytes : 0;
+            }
+
+            public int Write(byte[] buffer)
+            {
+                if (Compression != null)
+                {
+                    int length = Compression.Write(buffer);
+                    Statistics.ByteLimit = Compression.ByteLimit;
+                    Requested = Compression.Requested;
+                    Compressed = length > 0 && buffer[NetworkFrameProtocol.VariableValueTypeOffset] ==
+                        NetworkFrameProtocol.ValueTypeCompressed;
+                    return length;
+                }
+                int size = NetworkValueEntryWriter.WriteField(buffer, 0, Target, Field);
+                int? limit = Field.LengthField == null ? null : Target.PackedCompressionLimit(Field.FieldInfo.Name);
+                Statistics.ByteLimit = limit.GetValueOrDefault();
+                Requested = limit.HasValue;
+                Compressed = Requested && size > NetworkFrameProtocol.VariableValueHeaderBytes + CompressionPacket.HeaderBytes &&
+                    buffer[NetworkFrameProtocol.VariableValueHeaderBytes] == CompressionPacket.Marker;
+                return size;
+            }
 #endif
         }
 
         private readonly List<Entry> _entries = new List<Entry>();
         private int[] _order;
         private int[] _priorities;
-        private readonly byte[] _scratch = new byte[TransSyncSendScheduler.ScratchBytes];
+        private byte[] _scratch = new byte[TransSyncSendScheduler.ScratchBytes];
         private int _rotation;
         public int WrittenCount { get; private set; }
         public int DeferredCount { get; private set; }
+#if !UDONSHARP
+        private byte[] _retry;
+        private Entry _fitted;
+        private int _originalLength;
+        public bool FitRemainingPayload { get; set; }
+        public int FieldCount => _entries.Count;
+        public FieldSendStatistics GetFieldStatistics(int index) => _entries[index].Statistics;
+#endif
 
         public void Reset()
         {
+#if !UDONSHARP
+            _fitted = null;
+#endif
             Trim(0);
             _order = null;
             _rotation = 0;
@@ -68,6 +114,7 @@ namespace K13A.TSMP
                             var next = new Entry { Target = target, Field = field, NetworkId = networkId };
 #if !UDONSHARP
                             entry?.Compression?.Dispose();
+                            next.Statistics = new FieldSendStatistics(networkId, field);
                             if (field.Compression != null)
                                 next.Compression = new FieldCompressionBinding(target, field, metadata.PreferredCompression);
 #endif
@@ -106,6 +153,10 @@ namespace K13A.TSMP
             messageCount = 0;
             error = string.Empty;
             Prepare(behaviours, cache, capture);
+#if !UDONSHARP
+            _fitted = null;
+            bool canFit = FitRemainingPayload;
+#endif
             int messageStart = -1;
             int openNetworkId = -1;
             int variableCount = 0;
@@ -126,13 +177,17 @@ namespace K13A.TSMP
                     }
                     if (!TransSyncSendScheduler.IsDue(entry.Sent, entry.LastSent, now, entry.Field.Sync.MinSendInterval))
                         continue;
-                    int length =
 #if !UDONSHARP
-                        entry.Compression?.Write(_scratch) ??
+                    int length = entry.Write(_scratch);
+#else
+                    int length = NetworkValueEntryWriter.WriteField(_scratch, 0, entry.Target, entry.Field);
 #endif
-                        NetworkValueEntryWriter.WriteField(_scratch, 0, entry.Target, entry.Field);
                     if (length == 0)
                     {
+#if !UDONSHARP
+                        entry.Statistics.Rejected++;
+                        if (entry.Statistics.ByteLimit > 0) entry.Statistics.RejectedWithLimit++;
+#endif
                         entry.Sent = false;
                         DeferredCount++;
                         continue;
@@ -147,8 +202,29 @@ namespace K13A.TSMP
                         continue;
                     bool newMessage = messageStart < 0 || openNetworkId != entry.NetworkId;
                     int overhead = newMessage ? NetworkFrameProtocol.MessageHeaderBytes + NetworkFrameProtocol.VariableStateBodyHeaderBytes : 0;
-                    if (length + overhead > limit - offset)
+                    int available = limit - offset - overhead;
+#if !UDONSHARP
+                    if (canFit && length > available && entry.Requested &&
+                        available > NetworkFrameProtocol.VariableValueHeaderBytes + CompressionPacket.HeaderBytes)
                     {
+                        canFit = false;
+                        _retry ??= new byte[_scratch.Length];
+                        int fitted = entry.Fit(_retry, available);
+                        if (fitted > 0 && fitted <= available)
+                        {
+                            _fitted = entry;
+                            _originalLength = length;
+                            entry.Compressed = true;
+                            (_scratch, _retry) = (_retry, _scratch);
+                            length = fitted;
+                        }
+                    }
+#endif
+                    if (length > available)
+                    {
+#if !UDONSHARP
+                        entry.Statistics.FrameDeferrals++;
+#endif
                         DeferredCount++;
                         continue;
                     }
@@ -184,9 +260,21 @@ namespace K13A.TSMP
             {
                 if (entry.PendingLength <= 0)
                     continue;
-                entry.Previous = TransSyncSendScheduler.Snapshot(payload, entry.PendingOffset, entry.PendingLength, entry.Previous);
+#if !UDONSHARP
+                if (entry == _fitted)
+                {
+                    entry.Previous = TransSyncSendScheduler.Snapshot(_retry, 0, _originalLength, entry.Previous);
+                    entry.Statistics.Fitted++;
+                }
+                else
+#endif
+                    entry.Previous = TransSyncSendScheduler.Snapshot(payload, entry.PendingOffset, entry.PendingLength, entry.Previous);
                 entry.LastSent = now;
                 entry.Sent = true;
+#if !UDONSHARP
+                entry.Statistics.Commit(entry.PendingLength - NetworkFrameProtocol.VariableValueHeaderBytes,
+                    entry.Compressed, entry.Requested);
+#endif
                 entry.PendingLength = 0;
                 if (!string.IsNullOrEmpty(entry.Field.Sync.SentEvent))
                 {

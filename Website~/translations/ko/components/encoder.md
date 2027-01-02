@@ -94,6 +94,8 @@ Target:
 | `Failed to write TSMP value` | 어떤 field를 encode하지 못했습니다. |
 | Missing codec or output texture | Encoder가 유효한 frame을 만들 수 없습니다. |
 
+일반 Unity 송신기에서는 [Diagnostics → Field Statistics](../scripting-api/encoder.md#diagnostics)를 여세요. **Rejected**가 늘면 입력과 프로필, 필드 상한을 확인하세요. **Frame Deferrals**가 늘면 잔여 용량을 확인하고 **Network → Fit Remaining Payload**를 시험하세요. 둘 다 영상 프레임 손실을 측정하는 값은 아닙니다.
+
 ## 흔한 해결 방법 {#common-fixes}
 
 | 증상 | 시도할 것 |

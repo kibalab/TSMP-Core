@@ -97,7 +97,7 @@ Core はシーンランタイムとセットアップを、別のコーデック
 
 [最新の正式リリース](https://github.com/kibalab/TSMP-Core/releases/latest) · [すべてのリリース](https://github.com/kibalab/TSMP-Core/releases)
 
-TSMP Core 1.2.0 では、通常の Unity から送信するフィールドやポーズごとに圧縮を選べます。TSMP Compression ANDC 0.1.0 と ANDC 0.2.0 が一緒にインストールされます。圧縮を有効にする前に受信側を更新し、シェーダーを再ビルドしてください。1.2.0-beta.1 の送信処理の最適化と UdonSharp の修正も含みます。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0)
+TSMP Core 1.3.0 は TSMP Compression ANDC 0.2.0 と ANDC 0.3.0 をインストールします。通常の Unity で[フィールド別の送信統計](https://kibalab.github.io/TSMP-Core/ja/scripting-api/encoder/#diagnostics)の確認、残り容量に収まらない圧縮フィールド 1 件の再試行、数値配列への学習済みモデルの指定ができます。新しいパケット設定を有効にする前に受信側を更新し、シェーダーを再ビルドしてください。[リリースノート](https://github.com/kibalab/TSMP-Core/releases/tag/v1.3.0)
 
 不具合や改善案は [Issues](https://github.com/kibalab/TSMP-Core/issues) にお寄せください。コード・ドキュメントへの貢献は[貢献ガイド](CONTRIBUTING.md)を参照してください。
 

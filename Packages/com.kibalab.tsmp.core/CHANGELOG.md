@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- In native Unity, inspect **Diagnostics → Field Statistics** or call `TSMPEncoder.GetFieldStatistics(index)`. Compare committed value sizes, standard fallbacks, rejections and frame deferrals. These are sender counters, not delivery receipts.
+- **Network → Fit Remaining Payload** is off by default. Retry at most one eligible oversized field per frame with the remaining space. No previously written value is removed. The normal representation still drives change detection.
+- Install TSMP Compression ANDC 0.2.0 and ANDC 0.3.0. A trained model can now compress a numeric TransSync array. Use Standard for variable lengths and Bounded Compact for fixed, full arrays with a matching model. Adaptive poses can retry constrained encodes with FitBudget.
+- No change to the TSMP raster header, NetworkFrame envelope, codec IDs or RPC layout. **Update receivers first**: optional numeric Compact/2 corrections use ANDC control 28 at provider packet offset 8, not a new TSMP value type. Regenerate GPU layouts for new profiles and rebuild receiving shaders. Udon variables still require standard values.
+
 ## 1.2.0
 
 - Install TSMP Compression ANDC 0.1.0 with Core. The adapter installs ANDC 0.2.0. Profiles are opt-in and the video codec remains independent.

@@ -47,6 +47,7 @@ public static class TransSyncSchedulingValidation
 #if !UDONSHARP
         Test("Compression overrides survive multi-edit, Undo and prefab serialization", CompressionInspector);
         Test("Independent compressor, retry, prefix, bounds, settings and invalid packets", CompressedFields);
+        Test("Shared budget retry, commit, canonical change detection and explicit limits", FitRemainingPayload);
         Test("Native BeforeEncode manual writes remain independent of automatic scheduling", ManualWrites);
 #endif
         Finish();
@@ -100,6 +101,32 @@ public static class TransSyncSchedulingValidation
 
     private static uint Hash(string key) => StableHash.VariableHash(typeof(TransSyncSchedulingProbe), key, key);
 #if !UDONSHARP
+    private static void FitRemainingPayload()
+    {
+        using var sender = new Sender();
+        var probe = sender.Probe;
+        probe.bytesEnabled = true;
+        probe.bytes = new byte[50];
+        probe.fieldCompression.mode = FieldCompressionMode.Profile;
+        probe.fieldCompression.profile = CompressionProviders.FindDefault<TSMPFieldCompression>("test.repeated-byte");
+        var option = new FieldCompressionOverride { key = "bytes" };
+        probe.fieldCompression.fields = new[] { option };
+        uint id = Hash("bytes");
+        const int cap = 8 + 10 + 7 + 9;
+        Check(sender.Send(0, capacity: cap).Count == 0, "unexpected default retry");
+        sender.State.FitRemainingPayload = true;
+        Check(sender.Send(.1, false, cap)[id].Length == 9, "fit");
+        var stats = Enumerable.Range(0, sender.State.FieldCount).Select(sender.State.GetFieldStatistics)
+            .Single(s => s.VariableHash == id);
+        Check(stats.Fitted == 0 && sender.Send(.2, capacity: cap)[id].Length == 9, "commit");
+        Check(stats.Fitted == 1 && stats.LastBytes == 9 && sender.Send(.3).Count == 0, "unchanged");
+        probe.bytes = Enumerable.Repeat((byte)2, 50).ToArray();
+        Check(sender.Send(.4, capacity: cap - 1).Count == 0 && sender.Send(.5)[id].Length == 10, "defer");
+        option.maxBytes = 8;
+        Check(sender.Send(.6).Count == 0 && stats.RejectedWithLimit == 1, "explicit limit");
+        Check(stats.FrameDeferrals == 2 && stats.Fitted == 1 && probe.captures == 7, "counts");
+    }
+
     private static void CompressedFields()
     {
         using var sender = new Sender();
@@ -118,9 +145,13 @@ public static class TransSyncSchedulingValidation
         settings.fields = new[] { option };
         uint id = Hash("bytes");
         var first = sender.Send(0, false);
+        var stats = Enumerable.Range(0, sender.State.FieldCount).Select(sender.State.GetFieldStatistics)
+            .Single(s => s.VariableHash == id && s.NetworkId == 1);
+        Check(stats.Sent == 0 && stats.Rejected == 0, "uncommitted packet counted");
         Check(first[Hash("prefix")].Length == 9 && first[Hash("prefix")][7] == 20, "prefix length");
         var packet = sender.Send(.1)[id];
         Check(packet.SequenceEqual(first[id]) && packet.Length == 9 && sender.Send(.2).Count == 1, "retry and changed");
+        Check(stats.Sent == 1 && stats.Compressed == 1 && stats.LastBytes == 9, "duplicate or skipped send counted");
         bool Read(out object value) => receiver.TryRead(probe, 0, "bytes", id, packet, 0, packet.Length, out value);
         Check(Read(out object restored) && ((byte[])restored).SequenceEqual(probe.bytes), "roundtrip");
         packet[7] = 0;
@@ -134,6 +165,7 @@ public static class TransSyncSchedulingValidation
         option.mode = FieldCompressionMode.Default;
         option.maxBytes = 8;
         Check(!Read(out _) && sender.Send(.4).Count == 1 && sender.State.DeferredCount == 1, "field limit");
+        Check(stats.Rejected == 1 && stats.RejectedWithLimit == 1 && stats.ByteLimit == 8, "limit counters");
         option.maxBytes = 0;
         probe.bytes[0]++;
         option.fallbackToStandard = false;
@@ -145,6 +177,11 @@ public static class TransSyncSchedulingValidation
         profile.Invalidate();
         probe.bytes = new byte[35];
         Check(sender.Send(.8)[id].Length == 9 && Read(out _), "revision");
+        Check(stats.Sent == 5 && stats.Compressed == 2 && stats.StandardFallbacks == 2 &&
+            stats.Rejected == 2 && stats.RejectedWithLimit == 1 && stats.FrameDeferrals == 0, "field counters");
+        Check(stats.TotalBytes == 132 && stats.PeakBytes == 55 && stats.LastBytes == 9, "wrapper accounting");
+        sender.State.Reset();
+        Check(sender.State.FieldCount == 0, "stale statistics after reset");
     }
 
     private static void CompressionInspector()
@@ -356,6 +393,11 @@ public static class TransSyncSchedulingValidation
             var values = s.Send(0, capacity: 29);
             Check(values.Count == 1 && values.ContainsKey(Hash("high")), "Priority applied only within a behaviour");
             Check(s.State.DeferredCount == 1, "Deferred field was not reported");
+#if !UDONSHARP
+            var stats = Enumerable.Range(0, s.State.FieldCount).Select(s.State.GetFieldStatistics)
+                .Single(entry => entry.NetworkId == 1 && entry.Key == "low");
+            Check(stats.FrameDeferrals == 1 && stats.Rejected == 0 && stats.Sent == 0, "frame deferral counters");
+#endif
             other.highEnabled = false;
             Check(s.Send(.01, capacity: 29).ContainsKey(Hash("low")), "Deferred field was marked sent");
         }

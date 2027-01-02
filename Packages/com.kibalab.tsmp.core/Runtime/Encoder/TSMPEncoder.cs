@@ -43,6 +43,8 @@ namespace K13A.TSMP
 
 #if !COMPILER_UDONSHARP && !UDONSHARP
         public TSMPNetworkBehaviour[] networkBehaviours;
+        [Tooltip("Retry compressed fields that exceed the remaining payload with a smaller byte budget. May increase encode time.")]
+        public bool fitRemainingPayload;
 #endif
 
         [HideInInspector] public Texture2D outputTexture;
@@ -149,6 +151,8 @@ namespace K13A.TSMP
         private readonly List<EncoderNativeFrameBuilder.QueuedRpc> _queuedRpcs = new List<EncoderNativeFrameBuilder.QueuedRpc>(16);
         private readonly Dictionary<System.Type, TransSyncMetadata.Cache> _bindingCache = new Dictionary<System.Type, TransSyncMetadata.Cache>();
         private readonly EncoderNativeSendState _sendState = new EncoderNativeSendState();
+        public int FieldStatisticsCount => _sendState.FieldCount;
+        public FieldSendStatistics GetFieldStatistics(int index) => _sendState.GetFieldStatistics(index);
         private System.Action<string> _onRpcRejected;
         private double _sendTime;
         private uint _sendStreamId;
@@ -436,6 +440,7 @@ namespace K13A.TSMP
                 _sendStreamId = streamId;
             }
             _sendTime = GetSendTime();
+            _sendState.FitRemainingPayload = fitRemainingPayload;
             string error;
             bool result = EncoderNativeFrameBuilder.BuildNetworkPayload(
                 _networkBehaviours,
