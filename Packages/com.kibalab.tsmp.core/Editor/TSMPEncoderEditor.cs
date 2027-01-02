@@ -32,6 +32,12 @@ namespace K13A.TSMP.Editor
         private bool _showLayout;
         private bool _showDiagnostics;
         private bool _showRuntimeStatus;
+#if !UDONSHARP
+        private bool _showFields;
+        private int _fieldIndex;
+        private string[] _fieldLabels;
+        private FieldSendStatistics[] _fieldViews;
+#endif
 
         private void OnEnable()
         {
@@ -138,6 +144,9 @@ namespace K13A.TSMP.Editor
                 InspectorUI.ReadOnlyInt("Payload Bytes", encoder.payloadBytes);
                 InspectorUI.ReadOnlyInt("Usable Payload Bytes", encoder.usablePayloadBytes);
                 InspectorUI.ReadOnlyInt("Messages", encoder.messageCount);
+#if !UDONSHARP
+                DrawFieldStatistics(encoder);
+#endif
             }
 
             _showAdvanced = InspectorUI.Foldout(_showAdvanced, "Advanced Rendering");
@@ -156,6 +165,38 @@ namespace K13A.TSMP.Editor
                     DrawRuntimeStatus((TSMPEncoder)target);
             }
         }
+
+#if !UDONSHARP
+        private void DrawFieldStatistics(TSMPEncoder encoder)
+        {
+            int count = encoder.FieldStatisticsCount;
+            if (count == 0) return;
+            _showFields = InspectorUI.Foldout(_showFields, "Field Statistics");
+            if (!_showFields) return;
+            if (_fieldViews == null || _fieldViews.Length != count)
+            {
+                _fieldViews = new FieldSendStatistics[count];
+                _fieldLabels = new string[count];
+            }
+            for (int i = 0; i < count; i++)
+            {
+                var field = encoder.GetFieldStatistics(i);
+                if (_fieldViews[i] == field) continue;
+                _fieldViews[i] = field;
+                _fieldLabels[i] = $"{field.NetworkId}: {field.Key}";
+            }
+            _fieldIndex = EditorGUILayout.Popup("Field", Mathf.Clamp(_fieldIndex, 0, count - 1), _fieldLabels);
+            var stats = _fieldViews[_fieldIndex];
+            EditorGUILayout.LabelField("Byte Limit", stats.ByteLimit > 0 ? stats.ByteLimit.ToString() : "Automatic");
+            EditorGUILayout.LabelField("Last / Mean / Peak (B)", $"{stats.LastBytes} / {stats.MeanBytes:F1} / {stats.PeakBytes}");
+            EditorGUILayout.LabelField("Sent", stats.Sent.ToString());
+            EditorGUILayout.LabelField("Compressed", stats.Compressed.ToString());
+            EditorGUILayout.LabelField("Standard Fallbacks", stats.StandardFallbacks.ToString());
+            EditorGUILayout.LabelField("Rejected", stats.Rejected.ToString());
+            EditorGUILayout.LabelField("Rejected With Limit", stats.RejectedWithLimit.ToString());
+            EditorGUILayout.LabelField("Frame Deferrals", stats.FrameDeferrals.ToString());
+        }
+#endif
 
         private void DrawFrameIndex(TSMPEncoder encoder)
         {

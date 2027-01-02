@@ -4,6 +4,18 @@ This feature implements the existing `Priority`, `SendOnChange`, and `MinSendInt
 
 ## Behavior
 
+In a native Unity encoder, inspect **Diagnostics → Field Statistics** for commit counts,
+standard fallbacks, rejections and payload deferrals by network ID and field key.
+The scheduling probe checks counters after failed output, retry, policy changes,
+automatic and explicit byte limits, unchanged values and capacity rotation.
+
+The TSMPCompression-ANDC `FieldBenchmark.Run` fixture (Unity 2022.3.22f1, D3D11,
+4,096 frames per mode and size, 24,576 updates per run) produced identical packet
+sizes and allocation event counts with and without counters, with zero misses.
+For 32 positions, 128 flags and a cue using the default profile, the 327 B frame
+took 15.21 / 33.33 us to send / apply before and 14.51 / 31.24 us afterwards.
+These are single-run observations, not evidence of a speedup.
+
 - Fields are considered in descending priority across the encoder's sources. Equal-priority fields rotate after successful output. Strict priority can starve lower-priority traffic under sustained overload.
 - The first sample is immediately eligible. Later samples obey an unscaled real-time minimum interval measured from successful frame output, not from attempted encoding.
 - Change detection compares serialized contents, including in-place array edits. Multiple changes during an interval are coalesced into the latest value.

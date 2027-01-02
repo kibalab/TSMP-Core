@@ -24,6 +24,15 @@ Use this page when you need to drive encoding from code, inspect frame counters,
 
 ## Diagnostics {#diagnostics}
 
+In native Unity, expand **Diagnostics → Field Statistics**. Iterate from zero to
+`encoder.FieldStatisticsCount - 1` and call `encoder.GetFieldStatistics(index)`.
+Identify entries by `NetworkId` and `VariableHash`, not the list index. Counters
+belong to the current binding and reset when it is replaced or the send state resets.
+
+- `Sent`, `Compressed` and `StandardFallbacks` count committed writes only. Fallback includes choosing a smaller standard representation. Unchanged and rate-limited fields are not failures.
+- `LastBytes`, `MeanBytes`, `PeakBytes` and `TotalBytes` include the compression prefix but exclude the variable entry and message headers.
+- `Rejected` counts unavailable values at encoding. `RejectedWithLimit` is the subset with an explicit `ByteLimit`; a bad input or profile can also cause rejection. `FrameDeferrals` counts values that were ready but did not fit in the remaining payload. These are not network loss counters.
+
 ### Luma4 GPU encoding {#luma4-gpu-encoding}
 
 Luma4 uploads the header and payload as raw RGBA bytes, generates a small symbol texture on the GPU, then expands blocks into `output`. The palette, nibble order, header CRC and packet layout are unchanged. Every symbol image is redrawn, so shrinking payloads leave no old blocks.
