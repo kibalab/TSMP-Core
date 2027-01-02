@@ -9,6 +9,15 @@ standard fallbacks, rejections and payload deferrals by network ID and field key
 The scheduling probe checks counters after failed output, retry, policy changes,
 automatic and explicit byte limits, unchanged values and capacity rotation.
 
+For delay statistics the deterministic test first waits 500 ms across failed outputs,
+then commits 128 samples delayed by 1 to 128 ms with a 1 s cadence. The rolling
+P95 / P99 must be 122 / 127 ms, the lifetime maximum 500 ms and the interval
+P99 1,000 ms. Disabled periods and withdrawn changes must not add samples.
+The four-pose FrameBudgetProbe before and after instrumentation committed the same
+4,800 / 4,800 fields at 1,024 B, 4,632 / 4,669 at 600 B and 3,600 / 3,600 at 560 B
+(fit off / on, 1,200 frames each). FieldBenchmark reported zero missed writes over
+24,576 updates. These checks do not measure network latency.
+
 The TSMPCompression-ANDC `FieldBenchmark.Run` fixture (Unity 2022.3.22f1, D3D11,
 4,096 frames per mode and size, 24,576 updates per run) produced identical packet
 sizes and allocation event counts with and without counters, with zero misses.

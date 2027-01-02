@@ -48,6 +48,7 @@ public static class TransSyncSchedulingValidation
         Test("Compression overrides survive multi-edit, Undo and prefab serialization", CompressionInspector);
         Test("Independent compressor, retry, prefix, bounds, settings and invalid packets", CompressedFields);
         Test("Shared budget retry, commit, canonical change detection and explicit limits", FitRemainingPayload);
+        Test("Field send delay, publication interval and rolling percentiles", FieldDelays);
         Test("Native BeforeEncode manual writes remain independent of automatic scheduling", ManualWrites);
 #endif
         Finish();
@@ -101,6 +102,41 @@ public static class TransSyncSchedulingValidation
 
     private static uint Hash(string key) => StableHash.VariableHash(typeof(TransSyncSchedulingProbe), key, key);
 #if !UDONSHARP
+    private static void FieldDelays()
+    {
+        using var sender = new Sender();
+        sender.Probe.changedEnabled = true;
+        sender.Send(0, false);
+        sender.Send(.25, false);
+        var stats = Enumerable.Range(0, sender.State.FieldCount).Select(sender.State.GetFieldStatistics)
+            .Single(s => s.VariableHash == Hash("changed"));
+        Check(stats.Pending && stats.PendingMs == 250 && stats.SendDelay.Count == 0, "failed output");
+        sender.Send(.5);
+        Check(!stats.Pending && stats.SendDelay.MaxMs == 500 && stats.UpdateInterval.Count == 0, "first send");
+        sender.Probe.changed++;
+        sender.Send(1, capacity: 26);
+        sender.Probe.changed--;
+        sender.Send(2);
+        Check(!stats.Pending && stats.Sent == 1 && stats.FrameDeferrals == 1, "withdrawn change");
+        sender.Probe.changed++;
+        sender.Send(3, capacity: 26);
+        sender.Probe.changedEnabled = false;
+        sender.Send(4);
+        Check(!stats.Pending, "disabled");
+        sender.Probe.changedEnabled = true;
+        sender.Send(5);
+        Check(stats.UpdateInterval.Count == 0, "disabled gap");
+        for (int i = 1; i <= 128; i++)
+        {
+            sender.Probe.changed++;
+            sender.Send(5 + i - i * .001, capacity: 26);
+            sender.Send(5 + i);
+        }
+        Check(stats.SendDelay.Count == 128 && stats.SendDelay.P95Ms == 122 &&
+            stats.SendDelay.P99Ms == 127 && stats.SendDelay.MaxMs == 500, "delay window");
+        Check(stats.UpdateInterval.Count == 128 && stats.UpdateInterval.P99Ms == 1000, "send cadence");
+    }
+
     private static void FitRemainingPayload()
     {
         using var sender = new Sender();
@@ -125,6 +161,7 @@ public static class TransSyncSchedulingValidation
         option.maxBytes = 8;
         Check(sender.Send(.6).Count == 0 && stats.RejectedWithLimit == 1, "explicit limit");
         Check(stats.FrameDeferrals == 2 && stats.Fitted == 1 && probe.captures == 7, "counts");
+        Check(stats.SendDelay.MaxMs == 200 && stats.Pending, "fit, reject and failed output delays");
     }
 
     private static void CompressedFields()

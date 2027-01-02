@@ -172,6 +172,9 @@ namespace K13A.TSMP
                     Entry entry = _entries[_order[groupStart + (step + _rotation % groupCount) % groupCount]];
                     if (!entry.Target.IsTSMPActive() || !TransSyncMetadata.IsFieldEnabled(entry.Target, entry.Field))
                     {
+#if !UDONSHARP
+                        entry.Statistics.Cancel(true);
+#endif
                         entry.Sent = false;
                         continue;
                     }
@@ -185,6 +188,7 @@ namespace K13A.TSMP
                     if (length == 0)
                     {
 #if !UDONSHARP
+                        entry.Statistics.Request(now);
                         entry.Statistics.Rejected++;
                         if (entry.Statistics.ByteLimit > 0) entry.Statistics.RejectedWithLimit++;
 #endif
@@ -199,11 +203,17 @@ namespace K13A.TSMP
                     }
                     bool sendOnChange = TransSyncSendScheduler.ResolveSendOnChange((int)entry.Target.sendMode, entry.Field.Sync.SendOnChange);
                     if (!TransSyncSendScheduler.ShouldSend(entry.Sent, entry.LastSent, now, sendOnChange, refreshInterval, entry.Previous, _scratch, length))
+                    {
+#if !UDONSHARP
+                        entry.Statistics.Cancel();
+#endif
                         continue;
+                    }
                     bool newMessage = messageStart < 0 || openNetworkId != entry.NetworkId;
                     int overhead = newMessage ? NetworkFrameProtocol.MessageHeaderBytes + NetworkFrameProtocol.VariableStateBodyHeaderBytes : 0;
                     int available = limit - offset - overhead;
 #if !UDONSHARP
+                    entry.Statistics.Request(now);
                     if (canFit && length > available && entry.Requested &&
                         available > NetworkFrameProtocol.VariableValueHeaderBytes + CompressionPacket.HeaderBytes)
                     {
@@ -273,7 +283,7 @@ namespace K13A.TSMP
                 entry.Sent = true;
 #if !UDONSHARP
                 entry.Statistics.Commit(entry.PendingLength - NetworkFrameProtocol.VariableValueHeaderBytes,
-                    entry.Compressed, entry.Requested);
+                    entry.Compressed, entry.Requested, now);
 #endif
                 entry.PendingLength = 0;
                 if (!string.IsNullOrEmpty(entry.Field.Sync.SentEvent))

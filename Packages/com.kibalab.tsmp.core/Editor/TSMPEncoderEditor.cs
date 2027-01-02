@@ -199,6 +199,17 @@ namespace K13A.TSMP.Editor
             EditorGUILayout.LabelField("Rejected With Limit", stats.RejectedWithLimit.ToString());
             EditorGUILayout.LabelField("Frame Deferrals", stats.FrameDeferrals.ToString());
             EditorGUILayout.LabelField("Fitted to Frame", stats.Fitted.ToString());
+            EditorGUILayout.LabelField("Pending", stats.Pending ? $"{stats.PendingMs:F1} ms" : "No");
+            DrawTiming("Send Delay", stats.SendDelay);
+            DrawTiming("Update Interval", stats.UpdateInterval);
+        }
+
+        private static void DrawTiming(string name, FieldTiming timing)
+        {
+            EditorGUILayout.LabelField(name, $"{timing.Count} samples", EditorStyles.boldLabel);
+            if (timing.Count == 0) return;
+            EditorGUILayout.LabelField("P95 / P99 (ms)", $"{timing.P95Ms:F1} / {timing.P99Ms:F1}");
+            EditorGUILayout.LabelField("Max (ms)", $"{timing.MaxMs:F1}");
         }
 #endif
 
