@@ -22,6 +22,8 @@ namespace K13A.TSMP.Udon
         [Tooltip("Allow standard packets on compression failure or when smaller.")]
         public bool fallbackToStandard = true;
         [System.NonSerialized] public string lastCompressionError;
+        protected internal override int? PackedCompressionLimit(string fieldName) =>
+            compression && fieldName == nameof(blendShapeBytes) ? packetByteLimit : null;
         private ArrayStream _stream;
         private int[] _indices;
         private float[] _weights;

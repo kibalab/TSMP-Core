@@ -17,6 +17,8 @@ namespace K13A.TSMP
         private FieldCompressionContext _context;
         private Array _received;
         private bool _warned;
+        public bool Requested { get; private set; }
+        public int ByteLimit { get; private set; }
 
         public FieldCompressionBinding(TSMPNetworkBehaviour target, TransSyncMetadata.Field field, string preference)
         {
@@ -39,8 +41,8 @@ namespace K13A.TSMP
         private int Limit(FieldCompressionOverride options)
         {
             int limit = _field.Compression.MaxBytes;
-            if (limit == 0) limit = ushort.MaxValue;
-            return options != null && options.maxBytes > 0 ? Math.Min(limit, options.maxBytes) : limit;
+            if (options == null || options.maxBytes <= 0) return limit;
+            return limit > 0 ? Math.Min(limit, options.maxBytes) : options.maxBytes;
         }
 
         private bool Prepare(TSMPFieldCompression profile)
@@ -79,9 +81,13 @@ namespace K13A.TSMP
         public int Write(byte[] buffer)
         {
             var settings = _target.fieldCompression;
+            Requested = false;
+            ByteLimit = 0;
             if (settings == null) return NetworkValueEntryWriter.WriteField(buffer, 0, _target, _field);
             var profile = settings.Resolve(_field.Key, _preference, out var options);
-            int limit = Math.Min(Limit(options), buffer.Length - EntryBytes);
+            Requested = profile;
+            ByteLimit = Limit(options);
+            int limit = Math.Min(ByteLimit > 0 ? ByteLimit : ushort.MaxValue, buffer.Length - EntryBytes);
             object value = _field.FieldInfo.GetValue(_target);
             int count = value is Array array ? array.Length : 1;
             if (_field.LengthField != null)
@@ -155,7 +161,8 @@ namespace K13A.TSMP
                 Dispose();
                 return false;
             }
-            if (profile.FormatId != format || length > Limit(options)) return false;
+            int limit = Limit(options);
+            if (profile.FormatId != format || (limit > 0 && length > limit)) return false;
 
             try
             {
