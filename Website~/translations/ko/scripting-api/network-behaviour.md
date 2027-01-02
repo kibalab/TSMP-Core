@@ -54,31 +54,11 @@ Built-in component는 `Continuous`를 어떻게 사용할지 직접 결정합니
 
 ## Lifecycle methods {#lifecycle-methods}
 
-| Method | 호출 시점 |
-| --- | --- |
-| `TSMPBeforeEncode()` | Encoder가 `[TransSync]` fields를 읽기 전. |
-| `OnTSMPVariableReceived()` | Decoder가 synchronized field를 적용한 뒤. |
-| `OnTSMPVariableChanged(uint variableHash)` | Base receive handler에서 호출. |
-| `OnTSMPRpcReceived()` | Decoder가 TSMP RPC를 dispatch한 뒤. |
-| `OnTSMPRpc(uint rpcHash)` | Base RPC receive handler에서 호출. |
+필드가 적용될 때마다 디코더가 값과 `lastVariableHash`를 먼저 기록하고 `OnTSMPVariableReceived()`를 호출합니다. 기본 구현은 수신이 `None`이 아니면 `OnTSMPVariableChanged(lastVariableHash)`를 호출합니다. 다른 필드까지 모두 도착했다고 가정하지 마세요.
 
-일반적인 custom component flow:
+RPC는 이름으로 지정한 메서드를 실행합니다. 사용할 메서드 이름이 없는 경로에서는 대신 `OnTSMPRpcReceived()`를 호출하고, 기본 구현이 `OnTSMPRpc(lastRpcHash)`를 호출합니다. 이름으로 실행된 모든 RPC 뒤에 발생하는 콜백이 아닙니다.
 
-```csharp
-public override void TSMPBeforeEncode()
-{
-    packedBytes = BuildPacket();
-}
-
-public override void OnTSMPVariableReceived()
-{
-    if (receiveInterpolation == ReceiveInterpolationMode.None)
-        return;
-
-    ApplyPacket(packedBytes);
-    OnTSMPVariableChanged(lastVariableHash);
-}
-```
+[TSMPBeforeEncode()](../developer/custom-network-behaviour.md#encoding-lifecycle)
 
 ## Utility methods {#utility-methods}
 
@@ -100,14 +80,16 @@ public override void OnTSMPVariableReceived()
 
 ## RPC 예제 {#example-rpc}
 
+`TSMPNetworkBehaviour`에 다음 두 메서드를 추가하면 원격 경로만 시험할 수 있습니다. 환경별 Interact 선언은 [BellSync](../developer/custom-network-rpc.md)를 참고하세요.
+
 ```csharp
-public override void Interact()
+public void SendPing()
 {
-    SendTransRPC(nameof(ToggleObject), RPCTarget.All);
+    SendTransRPC(nameof(Ping), RPCTarget.Remote);
 }
 
-public void ToggleObject()
+public void Ping()
 {
-    target.SetActive(!target.activeSelf);
+    UnityEngine.Debug.Log("TSMP ping");
 }
 ```

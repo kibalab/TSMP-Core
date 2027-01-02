@@ -15,16 +15,15 @@ TSMP network payload는 frame payload 안의 compact message stream입니다. Va
 
 ## Variable state messages {#variable-state-messages}
 
-Variable state message는 `networkId`로 target behaviour를 식별한 뒤 field entries를 담습니다.
+Network ID, 네임스페이스를 포함한 컴포넌트 타입, 키(생략하면 필드명), 값 타입을 맞춥니다. 송신과 수신 방향도 각각 허용해야 합니다. 고정 길이 정수도 바이트 길이를 기록합니다.
 
-| Entry | 의미 |
-| --- | --- |
-| `variableHash` | `[TransSync]` key 또는 field name의 stable hash. |
-| `NetworkValueType` | Encoded value type. |
-| Length | Strings, arrays, raw bytes에 필요. |
-| Data | Value bytes. |
+```text
+Int32 × 1
+  NetworkFrame 8 + message 8 + count 2
+  + hash 4 + type 1 + length 2 + data 4 = 29 bytes
+```
 
-Decoder는 network ID, variable hash, direction, target field가 matching될 때만 value를 적용합니다.
+[FrameHeader: +56 B](frame-header.md)
 
 ## RPC messages {#rpc-messages}
 

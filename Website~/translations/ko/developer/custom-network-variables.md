@@ -16,7 +16,7 @@ public class DoorStateSync : TSMPNetworkBehaviour
 
     public override void TSMPBeforeEncode()
     {
-        isOpen = transform.localEulerAngles.y > 45f;
+        isOpen = Mathf.Abs(Mathf.DeltaAngle(0f, transform.localEulerAngles.y)) > 45f;
     }
 
     public override void OnTSMPVariableReceived()
@@ -71,7 +71,7 @@ public bool sendVelocity = true;
 public Vector3 velocity;
 ```
 
-`EnabledBy`는 같은 component의 boolean field를 가리킵니다. false면 variable을 skip합니다. Variable message가 field를 하나도 갖지 않게 되면 payload에서 제거됩니다.
+Setup이 바인딩을 생성할 때 `sendVelocity`를 평가합니다. 재생 중 값을 바꿔도 바인딩이 추가되거나 제거되지 않습니다. 런타임 조건은 [패킹한 필드](custom-network-packed-data.md)에 포함하세요.
 
 ## Receive interpolation {#receive-interpolation}
 
@@ -87,4 +87,4 @@ Custom component는 `GetReceiveInterpolationStep()`으로 자체 smoothing을 �
 
 ## Setup requirement {#setup-requirement}
 
-`[TransSync]` field를 추가, 제거, rename한 뒤에는 `Apply Setup`을 실행하세요. TSMP는 uploaded world에서 runtime reflection 대신 generated binding table을 사용합니다.
+Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.

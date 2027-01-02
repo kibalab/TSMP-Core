@@ -24,7 +24,7 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 ::case unity
 - Unity가 missing script 없이 import됩니다.
 - `TSMPSetup`이 codecs를 refresh할 수 있습니다.
-- `Apply Setup`이 bindings를 할당합니다.
+- Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 - Sample prefab references가 유지됩니다.
 - Encoder와 decoder inspector가 예상 diagnostics를 표시합니다.
 - Codec 탭에 Luma4가 표시됩니다.
@@ -32,7 +32,7 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 - Unity가 missing script 없이 import됩니다.
 - UdonSharp compile이 성공합니다.
 - `TSMPSetup`이 codecs를 refresh할 수 있습니다.
-- `Apply Setup`이 bindings를 할당합니다.
+- Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 - Sample prefab references가 유지됩니다.
 - Encoder와 decoder inspector가 예상 diagnostics를 표시합니다.
 - Codec 탭에 Luma4가 표시됩니다.
@@ -42,26 +42,10 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 
 :::choice platform required
 ::case unity
-1. `TSMPController.prefab`을 배치합니다.
-2. `TSMPNetworkGameObjectToggle`을 추가합니다.
-3. Setup을 적용합니다.
-4. 버튼이나 스크립트에서 `Interact()`를 호출합니다.
-5. Decoded RPC가 loopback delay 뒤 toggle되는지 확인합니다.
-6. `TSMPNetworkTransformSync`를 추가합니다.
-7. Payload bytes와 message count가 0보다 큰지 확인합니다.
-8. Decoder가 값을 적용하는지 확인합니다.
+UI Button으로 [Cube 테스트](../getting-started/quickstart.md)를 실행합니다. [ChatChannel](../scripting-api/transsync.md#key)에 여러 언어가 섞인 문자열을 넣고 입력 필드가 아니라 수신 필드를 확인합니다.
 ::case vrchat
-1. `TSMPController.prefab`을 배치합니다.
-2. `TSMPNetworkGameObjectToggle`을 추가합니다.
-3. Setup을 적용합니다.
-4. Local interact가 즉시 toggle되는지 확인합니다.
-5. Decoded RPC가 loopback delay 뒤 toggle되는지 확인합니다.
-6. `TSMPNetworkTransformSync`를 추가합니다.
-7. Payload bytes와 message count가 0보다 큰지 확인합니다.
-8. Decoder가 값을 적용하는지 확인합니다.
+UdonSharp 전체 컴파일 후 로컬 월드 빌드에서 Interact로 [Cube 테스트](../getting-started/quickstart.md)를 진행합니다. Unity C# 컴파일만으로 Udon API 사용 가능 여부를 검증할 수 없습니다.
 :::
-
-이 테스트는 high-bandwidth pose data를 추가하기 전에 최소 end-to-end path를 증명합니다.
 
 ## Protocol tests {#protocol-tests}
 

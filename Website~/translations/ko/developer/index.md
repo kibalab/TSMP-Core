@@ -1,8 +1,6 @@
 # 개발자 개요
 
-이 섹션은 TSMP를 확장하려는 개발자를 위한 내용입니다.
-
-프리팹을 배치하고, 기본 컴포넌트로 동기화하고, 씬을 디버깅하는 정도라면 먼저 시작하기 섹션을 보세요. TSMP 코드에 직접 접근해야 할 때 이 섹션을 사용합니다.
+상태는 [필드](custom-network-variables.md), 이벤트는 [RPC](custom-network-rpc.md) 예제로 시작하세요. 둘 다 기존 텍스처 형식을 그대로 사용합니다.
 
 ## 확장할 수 있는 것 {#what-you-can-extend}
 
@@ -67,12 +65,12 @@ Unity에 노출되는 component 이름은 `TSMP` prefix를 유지합니다. 내�
 :::choice platform required
 ::case unity
 1. 가장 작은 component 또는 codec path를 구현합니다.
-2. `Apply Setup`을 실행합니다.
+2. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 3. `TSMPDebugCanvas`에서 payload bytes와 message count를 확인합니다.
 4. Unity Play mode에서 테스트합니다.
 ::case vrchat
 1. 가장 작은 component 또는 codec path를 구현합니다.
-2. `Apply Setup`을 실행합니다.
+2. Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.
 3. `TSMPDebugCanvas`에서 payload bytes와 message count를 확인합니다.
 4. Unity Play mode에서 테스트합니다.
 5. UdonSharp를 compile합니다.

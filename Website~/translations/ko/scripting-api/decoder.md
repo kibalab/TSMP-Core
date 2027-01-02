@@ -1,14 +1,12 @@
 # `TSMPDecoder`
 
+`DecodeNow()`는 작업을 요청합니다. 호출 직후가 아니라 작업이 끝난 뒤 [진단 값](#diagnostics)을 확인합니다.
+
 ## 헤더와 본문 직접 출력 {#combined-byte-output}
 
 `useCombinedByteOutput`의 기본값은 `true`입니다. 예측 경로에서 지원 코덱은 복원한 56바이트 헤더와 본문을 전용 RGBA8 readback 텍스처에 직접 출력합니다. 별도 합치기 패스와 본문 중간 출력이 줄어듭니다. 원본 스냅샷, 헤더 CRC 검사, 정확한 길이 비교와 같은 이미지에서의 폴백은 유지됩니다. 전송 데이터그램은 바뀌지 않으며 일정 수신율을 보장하는 기능은 아닙니다.
 
 셰이더가 `_TSMPHeaderTex`와 `_TSMPHeaderPixels`를 모두 구현해야 사용됩니다. 지원하지 않는 기존 코덱은 별도 합치기 경로를 유지합니다. 비교용 스위치는 Diagnostics > Advanced Decode에 있습니다. `combinedByteOutputCount`는 제출 횟수이며 이후 거절되거나 재처리된 예측도 포함합니다. 실제 수신 프레임 수가 아닙니다. `ResetDecodeDiagnostics()`로 초기화합니다.
-
-`TSMPDecoder`는 TSMP texture를 읽고 header를 검증한 뒤, 선택된 codec으로 payload bytes를 복구하고 variable/RPC message를 bound behaviour에 적용합니다.
-
-Custom receiver wiring, diagnostics 확인, frame이 무시된 이유를 debug할 때 사용하세요.
 
 ## Component fields {#component-fields}
 
@@ -24,7 +22,7 @@ Custom receiver wiring, diagnostics 확인, frame이 무시된 이유를 debug�
 | `flipY` | Capture path가 image를 뒤집는 경우 texture sampling을 반전합니다. |
 | `useHeaderPayloadLayout` | Header payload metadata로 readback size를 결정합니다. 일반적으로 켜둡니다. |
 | `payloadBytesOverride` | Test path용 manual payload byte count. |
-| `decodeSafetyMode` | Malformed 또는 partial frame에 대한 추가 guard. |
+| `decodeSafetyMode` | 값을 적용하려면 Off를 선택합니다. Parse Only는 메시지만 분석합니다. |
 | `usePredictedReadback` | 기본 true. 이전에 검증한 설정으로 헤더와 payload를 한 번에 읽습니다. 수동 레이아웃과 안전 모드에서는 사용하지 않습니다. |
 | `useCombinedByteOutput` | 기본 true. 지원 코덱 셰이더가 헤더/payload 통합 readback 텍스처에 직접 출력합니다. |
 | `overlapReadbacks` | 기본 true. 독립적으로 캡처한 최대 두 프레임을 동시에 처리하며, false이면 한 프레임만 수락합니다. |
@@ -33,15 +31,7 @@ Custom receiver wiring, diagnostics 확인, frame이 무시된 이유를 debug�
 
 ## Header validation {#header-validation}
 
-Decoder는 다음 경우 payload 메시지를 적용하기 전에 frame을 버립니다.
-
-- Magic bytes가 TSMP가 아님.
-- Header size가 지원되지 않음.
-- Major protocol version이 지원되지 않음.
-- Header CRC 불일치.
-- Payload size가 texture layout capacity를 초과.
-
-CRC failure는 warning log로 표시됩니다. 손상된 capture frame이 잘못 적용되는 것을 막기 위한 동작입니다.
+메시지를 적용하기 전에 [헤더를 검증](frame-header.md#header-validation)합니다. GPU 디코딩은 그보다 먼저 시작될 수 있습니다. CRC 불일치 시 프레임을 버리고 경고 출력 빈도를 제한합니다.
 
 ## `DecodeNow()` {#decodenow}
 
@@ -105,11 +95,11 @@ Udon은 완료 순서와 관계없이 요청 객체로 콜백을 식별합니다
 
 `readbackInFlight`는 앞 결과를 기다리는 완료 슬롯까지 포함해 남은 프레임이 있음을 뜻합니다. `pendingDecodeCount`는 0..2입니다. `skippedBusyDecodeCount`는 용량 초과로 거절된 캡처 시도 수이지 고유한 유실 영상 프레임 수가 아닙니다. `ResetDecodeDiagnostics()`로 초기화합니다.
 
-위 계산식은 슬롯별 기준이며, 수치 예시는 이미 **스냅샷 두 장을 합한 값**입니다. 바이트 타깃·관리 버퍼의 메모리는 별도입니다. 처리 중 중첩 옵션을 끄면 여유가 생길 때까지 새 요청을 제한하지만 이미 받은 프레임을 버리거나 슬롯 메모리를 즉시 해제하지는 않습니다. 더 많은 캡처 기회를 확보하는 대신 메모리·지연·GPU/CPU 비용이 증가할 수 있습니다. readback 자체를 빠르게 하거나, 60Hz를 보장하거나, 입력 텍스처에 도달하지 않은 프레임을 복구하는 기능은 아닙니다.
+위 계산식은 슬롯별 기준이며, 수치 예시는 이미 **스냅샷 두 장을 합한 값**입니다. 바이트 타깃·관리 버퍼의 메모리는 별도입니다. 처리 중 중첩 옵션을 끄면 여유가 생길 때까지 새 요청을 제한하지만 이미 받은 프레임을 버리거나 슬롯 메모리를 즉시 해제하지는 않습니다. 더 많은 캡처 기회를 확보하는 대신 메모리·지연·GPU/CPU 비용이 증가할 수 있습니다. readback 자체를 빠르게 하거나, 60Hz로 고정하거나, 입력 텍스처에 도달하지 않은 프레임을 복구하는 기능은 아닙니다.
 
 ## 윈도우와 프레임 순서 {#frame-window}
 
-필터가 켜져 있으면 수신 번호 `N`과 현재 스트림에서 마지막으로 적용에 성공한 번호 `P`를 비교합니다. 실제 윈도우 크기는 `W = max(1, frameWindowSize)`이며, 변경은 다음 헤더 판정부터 반영합니다.
+필터가 켜져 있으면 수신 번호 `N`과 현재 스트림에서 마지막으로 파싱에 성공한 번호 `P`를 비교합니다. 실제 윈도우 크기는 `W = max(1, frameWindowSize)`이며, 변경은 다음 헤더 판정부터 반영합니다.
 
 1. 적용 이력이 없거나 `StreamId`가 다르면 순서 비교 없이 후보를 허용합니다.
 2. `N == P`이면 중복으로 건너뜁니다.
@@ -117,7 +107,7 @@ Udon은 완료 순서와 관계없이 요청 객체로 콜백을 식별합니다
 4. 그 외에도 `N == 0`이고 `P >= W`이면 재시작으로 추정해 허용합니다.
 5. 나머지는 역순 또는 순서가 불분명한 프레임으로 건너뜁니다. UInt32 범위의 정확히 절반만큼 차이나는 경우도 0번 재시작 예외가 아니면 거부합니다.
 
-허용은 payload 처리를 진행한다는 뜻이지 무조건 적용한다는 뜻은 아닙니다. 네트워크 프레임 적용에 성공해야 기준 스트림과 번호가 갱신됩니다. 손상된 payload, 취소된 요청, 헤더/readback 전용 안전 모드는 기준을 갱신하지 않습니다. 중복·역순으로 건너뛴 프레임은 기존 중복 처리처럼 `lastFrameValid=true`이며, 각각 `skippedDuplicateFrameCount`와 `skippedOutOfOrderFrameCount`에 집계되고 `lastError`에 상태가 표시됩니다. 추측한 바이트 디코딩·readback이 이미 완료됐어도 payload 메시지를 파싱하거나 실행하지 않습니다.
+`Parse Only`도 파싱에 성공하면 기준 번호를 갱신합니다. `Off`로 전환한 뒤 **새 프레임**을 보내세요. 필터가 켜져 있으면 같은 프레임을 다시 읽어도 중복으로 처리합니다. 헤더 또는 읽기만 검사한 경우에는 기준 번호가 바뀌지 않습니다. 건너뛴 프레임도 `lastFrameValid=true`일 수 있으므로 `skippedDuplicateFrameCount`, `skippedOutOfOrderFrameCount`와 `lastError`를 확인합니다.
 
 `W=256`이면 `100 -> 101 -> 100`의 마지막 100은 무시하고, `255 -> 0`은 거부하며, `256 -> 0 -> 1`은 재시작과 후속 프레임으로 허용합니다. `4294967295 -> 0`은 윈도우 크기와 관계없이 정상 순환입니다. `W=512`이면 `256 -> 0`은 거부합니다. 윈도우는 프레임 수 기준이지 시간, 슬라이딩 재생 기록, 텍스처 저장 묶음이 아닙니다.
 
@@ -137,17 +127,9 @@ public void ResetDecodeDiagnostics()
 
 ## Diagnostics {#diagnostics}
 
-| Member | 의미 |
-| --- | --- |
-| `lastFrameValid` | Last frame이 모든 decode stage를 통과했는지. |
-| `lastHeaderValid` | Payload decode 전에 header가 valid였는지. |
-| `lastError` | 마지막 decoder error 또는 warning text. |
-| `lastNetworkMessageCount` | Decoded network frame의 message 수. |
-| `lastAppliedVariableCount` | Behaviour에 적용된 variable 수. |
-| `lastRpcCallCount` | Dispatch된 RPC message 수. |
-| `lastCodecId` | Last valid header에서 읽은 codec ID. |
-| `lastFrameIndex` | Header frame index. |
-| `lastPayloadBytes` | Decoder가 사용한 payload byte count. |
+- `lastHeaderValid`는 CRC가 맞아도 NetworkFrame이 8바이트보다 짧으면 거짓입니다. `lastFrameValid`만으로는 적용 여부를 알 수 없습니다. `lastFrameIndex`와 `lastError`도 확인합니다.
+- `lastPayloadSizeFromHeader`는 선언된 길이, `lastPayloadAvailableBytes`는 실제 읽을 수 있는 길이, `lastByteTextureCapacityBytes`는 텍스처 용량입니다.
+- `lastNetworkMessageCount`는 선언된 메시지 수, `lastAppliedVariableCount`는 적용한 필드 수, `lastRpcCallCount`는 대상 호출 성공이 아니라 파싱한 RPC 수입니다. 건너뛰면 이전 값이 남을 수 있습니다. 뒤의 메시지가 잘못되어도 앞에서 실행한 콜백은 취소되지 않습니다.
 
 ## Binding application {#binding-application}
 
@@ -165,7 +147,7 @@ Variable message가 도착하면 matching binding에만 적용합니다. RPC mes
 ## Runtime rules {#runtime-rules}
 
 - Header가 valid라도 알 수 없는 codec ID면 frame을 무시합니다.
-- Target behaviour의 `ReceiveInterpolation.None`은 received values를 무시합니다.
+- Target behaviour의 `ReceiveInterpolationMode.None`은 received values를 무시합니다.
 - RPC는 event 성격입니다. Transport가 frame을 drop한다면 encoder repeat frames를 늘리세요.
 - Uploaded world에서는 inspector field를 볼 수 없기 때문에 중요한 runtime failure는 log로 표시됩니다.
 

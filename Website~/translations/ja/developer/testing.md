@@ -24,7 +24,7 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 ::case unity
 - Unity はスクリプトを欠落することなくインポートします。
 - `TSMPSetup` はコーデックを更新できます。
-- `Apply Setup` はバインディングを割り当てます。
+- Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 - サンプル プレハブ参照は引き続き有効です。
 - エンコーダーとデコーダーのインスペクターは、予想される診断を表示します。
 - Luma4 が [コーデック] タブに表示されます。
@@ -32,7 +32,7 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 - Unity はスクリプトを欠落することなくインポートします。
 - UdonSharp コンパイルは成功しました。
 - `TSMPSetup` はコーデックを更新できます。
-- `Apply Setup` はバインディングを割り当てます。
+- Setup が再生とビルドの前にバインディングを更新します。`TSMPSetup → Debug` で ID を確認します。
 - サンプル プレハブ参照は引き続き有効です。
 - エンコーダーとデコーダーのインスペクターは、予想される診断を表示します。
 - Luma4 が [コーデック] タブに表示されます。
@@ -42,26 +42,10 @@ dotnet build .\K13A.TSMP.Core.Editor.csproj --no-restore
 
 :::choice platform required
 ::case unity
-1.`TSMPController.prefab`を配置します。
-2. `TSMPNetworkGameObjectToggle`を追加します。
-3. セットアップを適用します。
-4. ボタンやスクリプトから `Interact()` を呼び出します。
-5. ループバック遅延後のデコードされた RPC トグルを確認します。
-6. `TSMPNetworkTransformSync`を追加します。
-7. ペイロード バイトとメッセージ数がゼロでないことを確認します。
-8. デコーダが値を適用していることを確認します。
+UI Button で [Cube のテスト](../getting-started/quickstart.md)を実行します。[ChatChannel](../scripting-api/transsync.md#key) に複数言語の文字列を入力し、入力欄ではなく受信欄を確認します。
 ::case vrchat
-1.`TSMPController.prefab`を配置します。
-2. `TSMPNetworkGameObjectToggle`を追加します。
-3. セットアップを適用します。
-4. ローカル対話の切り替えをすぐに確認します。
-5. ループバック遅延後のデコードされた RPC トグルを確認します。
-6. `TSMPNetworkTransformSync`を追加します。
-7. ペイロード バイトとメッセージ数がゼロでないことを確認します。
-8. デコーダが値を適用していることを確認します。
+UdonSharp の全プログラムをコンパイルし、ローカルビルドで Interact による [Cube のテスト](../getting-started/quickstart.md)を行います。Unity C# のコンパイルだけでは Udon API の公開状況は確認できません。
 :::
-
-このテストは、高帯域幅のポーズ データが導入される前の最小限のエンドツーエンド パスを証明します。
 
 ## プロトコルのテスト {#protocol-tests}
 

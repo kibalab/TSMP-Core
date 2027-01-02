@@ -31,32 +31,32 @@ public class PackedPointSync : TSMPNetworkBehaviour
 
     public override void TSMPBeforeEncode()
     {
-        if (target == null || pointBytes == null || pointBytes.Length < 13)
+        if (pointBytes == null || pointBytes.Length != 13)
+            pointBytes = new byte[13];
+
+        if (target == null)
         {
+            pointBytes[0] = 0;
             return;
         }
 
-        Vector3 p = target.localPosition;
         pointBytes[0] = 1;
-        Binary.WriteFloat32(pointBytes, 1, p.x);
-        Binary.WriteFloat32(pointBytes, 5, p.y);
-        Binary.WriteFloat32(pointBytes, 9, p.z);
+        Binary.WriteVector3Float32LE(pointBytes, 1, target.localPosition);
     }
 
     public override void OnTSMPVariableReceived()
     {
-        if (target == null || pointBytes == null || pointBytes.Length < 13 || pointBytes[0] != 1)
+        if (target == null || pointBytes == null || pointBytes.Length != 13 || pointBytes[0] != 1)
         {
             return;
         }
 
-        float x = Binary.ReadFloat32(pointBytes, 1);
-        float y = Binary.ReadFloat32(pointBytes, 5);
-        float z = Binary.ReadFloat32(pointBytes, 9);
-        target.localPosition = new Vector3(x, y, z);
+        target.localPosition = Binary.ReadVector3Float32LE(pointBytes, 1);
     }
 }
 ```
+
+버전 0은 대상이 없다는 표시입니다. 버퍼를 무효화하지 않고 반환하면 이전 좌표가 다시 전송될 수 있습니다.
 
 ## Guard rules {#guard-rules}
 

@@ -15,16 +15,15 @@ TSMP ネットワーク ペイロードは、フレーム ペイロード内の�
 
 ## 変数状態メッセージ {#variable-state-messages}
 
-変数状態メッセージは `networkId` によってターゲット動作を識別し、フィールド エントリが含まれます。
+Network ID、名前空間を含む型名、キー（省略時はフィールド名）、値の型を揃えます。送信側は送信、受信側は受信を許可します。固定長の整数でも長さを記録します。
 
-| エントリ | 意味 |
-| --- | --- |
-| `variableHash` | `[TransSync]` キーまたはフィールド名の安定したハッシュ。 |
-| `NetworkValueType` | エンコードされた値のタイプ。 |
-| 長さ | 文字列、配列、および生のバイトに必要です。 |
-| データ | 値のバイト。 |
+```text
+Int32 × 1
+  NetworkFrame 8 + message 8 + count 2
+  + hash 4 + type 1 + length 2 + data 4 = 29 bytes
+```
 
-デコーダは、バインディングがネットワーク ID、変数ハッシュ、方向、およびターゲット フィールドに一致する場合にのみ値を適用します。
+[FrameHeader: +56 B](frame-header.md)
 
 ## RPC メッセージ {#rpc-messages}
 

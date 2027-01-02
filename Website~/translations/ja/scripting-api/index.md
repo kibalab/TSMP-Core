@@ -1,16 +1,6 @@
 # スクリプト API の概要
 
-このセクションは、パブリック TSMP スクリプト API のリファレンスです。
-
-以下を書くときに使用します。
-
-- カスタム `TSMPNetworkBehaviour`。
-- パックされた `[TransSync]` コンポーネント。
-- TSMP RPC インタラクション。
-- コーデックハンドラー。
-- フレーム データを検査するテストまたはツール。
-
-チュートリアル形式の説明については、最初に「開発者」セクションをお読みください。このセクションでは、名前、フィールド、メソッド、および使用規則に焦点を当てます。
+[フィールドの宣言](transsync.md) · [イベントの送信](network-behaviour.md#example-rpc) · [HLSL での読み取り](shader-receive.md)
 
 ## 主な名前空間 {#main-namespaces}
 
@@ -49,7 +39,7 @@ using UnityEngine;
 
 ## 検索のヒント {#search-tips}
 
-`SendTransRPC`、`TransSync`、`FrameHeader`、`NetworkValueType`、`codecId`、または `payloadBytes` などの正確な識別子を検索するには、検索ボックスを使用します。 API ページでは、コンポーネント名またはメンバー名のどちらからも見つけられるように、見出しと表で重要な名前が繰り返し表示されます。
+イベントは `SendTransRPC`、フィールド照合は `VariableHash`、ヘッダー検査は `TryValidate` で検索します。
 
 ## UdonSharp 注意 {#udonsharp-note}
 

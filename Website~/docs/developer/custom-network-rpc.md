@@ -1,8 +1,6 @@
 # Custom network RPC
 
-Use TSMP RPC when you need an event to travel through the texture stream. It is useful for delayed interactions, toggles, triggers, and one-shot state transitions.
-
-TSMP RPC does not inject method calls automatically. Call `SendTransRPC(methodName, target)` from your `TSMPNetworkBehaviour`.
+Calling `Ring()` only plays local audio. To send the event, call `SendTransRPC(nameof(Ring), target)`. Attach `BellSync.cs` to an active object and assign an AudioSource with a clip to `bell`.
 
 ## Minimal RPC component {#minimal-rpc-component}
 
@@ -11,6 +9,7 @@ TSMP RPC does not inject method calls automatically. Call `SendTransRPC(methodNa
 Call `Interact()` from a button or script.
 
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -34,6 +33,7 @@ public class BellSync : TSMPNetworkBehaviour
 ```
 ::case vrchat
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -60,13 +60,10 @@ public class BellSync : TSMPNetworkBehaviour
 ## `SendTransRPC()` {#sendtransrpc}
 
 ```csharp
-public void SendTransRPC(string methodName, RPCTarget target)
+public virtual bool SendTransRPC(string methodName, RPCTarget target)
 ```
 
-| Parameter | Meaning |
-| --- | --- |
-| `methodName` | Public method name to execute on the target behaviour. Use `nameof(Method)` when possible. |
-| `target` | `Local`, `Remote`, or `All`. |
+A nonempty method name with `Local` returns `true` after requesting local execution. `Remote` and `All` return the encoder's queue result, not a delivery receipt. `All` calls the local method first, so a missing encoder can return `false` after the local effect. Retrying `All` can repeat that effect.
 
 ## `RPCTarget` {#rpctarget}
 
@@ -80,32 +77,19 @@ If sender and receiver are looped back through OBS or another capture path, `All
 
 ## Reliability and repeat frames {#reliability-and-repeat-frames}
 
-RPCs are visible for `transRpcRepeatFrames` on the encoder. Increase this when:
-
-- The capture path drops frames.
-- OBS or Spout produces irregular frame pacing.
-- Interactions are being missed.
-
-Do not use very high repeat counts for rapidly repeated events. A receiver may see the same event longer than expected.
+`transRpcRepeatFrames` counts successful output frames carrying the event, including the first. Repeats share an event ID. The receiver suppresses recent repeats. If all copies are lost, no acknowledgement triggers another attempt. Increasing the count also delays queued events.
 
 ## Method restrictions {#method-restrictions}
 
 :::choice platform required
 ::case unity
-- The method must exist on the receiving `TSMPNetworkBehaviour`.
-- Put data in `[TransSync]` fields when the event needs parameters.
-- Keep side effects idempotent when repeated frames are possible.
+Expose a public parameterless method on the matching receiver.
 ::case vrchat
-- The method must exist on the receiving `TSMPNetworkBehaviour`.
-- Keep RPC methods public and argument-free for the Udon-safe path.
-- Put data in `[TransSync]` fields when the event needs parameters.
-- Keep side effects idempotent when repeated frames are possible.
+Use a public parameterless Udon event. Add a Collider if using Interact.
 :::
+
+The queued RPC precedes automatic variables. Reading another field in `Ring()` may return its previous value. When an event and its data must arrive together, put a sequence number and the data in [one packed field](custom-network-packed-data.md) and process each new sequence once.
 
 ## Debug checklist {#debug-checklist}
 
-| Symptom | Check |
-| --- | --- |
-| Local action works but delayed action does not | Encoder `queuedRpcCount`, `rpcMessageCount`, and decoder `lastRpcCallCount`. |
-| Event is missed | Increase `transRpcRepeatFrames` and verify frame loss in the debug canvas. |
-| Wrong object receives event | Run `Apply Setup` and confirm `networkId` values are unique. |
+Test with `Remote` to exclude local audio. Check the queue result, the receiving object's Network ID and active state, and the clip assignment. A parsed RPC may have no matching target.

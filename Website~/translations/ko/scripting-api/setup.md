@@ -88,4 +88,4 @@ Installed codec catalogs를 scan하고 codec list를 갱신합니다. Codec pack
 Packages/com.kibalab.tsmp.core/Samples/TSMPController.prefab
 ```
 
-Prefab을 배치하고, transport path용 texture를 할당하고, codec을 선택한 뒤 `Apply Setup`을 실행합니다.
+Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.

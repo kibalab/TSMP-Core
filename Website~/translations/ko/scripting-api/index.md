@@ -1,16 +1,6 @@
 # Scripting API overview
 
-이 섹션은 TSMP public scripting API 레퍼런스입니다.
-
-다음 작업을 할 때 사용하세요.
-
-- Custom `TSMPNetworkBehaviour` 작성.
-- Packed `[TransSync]` component 작성.
-- TSMP RPC interaction 작성.
-- Codec handler 작성.
-- Frame data를 검사하는 test 또는 tool 작성.
-
-튜토리얼 방식 설명은 먼저 Developer 섹션을 읽으세요. 이 섹션은 이름, field, method, 사용 규칙에 집중합니다.
+[필드 선언](transsync.md) · [이벤트 송신](network-behaviour.md#example-rpc) · [HLSL에서 값 읽기](shader-receive.md)
 
 ## Main namespaces {#main-namespaces}
 
@@ -49,7 +39,7 @@ using UnityEngine;
 
 ## Search tips {#search-tips}
 
-검색창에는 `SendTransRPC`, `TransSync`, `FrameHeader`, `NetworkValueType`, `codecId`, `payloadBytes`처럼 정확한 identifier를 입력하세요. API 페이지는 component name과 member name 양쪽으로 찾기 쉽도록 중요한 이름을 heading과 table에 반복해서 둡니다.
+이벤트는 `SendTransRPC`, 필드 매칭은 `VariableHash`, 헤더 검사는 `TryValidate`로 검색하세요.
 
 ## UdonSharp note {#udonsharp-note}
 

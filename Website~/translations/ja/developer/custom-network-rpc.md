@@ -1,8 +1,6 @@
 # カスタムネットワーク RPC
 
-イベントがテクスチャ ストリームを通過する必要がある場合は、TSMP RPC を使用します。これは、遅延インタラクション、トグル、トリガー、およびワンショットの状態遷移に役立ちます。
-
-TSMP RPC はメソッド呼び出しを自動的に挿入しません。 `SendTransRPC(methodName, target)` から `TSMPNetworkBehaviour` に電話します。
+`Ring()` を直接呼ぶとローカルでのみ音が鳴ります。送信には `SendTransRPC(nameof(Ring), target)` を使います。有効なオブジェクトに `BellSync.cs` を追加し、クリップを設定した AudioSource を `bell` に指定します。
 
 ## 最小限の RPC コンポーネント {#minimal-rpc-component}
 
@@ -11,6 +9,7 @@ TSMP RPC はメソッド呼び出しを自動的に挿入しません。 `SendTr
 ボタンやスクリプトから `Interact()` を呼び出します。
 
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -34,6 +33,7 @@ public class BellSync : TSMPNetworkBehaviour
 ```
 ::case vrchat
 ```csharp
+using K13A.TSMP;
 using K13A.TSMP.Udon;
 using UnityEngine;
 
@@ -59,10 +59,11 @@ public class BellSync : TSMPNetworkBehaviour
 
 ## `SendTransRPC()` {#sendtransrpc}
 
-| パラメータ | 意味 |
-| --- | --- |
-| `methodName` | ターゲットの動作に対して実行するパブリック メソッド名。可能な場合は `nameof(Method)` を使用してください。 |
-| `target` | `Local`、`Remote`、または `All`。 |
+```csharp
+public virtual bool SendTransRPC(string methodName, RPCTarget target)
+```
+
+メソッド名が空でなければ `Local` はローカル実行を要求し `true` を返します。`Remote` と `All` は受信確認ではなくキュー登録の結果を返します。`All` はローカルで先に実行するため、エンコーダーがなければ処理後でも `false` になります。`All` の再試行でローカル処理も繰り返されます。
 
 ## `RPCTarget` {#rpctarget}
 
@@ -76,32 +77,19 @@ public class BellSync : TSMPNetworkBehaviour
 
 ## 信頼性とリピートフレーム {#reliability-and-repeat-frames}
 
-RPC はエンコーダ上の `transRpcRepeatFrames` に表示されます。次の場合にこれを増やします。
-
-- キャプチャ パスでフレームがドロップされます。
-- OBS または Spout は不規則なフレーム ペーシングを生成します。
-- インタラクションが失われています。
-
-急速に繰り返されるイベントには、非常に高い繰り返し回数を使用しないでください。受信者は同じイベントを予想よりも長く見る可能性があります。
+`transRpcRepeatFrames` は初回を含め、イベントを載せて出力に成功したフレーム数です。同じイベント ID を再送し、受信側は直近の重複を無視します。全て失われても確認応答による再送はありません。回数を増やすと後続イベントの待ち時間も増えます。
 
 ## メソッドの制限 {#method-restrictions}
 
 :::choice platform required
 ::case unity
-- メソッドは受信側 `TSMPNetworkBehaviour` に存在する必要があります。
-- イベントにパラメータが必要な場合は、`[TransSync]` フィールドにデータを入力します。
-- フレームの繰り返しが可能な場合、副作用を冪等に保ちます。
+対応する受信コンポーネントに引数なしの public メソッドを定義します。
 ::case vrchat
-- メソッドは受信側 `TSMPNetworkBehaviour` に存在する必要があります。
-- Udon セーフ パスのために、RPC メソッドをパブリックにして引数なしで維持します。
-- イベントにパラメータが必要な場合は、`[TransSync]` フィールドにデータを入力します。
-- フレームの繰り返しが可能な場合、副作用を冪等に保ちます。
+引数なしの public Udon イベントを使います。Interact を使う場合は Collider を追加します。
 :::
+
+予約した RPC は自動変数より先に記録されます。`Ring()` から別の値を読むと、前の値の場合があります。イベントと引数を一緒に受け取るには、連番とデータを[同じフィールド](custom-network-packed-data.md)に格納し、新しい番号ごとに一度だけ処理します。
 
 ## デバッグチェックリスト {#debug-checklist}
 
-| 症状 | チェック |
-| --- | --- |
-| ローカルアクションは機能するが、遅延アクションは機能しない | エンコーダ `queuedRpcCount`、`rpcMessageCount`、およびデコーダ `lastRpcCallCount`。 |
-| イベントが欠落しました | `transRpcRepeatFrames` を増やし、デバッグ キャンバスでフレーム損失を確認します。 |
-| 間違ったオブジェクトがイベントを受信しました | `Apply Setup` を実行し、`networkId` 値が一意であることを確認します。 |
+ローカル再生を除外するには `Remote` で試します。キュー登録結果、受信オブジェクトの Network ID と有効状態、クリップを確認します。RPC を解析しても対象が存在しない場合があります。

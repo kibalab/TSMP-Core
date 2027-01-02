@@ -63,4 +63,4 @@ Data model이 맞으면 built-in component를 사용하세요. 다음 경우 cus
 
 ## Binding rule {#binding-rule}
 
-Network component를 추가하거나 제거한 뒤 `Apply Setup`을 실행하세요. Encoder와 decoder는 uploaded world에서 매 frame field를 discover하지 않고, performance와 Udon compatibility를 위해 explicit binding table을 사용합니다.
+Setup이 재생과 빌드 전에 바인딩을 갱신합니다. `TSMPSetup → Debug`에서 ID를 확인하세요.

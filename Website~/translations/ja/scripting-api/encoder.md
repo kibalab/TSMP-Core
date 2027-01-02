@@ -11,7 +11,7 @@
 | `output` | エンコードされたフレームを受け取るテクスチャをレンダリングします。テクスチャ サイズは、最終的なフレーム サイズを定義します。 |
 | `frameRate` | `autoEncode` が有効な場合の最大自動エンコード レート。 |
 | `autoEncode` | コンポーネント更新ループでエンコードします。別のスクリプトが `EncodeNow()` を呼び出すときは無効にします。 |
-| `clearAfterEncode` | 現在のフレームを書き込んだ後、未使用のフレーム ピクセルをクリアします。コーデックやペイロード サイズを頻繁に変更する場合は、これを有効にします。 |
+| `clearAfterEncode` | Udon の `clearAfterEncode` が出力後にクリアするのはメッセージバッファとカウンターです。テクスチャではありません。TX が 0 でも空のフレームとは限りません。 |
 | `selectedCodec` | ペイロード バイトをピクセルに変換するために使用されるコーデック コンポーネント。 Luma4 はデフォルトのコーデックです。 |
 | `useBlockSymbolTexture` | 選択したコーデックがサポートしている場合は、コーデック ブロック テクスチャ パスを使用します。 |
 | `networkBehaviours` | `[TransSync]` データおよび TSMP RPC メッセージに寄与する可能性のあるバインドされた動作。 |
@@ -152,37 +152,12 @@ public bool QueueTransRpc(int networkId, uint rpcHash, string methodName)
 
 ## 生の変数ライター API {#raw-variable-writer-api}
 
-これらのメンバーは、高度なツールと生成されたコードを対象としています。
+通常の Unity と Udon のメソッドを 1 つの書き込み API として組み合わせることはできません。`BeginFrame()` は戻り値が `void` の Udon メソッドで、通常の Unity の `WriteRawBytesVariable` と併用できません。両環境では `TSMPNetworkBehaviour` に以下のフィールドを宣言し、`TSMPBeforeEncode()` で設定します。[PackedPointSync](../developer/custom-network-packed-data.md#example-packet) を参照してください。
 
 ```csharp
-public bool BeginFrame()
-public void ClearFrame()
-public bool BeginVariableState(int networkId)
-public bool WriteRawBytesVariable(uint variableHash, byte[] value)
-public bool EndVariableState()
-public bool BeginRpcCall(int networkId, uint rpcHash)
-public bool WriteStringRpcArgument(string value)
-public bool WriteInt32RpcArgument(int value)
-public bool EndRpcCall()
-public void CancelCurrentMessage()
+[TransSync("point.packed")]
+public byte[] pointBytes = new byte[13];
 ```
-
-カスタム変数メッセージにはこのフローを使用します。
-
-```csharp
-if (encoder.BeginFrame() &&
-    encoder.BeginVariableState(networkId) &&
-    encoder.WriteRawBytesVariable(variableHash, payload))
-{
-    encoder.EndVariableState();
-}
-else
-{
-    encoder.CancelCurrentMessage();
-}
-```
-
-通常のコンポーネントの場合、`[TransSync]` の方が単純で、エラーが発生しにくくなります。
 
 ## ランタイムルール {#runtime-rules}
 

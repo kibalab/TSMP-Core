@@ -74,4 +74,4 @@ Use reader status codes in tests and tools instead of parsing error strings.
 
 ## Hashing rule {#hashing-rule}
 
-TSMP uses stable hashes for field keys and RPC method names. Do not use runtime-generated strings as keys if sender and receiver need to match reliably.
+`StableHash.VariableHash` hashes `type.FullName + "." + key` with FNV-1a over UTF-8. An empty key uses the field name. Network ID is a separate lookup key. `SendTransRPC` hashes the method name alone.

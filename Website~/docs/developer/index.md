@@ -1,8 +1,6 @@
 # Developer overview
 
-This section is for developers extending TSMP.
-
-Start with Getting Started if you only need to place the prefab, synchronize built-in components, or debug a scene. Use this section when you need to write code against TSMP.
+Start with [a field](custom-network-variables.md) for state or [an RPC](custom-network-rpc.md) for an event. Both use the existing texture format.
 
 ## What you can extend {#what-you-can-extend}
 
@@ -67,12 +65,12 @@ Unity-facing component names keep the `TSMP` prefix. Internal helper types may n
 :::choice platform required
 ::case unity
 1. Implement the smallest component or codec path.
-2. Run `Apply Setup`.
+2. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 3. Confirm payload bytes and message counts in `TSMPDebugCanvas`.
 4. Test Unity Play mode.
 ::case vrchat
 1. Implement the smallest component or codec path.
-2. Run `Apply Setup`.
+2. Setup refreshes bindings before Play and build. Check the IDs in `TSMPSetup → Debug`.
 3. Confirm payload bytes and message counts in `TSMPDebugCanvas`.
 4. Test Unity Play mode.
 5. Compile UdonSharp.

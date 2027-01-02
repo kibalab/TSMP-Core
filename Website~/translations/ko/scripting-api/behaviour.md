@@ -17,15 +17,13 @@ Compile symbol에 따라 다음을 상속합니다.
 
 ## Static bridge methods {#static-bridge-methods}
 
-| Method | 용도 |
-| --- | --- |
-| `SetProgramVariable(...)` | Udon 또는 Mono target의 field를 설정합니다. |
-| `GetProgramVariable(...)` | Udon 또는 Mono target에서 field를 읽습니다. |
-| `SendCustomEvent(...)` | Udon 또는 Mono target의 event/method를 호출합니다. |
+정적 메서드의 대상은 SDK가 없는 환경에서는 `Component`, UdonSharp에서는 백킹 `UdonBehaviour`입니다. 같은 컴포넌트 안의 필드는 직접 접근합니다.
 
-Framework code가 Unity C# component와 Udon behaviour 양쪽에서 동작해야 할 때 사용합니다.
-
-일반 custom component에서는 `this`의 field에 직접 접근하는 것을 선호하세요. Bridge call은 encoder, decoder, binding, dispatch code에 더 적합합니다.
+```text
+SetProgramVariable(target, fieldName, value)
+GetProgramVariable(target, fieldName)
+SendCustomEvent(target, methodName)
+```
 
 ## Logging helpers {#logging-helpers}
 

@@ -1,15 +1,6 @@
 # TransSync
 
-Namespace: `K13A.TSMP`
-
-`TransSyncAttribute` marks fields that TSMP should encode into variable state messages.
-
-```csharp
-[TransSync("example.value")]
-public int syncedValue;
-```
-
-The field must be discoverable by `TSMPSetup`. After adding or removing a `[TransSync]` field, run `Apply Setup`.
+Save the `ChatChannel` [example below](#key) as `ChatChannel.cs`. Attach it to an active GameObject under a controller’s binding scope. In a local loopback, set `outgoingText` to `Tora 42 한글 テスト`. Check that `incomingText` changes without editing it. Compression and custom callbacks are optional.
 
 ## Properties {#properties}
 
@@ -35,6 +26,9 @@ Use a clear, stable key such as `transform.packed`, `animator.bytes`, or `counte
 The hash includes the component's fully qualified C# type name and the key. Different field names on the same component type can therefore share an identity, but the same key on different component types does not produce the same hash.
 
 ```csharp
+using K13A.TSMP;
+using K13A.TSMP.Udon;
+
 public class ChatChannel : TSMPNetworkBehaviour
 {
     [TransSync("chat.text", Direction = NetworkSyncDirection.SendOnly)]
@@ -89,17 +83,25 @@ To request every-encode sending for a whole component without editing its script
 
 ### `SentEvent` {#sentevent}
 
-`SentEvent` is an optional `string` property (default `null`). Set it to the name of a public, parameterless `void` method on the same component. The encoder calls it only after a frame containing this automatic TransSync field has been written successfully. Deferred fields, unchanged fields and failed outputs do not trigger it. The default adds no event calls.
+`SentEvent` is an optional `string` property (default `null`). Set it to the name of a public, parameterless `void` method on the same component. The encoder calls it only after a frame containing this automatic TransSync field has been written successfully. Deferred fields, fields skipped because they are unchanged, and failed outputs do not trigger it. The default adds no event calls.
 
 Use it to commit a captured delta baseline, not to capture the next sample. Keep the callback short; do not call `EncodeNow` or rebuild bindings inside it. It confirms local texture output, **not delivery to a receiver**. Manual Writer calls do not trigger this event. Changes to `SentEvent` require regenerated encoder bindings, just like the scheduling options.
+
+The built-in VRChat avatar synchronizer uses this event to commit root-pose and player keepalive records. Capturing a pose or failing to fit it into a frame no longer consumes that state.
 
 ```csharp
 [TransSync("delta.packed", SentEvent = nameof(CommitDelta))]
 public byte[] packedBytes;
 
+public int outputCount;
+
+public void CommitDelta()
+{
+    outputCount++;
+}
 ```
 
-The built-in VRChat avatar synchronizer uses this event to commit root-pose and player keepalive records. Capturing a pose or failing to fit it into a frame no longer consumes that state.
+An unchanged field **does** trigger the event if a refresh or `Always` sends it successfully.
 
 ### `EnabledBy` {#enabledby}
 
@@ -116,13 +118,7 @@ When `Apply Setup` runs, TSMP checks `includeVelocity`. If it is false, the fiel
 
 ## NetworkSyncDirection {#networksyncdirection}
 
-| Value | Meaning |
-| --- | --- |
-| `SendReceive` | Field can be sent and received. |
-| `SendOnly` | Field is encoded but not applied on receive. |
-| `ReceiveOnly` | Field is applied on receive but not encoded. |
-
-Direction is resolved during setup. Re-run setup after changing it.
+See [Direction](#direction). A send-only and receive-only field can share the same key on the same type. Two outgoing fields with the same hash and Network ID collide.
 
 ## Supported value types {#supported-value-types}
 
@@ -146,7 +142,9 @@ For high-frequency data, prefer packed `byte[]` fields.
 
 ## Binding rebuilds {#binding-rebuilds}
 
-`Key`, `Direction`, value type, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, and `MinSendInterval` affect generated bindings. After changing any of them, run `Apply Setup` on `TSMPSetup`.
+`Key`, `Direction`, `EnabledBy`, `LengthBy`, `Priority`, `SendOnChange`, `MinSendInterval`, `SentEvent`
+
+Changing these or the field type requires refreshed bindings. Setup prepares them before Play and builds. Component `sendMode` changes take effect at runtime.
 
 :::choice platform required
 ::case unity
@@ -155,17 +153,6 @@ In Unity the setup step discovers the synchronized fields through reflection.
 In uploaded VRChat worlds, TSMP uses those generated tables instead of runtime reflection.
 :::
 
-Changing only the component's `sendMode` does not require a binding rebuild. It is read at runtime without changing the generated attribute settings.
-
 ## Payload advice {#payload-advice}
 
-Each separate field has message overhead. A few scalar fields are fine, but repeated high-frequency values should be packed.
-
-Prefer:
-
-```csharp
-[TransSync("pose.packed")]
-public byte[] poseBytes;
-```
-
-over many individual bone, blend shape, or transform fields.
+Each field adds 7 bytes before its value. Pack fields that must arrive together. Leave independently changing values separate so one update does not resend the whole group. See [PackedPointSync](../developer/custom-network-packed-data.md).
