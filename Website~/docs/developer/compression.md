@@ -32,6 +32,21 @@ Fill the arrays before encoding, for example in `TSMPBeforeEncode()`. Use the sa
 - `[Compressable]`: eligibility and limits, not a compressor. Positions allow at most 0.0005 per axis with ANDC. Flags require exact recovery.
 - `[TSMPCompression]`: class preference. An explicit field choice wins over the component, which wins over the class. No installed match for Default means standard. Overrides are keyed by `TransSync.Key`; migrate them when changing a key.
 
+## A model for one numeric array {#numeric-models}
+
+On a native Unity sender, add this field to the component above. Use **Field Compression** to assign a separate **ANDC Fields** profile to `dimmers` on both ends. Do not assign a 128-channel predictor to the positions field.
+
+```csharp
+[TransSync("dimmers"), Compressable(Capacity = 128, MaxError = 0.002f)]
+public float[] dimmers = new float[128];
+```
+
+1. Set **Range** to 0–1 and **Max Error** to 0.002. Start without a model to measure packing alone. Then assign the same trained 128-channel ANDV asset to **Model** on both peers. Preserve channel order. The stricter of the field and profile limits applies.
+2. Use **Standard** for variable lengths. Prediction requires a full array. For a fixed length, set **Layout → Bounded Compact** on both ends. This requires a model and the full element count. A short array cannot produce this packet; the standard TSMP fallback still needs room. Regenerate the [shader layout](../scripting-api/field-compression.md#shader) after changing the model or layout.
+3. Update CPU readers and rebuild shaders with ANDC 0.3.0 before enabling **Quantize Corrections** in the numeric model importer. This optional [Compact/2 control 28](https://kibalab.github.io/ANDC/packets/#numeric-corrections) is off by default. It is not a quaternion setting. The adapter takes one model per field; multiple predictors are a separate ANDC API.
+
+In the [128-channel test](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#numeric-field-measurements), a 141 B packed body plus the 7 B prefix needed **148 B** of field budget. This single-field NetworkFrame also needed 25 B of framing, for a 173 B peak. With 8-bit corrections the mean fell from 61.64 to 59.47 B, not the peak. A 148 B cap cannot carry the uncompressed 512 B value.
+
 ## What travels on the wire {#pipeline}
 
 ```text
@@ -48,7 +63,9 @@ Do not wrap the already packed `poseBytes`, `blendShapeBytes` or `transformBytes
 
 ## Build an independent provider {#provider}
 
-Place this in `RepeatByteCompression.cs` in a separate assembly referencing `K13A.TSMP.Core`. The provider needs no ANDC assembly reference. Its body is a run length followed by the repeated byte. It declines mixed data. The provider ID selects a class in the editor; the nonzero FormatId identifies the actual binary format. Assign your own identifiers before shipping.
+Place this in `RepeatByteCompression.cs` in a separate assembly referencing `K13A.TSMP.Core`. The provider needs no ANDC assembly reference. Its basic body is a run length followed by the repeated byte. It declines mixed data. The provider ID selects a class in the editor; the nonzero FormatId identifies the actual binary format. Assign your own identifiers before shipping.
+
+**Why the 50-byte case?** This example also serves as a [budget retry test](https://github.com/kibalab/TSMP-Core/blob/v1.3.0/Validation~/TransSync/Editor/TransSyncSchedulingValidation.cs). For a run of 50 bytes it deliberately repeats the value once if three bytes fit. With only two bytes available the same input still round-trips. The extra byte is a test fixture, not part of TSMP. A real provider should return the shorter representation whenever possible.
 
 ```csharp
 #if !UDONSHARP && !COMPILER_UDONSHARP
@@ -72,7 +89,7 @@ public sealed class RepeatByteCompression : TSMPFieldCompression
     private sealed class RepeatContext : FieldCompressionContext
     {
         private byte[] _bytes;
-        public override int MaxPacketSize => 2;
+        public override int MaxPacketSize => 3;
         public override bool IsLossless => true;
 
         public override bool TryCompress(object value, int count, byte[] destination, int offset,
@@ -84,14 +101,16 @@ public sealed class RepeatByteCompression : TSMPFieldCompression
                 if (bytes[i] != bytes[0]) return false;
             destination[offset] = (byte)count;
             destination[offset + 1] = bytes[0];
-            written = 2;
+            written = count == 50 && capacity >= 3 ? 3 : 2;
+            if (written == 3) destination[offset + 2] = bytes[0];
             return true;
         }
 
         public override bool TryDecompress(byte[] source, int offset, int length, out object value)
         {
             value = null;
-            if (length != 2 || source[offset] == 0) return false;
+            if (length != 2 && (length != 3 || source[offset + 2] != source[offset + 1])) return false;
+            if (source[offset] == 0) return false;
             int count = source[offset];
             if (_bytes == null || _bytes.Length != count) _bytes = new byte[count];
             for (int i = 0; i < count; i++) _bytes[i] = source[offset + 1];

@@ -94,6 +94,8 @@ Important fields and warnings:
 | `Failed to write TSMP value` | A field could not be encoded. |
 | Missing codec or output texture | The encoder cannot produce a valid frame. |
 
+On native Unity senders, open [Diagnostics → Field Statistics](../scripting-api/encoder.md#diagnostics). If **Rejected** increases, check the input, profile and field limit. If **Frame Deferrals** increases, check the remaining space and try **Network → Fit Remaining Payload**. Neither counter measures dropped video frames.
+
 ## Common fixes {#common-fixes}
 
 | Symptom | Try this |

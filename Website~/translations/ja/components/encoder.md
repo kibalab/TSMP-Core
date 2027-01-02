@@ -94,6 +94,8 @@ SendTransRPC(nameof(MyMethod), RPCTarget.All);
 | `Failed to write TSMP value` | フィールドをエンコードできませんでした。 |
 | コーデックまたは出力テクスチャがありません | エンコーダは有効なフレームを生成できません。 |
 
+通常の Unity 送信側で [Diagnostics → Field Statistics](../scripting-api/encoder.md#diagnostics) を開きます。**Rejected** が増えたら入力、プロファイル、フィールド上限を確認します。**Frame Deferrals** が増えたら残り容量を確認し、**Network → Fit Remaining Payload** を試します。どちらも映像フレームの損失数ではありません。
+
 ## 一般的な修正 {#common-fixes}
 
 | 症状 | これを試してください |

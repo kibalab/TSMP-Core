@@ -44,6 +44,8 @@ target: inspector.stage-lights
 
 수신기가 두 형식을 모두 읽을 수 있다면 **Fallback to Standard**를 켜 두세요. 일반 필드는 압축해도 작아지지 않으면 원래 형식으로 전송할 수 있습니다. 압축 실패 후 원본도 제한을 넘으면 해당 필드는 보류됩니다. 대체 전송을 꺼도 용량은 늘지 않습니다. 압축 형식만 읽는 셰이더라면 원본 처리 경로도 추가하거나 대체 전송을 끄세요.
 
+일반 Unity 송신기에서 [Fit Remaining Payload](../scripting-api/encoder.md#shared-payload)를 끄고 켜며 **Diagnostics → Field Statistics**를 비교하세요. 포즈 4개와 프레임 상한 600 B 조건에서 전송 대상 4,800건 중 보류가 168건에서 131건으로 줄었지만, 평균 송신 처리 시간은 279 µs에서 296 µs로 늘었습니다. 560 B와 1,024 B에서는 재시도로 추가 전송된 필드가 없었습니다. [시험 조건](https://github.com/kibalab/TSMPCompression-ANDC/blob/v0.2.0/Validation~/Results.md#shared-payload-retry)
+
 ## 결과 확인 {#verify}
 
 Network ID를 맞추고 **Apply Setup**을 실행합니다. None으로 측정한 후 같은 **Send Mode**와 같은 동작으로 프로필 적용 전후를 비교하세요. [Debug Canvas](../components/debug-canvas.md)의 페이로드 바이트 수와 수신 측 실제 값을 함께 확인하세요. 프레임 번호만 증가한다고 필드가 복원된 것은 아닙니다.
