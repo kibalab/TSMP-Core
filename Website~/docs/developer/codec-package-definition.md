@@ -4,38 +4,26 @@ A custom codec package should be installable on its own and discovered by `TSMPS
 
 ## Package identity {#package-identity}
 
-Use a package name under:
-
-```text
-com.kibalab.tsmp.codec.yourcodec
-```
-
-Package metadata should be user-facing:
+Use your own reverse domain and author. This example targets Core 1.3.0.
 
 ```json
 {
-  "name": "com.kibalab.tsmp.codec.yourcodec",
-  "displayName": "TSMP Codec YourCodec",
-  "version": "0.0.3-beta.3",
-  "author": {
-    "name": "KIBA_Labs"
-  },
-  "description": "A TSMP codec package.",
+  "name": "com.example.tsmp.codec.mycodec",
+  "displayName": "TSMP Codec MyCodec",
+  "version": "1.0.0",
   "unity": "2022.3",
-  "vpmDependencies": {
-    "com.kibalab.tsmp.core": ">=0.0.1"
-  },
-  "dependencies": {
-    "com.kibalab.tsmp.core": "0.0.3-beta.3"
-  }
+  "author": { "name": "Example" },
+  "description": "Encodes one grayscale byte per block.",
+  "dependencies": { "com.kibalab.tsmp.core": "1.3.0" },
+  "vpmDependencies": { "com.kibalab.tsmp.core": ">=1.3.0" }
 }
 ```
 
 :::choice platform required
 ::case unity
-For UPM installation, declare the Unity package dependencies in `dependencies`.
+UPM: pin Core in `dependencies`. A local project must also resolve Core and its dependencies.
 ::case vrchat
-For VRChat Creator Companion, declare the VPM dependencies in `vpmDependencies`.
+VPM: specify supported Core versions in `vpmDependencies`. Include a UdonSharp assembly definition for the runtime assembly.
 :::
 
 ## Recommended package contents {#recommended-package-contents}

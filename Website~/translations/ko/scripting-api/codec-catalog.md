@@ -6,16 +6,11 @@
 
 ## Catalog fields {#catalog-fields}
 
-| Field | 용도 |
-| --- | --- |
-| `packageName` | Catalog를 소유한 package ID. 예: `com.kibalab.tsmp.codec.example`. |
-| `codecPrefabs` | `TSMPCodec` component가 들어있는 prefabs. |
-| `displayName` | 제공되는 경우 사람이 읽는 codec package name. |
-| `author` | Setup에 표시되는 read-only author text. |
-| `description` | Setup에 표시되는 read-only package description. |
-| `version` | Diagnostics용 package version. |
+`Assets → Create → TSMP → Codec Catalog`로 만듭니다. 에셋에는 세 필드만 있습니다. 작성자와 설명은 패키지 메타데이터에서 읽습니다.
 
-Metadata는 가능하면 package data에서 가져옵니다. Catalog는 Setup이 빠르게 scan할 수 있도록 작고 안정적으로 유지하세요.
+- `packageName`: `com.example.tsmp.codec.mycodec`
+- `packageJson`: `package.json` (`TextAsset`)
+- `codecPrefabs`: `TSMPCodecMyCodec.prefab` → `TSMPCodecMyCodec` (`TSMPCodec[]`)
 
 ## Setup discovery flow {#setup-discovery-flow}
 
@@ -38,4 +33,4 @@ Metadata는 가능하면 package data에서 가져옵니다. Catalog는 Setup이
 | --- | --- |
 | Codec does not appear | Package에 catalog asset이 있고 prefab reference가 할당되어 있는지 확인. |
 | Metadata is empty | Package data를 읽을 수 있고 catalog `packageName`이 일치하는지 확인. |
-| Wrong codec selected | `Refresh Codecs` 실행, 원하는 codec 선택, `Apply Setup` 실행. |
+| Wrong codec selected | `TSMPSetup → Codec → Refresh Codecs` |

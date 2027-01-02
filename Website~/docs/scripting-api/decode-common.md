@@ -109,6 +109,8 @@ Same as `SampleBlockRgb`, but returns average luma.
 
 Converts a linear block index to `(blockX, blockY)` using `_ActiveWidthBlocks`, then calls `SampleBlockRgb`.
 
+For an integer index, `TSMPBlockCoordinates(uint index)` returns `(index % width, index / width)` with `width = max(1, (uint)_ActiveWidthBlocks)`. `SampleBlockByIndex(uint)` avoids an intermediate float index.
+
 ### `SampleLumaBlockByIndex(float blockIndex)` {#samplelumablockbyindexfloat-blockindex}
 
 Converts a linear block index to `(blockX, blockY)`, then calls `SampleBlockLuma`.

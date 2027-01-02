@@ -1,8 +1,6 @@
 # Codec implementation guide
 
-이 가이드는 C# handler, encoder logic, decode shader, materials, package metadata, validation까지 codec 구현 전체를 다룹니다.
-
-먼저 [Custom codec](./custom-codec.md)을 읽는 것을 권장합니다. Custom codec은 package-level contract를 설명하고, 여기서는 실제 구현에서 자주 버그가 나는 부분을 설명합니다.
+1바이트를 회색 블록 하나로 쓰는 테스트 코덱 `MyCodec`을 만듭니다. 직접 텍스처 테스트에는 적합하지만 손실 영상 전송에서는 인접한 밝기 단계가 구분되지 않을 수 있습니다.
 
 ## 구현 순서 {#implementation-order}
 
@@ -41,8 +39,6 @@ Encoder는 codec-specific class를 알면 안 됩니다. 선택된 `TSMPCodec`�
 
 ## Package layout {#package-layout}
 
-Runtime code, shaders, materials, prefabs, samples를 함께 두는 package layout을 사용하세요.
-
 ```text
 com.example.tsmp.codec.mycodec/
   package.json
@@ -59,53 +55,24 @@ com.example.tsmp.codec.mycodec/
   Samples/
 ```
 
-Package는 Core에 의존해야 합니다.
-
-```json
-"dependencies": {
-  "com.kibalab.tsmp.core": "0.3.0-beta.2"
-}
-```
-
-이 예제는 Core **0.3.0-beta.2**에서 추가된 준비 API가 필요합니다. Core 0.2.0과 0.3.0-beta.1에는 이 API가 없습니다. 의존 코덱보다 호환 Core를 먼저 설치하고, 코덱을 공개하기 전에 실제 배포 패키지 조합을 검증하세요.
+[package.json](codec-package-definition.md#package-identity)
 
 :::choice platform required
 ::case unity
-UPM 패키지 의존성에는 범위나 Git URL이 아닌 버전 문자열을 사용합니다. 로컬/디스크 또는 Git 설치에서는 **프로젝트**에 호환 Core도 직접 지정해야 합니다. 이 manifest만으로 GitHub 위치를 찾지는 못합니다.
+UPM: `dependencies`에 Core 버전을 고정합니다. 로컬 프로젝트에서도 Core와 그 의존 패키지를 찾을 수 있어야 합니다.
 ::case vrchat
-`vpmDependencies`에도 `"com.kibalab.tsmp.core": ">=0.3.0-beta.2"`를 지정합니다. VPM은 등록된 저장소에서 범위를 해결하며 베타 선택 시 시험판 표시를 켜야 합니다.
+VPM: `vpmDependencies`에 지원하는 Core 버전 범위를 지정합니다. 런타임 어셈블리에 UdonSharp 어셈블리 정의를 추가합니다.
 :::
-
-준비 머티리얼 누락 시 대체 경로는 컴파일 이후에만 동작합니다. 이전 부모 클래스와 새 코덱의 컴파일 호환성을 제공하지는 않습니다. 새 API를 사용하지 않는 기존 코덱은 이전에 검증한 최소 버전을 유지할 수 있습니다.
-
-[Unity package manifest](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-manifestPkg.html), [VPM 버전과 범위](https://vcc.docs.vrchat.com/vpm/packages/#versions-and-ranges)를 참고하세요.
 
 ## 1. Symbol model 선택 {#1-choose-the-symbol-model}
 
-Encoded block 하나가 몇 bit를 운반하는지 정의합니다.
+`codecId`(UInt16)는 핸들러를, `SymbolMode`(byte)는 블록 표현을 지정합니다. 두 값 모두 0은 Luma4용입니다. 예제는 프리팹 ID와 코드의 모드에 각각 128을 사용합니다. 공식 할당값이 아니므로 설치된 코덱과 충돌하지 않는지 확인합니다. 커스텀 페이로드도 56바이트 헤더는 Luma4로 읽으므로 Luma4를 유지합니다.
 
-예시:
-
-| Model | 의미 |
-| --- | --- |
-| 4-bit luminance | Payload byte 하나당 두 block. |
-| 8-bit color index | Payload byte 하나당 한 block. |
-| N-bit RGB symbol | `ceil(payloadBits / N)` blocks. |
-
-정할 것:
-
-- Stable symbol mode integer.
-- Stable `codecId`.
-- Calibration block 필요 여부.
-- Codec option 필요 여부.
-
-Frame header에는 최대 5개의 codec option byte가 있습니다.
-
-Release 후에는 `codecId`와 symbol mode를 안정적으로 유지하세요. 둘 중 하나를 바꾸면 해당 codec의 wire format 변경입니다.
+헤더 폭은 별도로 확인합니다. 56바이트는 Luma4 블록 112개이므로 3행을 쓰려면 행당 최소 38블록이 필요합니다. 블록 크기 8일 때 폭 296px는 37블록뿐이므로 304px 이상을 사용합니다.
 
 ## 2. C# handler 구현 {#2-implement-the-c-handler}
 
-`TSMPCodec` subclass를 만듭니다.
+아래 전체 코드를 `TSMPCodecMyCodec.cs`로 저장합니다. 끝부분의 네이티브 작성기도 이 클래스에 포함됩니다.
 
 ```csharp
 using K13A.TSMP;
@@ -146,6 +113,11 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
         int payloadByteCount)
     {
         int activeWidthBlocks = GetEncoderActiveWidthBlocks(width, blockSize);
+        if (payloadBytes == null || payloadByteCount < 0 ||
+            payloadByteCount > payloadBytes.Length ||
+            payloadByteCount > GetEncoderPayloadCapacityBytes(width, height, blockSize))
+            return false;
+
         int payloadStartBlock = GetEncoderPayloadStartRow(width, blockSize) * activeWidthBlocks;
 
         for (int i = 0; i < payloadByteCount; i++)
@@ -168,13 +140,40 @@ public sealed class TSMPCodecMyCodec : TSMPCodec
 
 #if !COMPILER_UDONSHARP
     public override int SymbolMode => SymbolModeMyCodec;
+    public override int GetPayloadStartRow(int width, int blockSize)
+        => GetEncoderPayloadStartRow(width, blockSize);
+
+    public override int GetPayloadCapacityBytes(int width, int height, int blockSize)
+        => GetEncoderPayloadCapacityBytes(width, height, blockSize);
+
+    public override int GetPayloadBlocksForBytes(int byteCount) => byteCount;
+
+    public override bool TryWriteFrame(Texture2D texture, int blockSize,
+        byte[] headerBytes, byte[] payloadBytes, out string error)
+    {
+        if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
+            return false;
+
+        int width = texture.width;
+        int height = texture.height;
+        Color32[] pixels = FrameRaster.CreateClearedPixels(width, height);
+        Luma4Raster.WriteBaseRegions(pixels, width, height, blockSize, headerBytes);
+        if (!WriteEncoderPayload(pixels, width, height, blockSize, payloadBytes, payloadBytes.Length))
+        {
+            error = "Payload does not fit the raster.";
+            return false;
+        }
+        FrameRaster.WriteEndMarker(pixels, width, height, blockSize);
+        texture.SetPixels32(pixels);
+        texture.Apply(false, false);
+        return true;
+    }
+
     public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
     public override Material GetDecodeMaterial(int index) => index == 0 ? byteDecodeMaterial : null;
 #endif
 }
 ```
-
-Runtime path는 UdonSharp-compatible하게 유지하세요. Generic methods, LINQ, reflection, unsupported Unity APIs를 피합니다.
 
 ## 3. Encoder logic 작성 {#3-write-encoder-logic}
 
@@ -215,34 +214,7 @@ Encoder-facing method는 `WriteEncoderPayload`입니다.
 
 ## 4. Codec options 추가 {#4-add-codec-options}
 
-Bit depth, refinement mode, calibration mode 같은 decode 선택에는 codec option bytes를 사용합니다.
-
-```csharp
-public override int GetEncoderCodecOptionByteCount()
-{
-    return 2;
-}
-
-public override int GetEncoderCodecOptionByte(int index)
-{
-    if (index == 0)
-        return mode;
-    if (index == 1)
-        return refine ? 1 : 0;
-
-    return 0;
-}
-```
-
-Decode 쪽에서는 `ApplyDecodeOptions()`에서 읽습니다.
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    int mode = ReadCodecOptionByte(0, 0);
-    bool refine = ReadCodecOptionFlag(1, false);
-}
-```
+MyCodec은 옵션을 쓰지 않습니다. 모드를 추가한다면 `GetEncoderCodecOptionByteCount()`와 `GetEncoderCodecOptionByte(index)`를 구현하고 프리팹의 `supportsNativeEncoderOptionBytes`를 켭니다. 꺼 두면 일반 Unity 인코더는 `GetCodecOptionBytes()`를 사용합니다. **기존** `ApplyDecodeOptions()`의 머티리얼·행 지정은 유지하고 `ReadCodecOptionByte(index, fallback)`로 같은 인덱스를 읽습니다.
 
 ## 5. Decode shader 작성 {#5-write-a-decode-shader}
 
@@ -396,60 +368,11 @@ Luma4의 기준 심볼은 16개이므로 테이블은 16×1입니다. 유효 샘
 
 ## 7. Materials 설정 {#7-configure-materials}
 
-각 decode shader에 대한 material을 만들고 codec component에 지정합니다.
-
-Native/editor material configuration:
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override int DecodeMaterialCount => byteDecodeMaterial != null ? 1 : 0;
-
-public override Material GetDecodeMaterial(int index)
-{
-    return index == 0 ? byteDecodeMaterial : null;
-}
-
-public override void ConfigureMaterials(CodecMaterialContext context)
-{
-    base.ConfigureMaterials(context);
-}
-#endif
-```
-
-Runtime decode에서는 `ApplyDecodeOptions()`가 selected material과 runtime fields를 설정해야 합니다.
-
-```csharp
-public override void ApplyDecodeOptions()
-{
-    selectedDecodeMaterial = byteDecodeMaterial;
-    payloadStartRow = 5;
-    payloadBlockCount = byteCount;
-}
-```
+5단계의 `Hidden/TSMP/Decode MyCodec Bytes` 셰이더로 머티리얼을 만들고 핸들러 프리팹의 `byteDecodeMaterial`에 연결합니다. 2단계 코드가 머티리얼을 선택하고 `payloadStartRow = 5`와 `payloadBlockCount = byteCount`를 지정하므로 별도 보정 패스는 필요 없습니다.
 
 ## 8. Editor/native frame writing 구현 {#8-implement-editornative-frame-writing}
 
-Editor tool 또는 native C# path에서 encode해야 한다면 `TryWriteFrame`을 구현합니다.
-
-```csharp
-#if !COMPILER_UDONSHARP
-public override bool TryWriteFrame(Texture2D texture, int blockSize, byte[] headerBytes, byte[] payloadBytes, out string error)
-{
-    if (!ValidateRasterFrame(texture, blockSize, headerBytes, payloadBytes, out error))
-        return false;
-
-    Color32[] pixels = FrameRaster.CreateClearedPixels(texture.width, texture.height);
-    Luma4Raster.WriteBaseRegions(pixels, texture.width, texture.height, blockSize, headerBytes);
-    WriteEncoderPayload(pixels, texture.width, texture.height, blockSize, payloadBytes, payloadBytes.Length);
-    FrameRaster.WriteEndMarker(pixels, texture.width, texture.height, blockSize);
-    texture.SetPixels32(pixels);
-    texture.Apply(false, false);
-    return true;
-}
-#endif
-```
-
-이 path는 UdonSharp runtime encoding과 분리되어 있지만 같은 frame layout을 만들어야 합니다.
+2단계 클래스에 `TryWriteFrame`이 이미 있습니다. 일반 Unity가 호출하는 `TryWriteFrameBuffered`는 기본적으로 이 메서드에 위임합니다. `ValidateRasterFrame`은 `GetEncoderPayloadCapacityBytes`가 아니라 `GetPayloadCapacityBytes`를 사용하므로 두 결과가 같아야 합니다. 640 × 360, 8px 블록은 80 × 45칸입니다. 0~4행과 마지막 행을 제외하면 시작 블록은 400, 용량은 80 × 39 = **3,120바이트**입니다. 3,121바이트가 거부되는지도 확인합니다.
 
 ## 9. Codec 등록 {#9-register-the-codec}
 
@@ -465,24 +388,7 @@ Encoder가 custom codec type을 hard-code하면 안 됩니다. 항상 `TSMPCodec
 
 ## 10. Codec 검증 {#10-validate-the-codec}
 
-최소 검증:
-
-- Header bytes가 올바르게 decode됩니다.
-- Payload bytes가 정확히 round-trip됩니다.
-- Payload capacity calculation이 실제 writable capacity와 맞습니다.
-- Payload start row가 shader `_StartBlock`과 맞습니다.
-- Codec option bytes가 decoder에 도착합니다.
-- Header pixel을 손상시키면 CRC mismatch가 보고됩니다.
-- Payload가 줄어들 때 output이 clear됩니다.
-- Unity editor path와 UdonSharp runtime path가 호환 frame을 만듭니다.
-
-권장 첫 payload:
-
-```text
-00 01 02 03 04 05 06 07 08 09 FE FF
-```
-
-이 값은 실제 TSMP payload를 테스트하기 전에 byte order, clamping, zero handling, high-value handling을 잡는 데 도움이 됩니다.
+640 × 360 선형 RGBA32 텍스처에서 밉맵을 끄고 포인트 샘플링, 블록 크기 8을 사용합니다. `payload[i] = (byte)((i * 53 + 1) % 256)`으로 3,120바이트를 채웁니다. `_StartBlock=400`, `_ByteCount=3120`, `_OutputWidth=780`, `_OutputHeight=1`, `_FlipY=1`로 설정하고 선형 780 × 1 RGBA8 대상에 Blit합니다. 마지막 바이트까지 대조합니다. 이 검사는 래스터와 셰이더만 확인하므로 유효한 NetworkFrame도 별도로 시험합니다.
 
 ## 흔한 실패 원인 {#common-failure-modes}
 

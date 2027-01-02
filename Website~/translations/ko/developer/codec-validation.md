@@ -1,6 +1,6 @@
 # Codec validation
 
-Custom codec은 world에서 사용하기 전에 검증해야 합니다. Codec은 compile되더라도 camera capture, scaling, readback, package import 이후 실패할 수 있습니다.
+카메라나 비디오 인코더를 시험하기 전에 복원된 바이트부터 대조하세요. [MyCodec](codec-implementation.md#10-validate-the-codec)에는 반복해서 만들 수 있는 3,120바이트 입력과 출력 배치가 있습니다.
 
 ## Basic checks {#basic-checks}
 

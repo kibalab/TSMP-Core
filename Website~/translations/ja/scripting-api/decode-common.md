@@ -109,6 +109,8 @@ dot(rgb, float3(0.33333334, 0.33333334, 0.33333334))
 
 `(blockX, blockY)` を使用してリニア ブロック インデックスを `_ActiveWidthBlocks` に変換し、`SampleBlockRgb` を呼び出します。
 
+`TSMPBlockCoordinates(uint index)` は `width = max(1, (uint)_ActiveWidthBlocks)` として `(index % width, index / width)` を返します。`SampleBlockByIndex(uint)` ならインデックスの浮動小数点変換を避けられます。
+
 ### `SampleLumaBlockByIndex(float blockIndex)` {#samplelumablockbyindexfloat-blockindex}
 
 線形ブロック インデックスを `(blockX, blockY)` に変換し、`SampleBlockLuma` を呼び出します。
@@ -121,23 +123,33 @@ float PayloadBlockIndex(int symbolIndex)
 
 戻り値:
 
-
+```hlsl
+_StartBlock + symbolIndex
+```
 
 これを使用して、ヘッダー/ペイロード境界をハードコーディングせずに、コーデック シンボル インデックスをペイロード ブロック インデックスにマッピングします。
 
 ## 整数ヘルパー {#integer-helper}
 
-
+```hlsl
+int FloorDivNonNegative(int value, float divisor)
+```
 
 負でない値の場合は `floor(value / divisor)` を返します。バイト インデックスをシンボル インデックスにマッピングするときに使用します。
 
 ## 色変換ヘルパー {#color-conversion-helpers}
 
-
+```hlsl
+float3 TSMP_RgbToYCoCg(float3 c)
+float3 TSMP_YCoCgToRgb(float3 c)
+```
 
 インクルードは互換性エイリアスも定義します。
 
-
+```hlsl
+#define RgbToYCoCg TSMP_RgbToYCoCg
+#define YCoCgToRgb TSMP_YCoCgToRgb
+```
 
 マクロ/名前の競合を避けるために、可能な場合は新しいシェーダー コードで `TSMP_` 名を使用してください。
 
@@ -145,6 +157,17 @@ float PayloadBlockIndex(int symbolIndex)
 
 一般的なデコード シェーダは、サンプリング ヘルパーに `TSMPDecodeCommon.cginc` を使用し、`DecodeByte(int byteIndex)` を実装してから、バイト出力テクスチャを書き込むための `TSMPDecodeByteOutput.cginc` を組み込みます。
 
+```hlsl
+#include "Packages/com.kibalab.tsmp.core/Runtime/Codecs/Common/Shaders/cgincs/TSMPDecodeCommon.cginc"
 
+int DecodeByte(int byteIndex)
+{
+    float blockIndex = PayloadBlockIndex(byteIndex);
+    float luma = SampleLumaBlockByIndex(blockIndex);
+    return (int)round(saturate(luma) * 255.0);
+}
+
+#include "Packages/com.kibalab.tsmp.core/Runtime/Codecs/Common/Shaders/cgincs/TSMPDecodeByteOutput.cginc"
+```
 
 実際のコーデックは通常、ブロックごとに複数のビットまたはシンボルをデコードします。この例では、インクルード フローのみを示します。

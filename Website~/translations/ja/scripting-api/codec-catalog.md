@@ -6,16 +6,11 @@
 
 ## カタログフィールド {#catalog-fields}
 
-| 分野 | 目的 |
-| --- | --- |
-| `packageName` | カタログを所有するパッケージ ID (`com.kibalab.tsmp.codec.example` など)。 |
-| `codecPrefabs` | `TSMPCodec` コンポーネントを含むプレハブ。 |
-| `displayName` | 人間が判読できるコーデック パッケージ名 (指定されている場合)。 |
-| `author` | セットアップによって表示される読み取り専用の作成者テキスト。 |
-| `description` | セットアップによって表示される読み取り専用のパッケージの説明。 |
-| `version` | 診断用に表示されるパッケージのバージョン。 |
+`Assets → Create → TSMP → Codec Catalog` で作成します。フィールドは 3 つです。作者と説明はパッケージのメタデータから読み取ります。
 
-正確なメタデータは、利用可能な場合はパッケージ データから取得されます。セットアップがカタログを迅速にスキャンできるように、カタログは小さくて安定したままにする必要があります。
+- `packageName`: `com.example.tsmp.codec.mycodec`
+- `packageJson`: `package.json` (`TextAsset`)
+- `codecPrefabs`: `TSMPCodecMyCodec.prefab` → `TSMPCodecMyCodec` (`TSMPCodec[]`)
 
 ## 検出フローのセットアップ {#setup-discovery-flow}
 
@@ -38,4 +33,4 @@
 | --- | --- |
 | コーデックが表示されない | パッケージにはカタログ アセットが含まれており、プレハブ参照が割り当てられています。 |
 | メタデータが空です | パッケージには読み取り可能なパッケージ データがあり、カタログ `packageName` がそれと一致します。 |
-| 間違ったコーデックが選択されました | `Refresh Codecs` を実行し、目的のコーデックを選択して、`Apply Setup` を実行します。 |
+| 間違ったコーデックが選択されました | `TSMPSetup → Codec → Refresh Codecs` |
