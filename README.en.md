@@ -95,9 +95,7 @@ Core provides the scene runtime and setup workflow. Separate codec packages prov
 
 [Latest stable release](https://github.com/kibalab/TSMP-Core/releases/latest) · [All releases](https://github.com/kibalab/TSMP-Core/releases)
 
-TSMP Core 1.1.0 adds direct shader access to received fields and optional GPU skinning for humanoid poses and facial expressions. The wire format is unchanged. [Release notes](https://github.com/kibalab/TSMP-Core/releases/tag/v1.1.0).
-
-Core 1.2.0-beta.1 reduces native color sender texture uploads on supported frame sizes and fixes codec settings copied into Udon. [Beta changes and validation](https://github.com/kibalab/TSMP-Core/releases/tag/v1.2.0-beta.1)
+TSMP Core 1.3.0 installs TSMP Compression ANDC 0.2.0 and ANDC 0.3.0. In native Unity, [inspect per-field send statistics](https://kibalab.github.io/TSMP-Core/scripting-api/encoder/#diagnostics), retry one oversized compressed field per frame or assign a trained model to a numeric array. Update receivers and rebuild shaders before enabling new packet options. [Release notes](https://github.com/kibalab/TSMP-Core/releases/tag/v1.3.0)
 
 Report bugs and suggest improvements in [Issues](https://github.com/kibalab/TSMP-Core/issues). For code and documentation contributions, see the [contributing guide](CONTRIBUTING.md).
 
